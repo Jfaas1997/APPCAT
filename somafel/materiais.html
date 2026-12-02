@@ -150,6 +150,10 @@ tr.det table.g th{position:static}
 .chip.bad{background:var(--redbg);color:var(--red)}
 .chip.fora{background:var(--fora-bg);color:var(--fora-fg)}
 .chip.pm{background:var(--pm-bg);color:var(--pm-fg)}
+.chip.desp{background:var(--amberbg);color:var(--amber);font-weight:600}
+.dmark{font-size:10.5px;color:var(--amber);font-family:var(--mono);white-space:nowrap}
+.mcEst{color:var(--muted);font-style:italic}
+tr.mcEstRow td{background:var(--soft);border-top:1px dashed var(--rule)}
 .bar3{position:relative;display:flex;height:8px;width:112px;background:var(--soft);border-radius:2px;overflow:hidden}
 .bar3 i{display:block;height:100%}
 .bar3 i.r{background:var(--ok)} .bar3 i.e{background:var(--brand)} .bar3 i.x{background:var(--red)}
@@ -905,6 +909,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
         </select>
         <button id="bAddMed" title="Adicionar peças uma a uma, escolhendo a fase">+ Peça</button>
         <button id="bFund" hidden title="Junta numa só linha os artigos que aparecem repetidos nas medições">Fundir repetidos</button>
+        <button id="bCotLista" title="Escolher as peças a pedir e abrir o mapa com a estimativa pelo último preço conhecido">Pedir cotação…</button>
         <button id="bPm" title="Os artigos que ficaram a zero na fase em curso passam a «por medir»: voltam à quantidade em vigor até serem medidos">Por medir…</button>
         <button id="bImpMed" title="Carregar ou apagar a medição do orçamento ou de qualquer fase">Medição…</button>
         <button id="bDelMed" title="Apagar todos os artigos desta obra">Apagar medição</button>
@@ -1710,6 +1715,10 @@ function poePu(a,fid,valor,fonte,forn){
   alvo.pu=num(valor); alvo.fonte=fonte||'à mão'; alvo.forn=forn||''; alvo.data=hoje();
 }
 
+/* desperdício/perdas: a.desp={m:'%'|'q', v:número, mot:'motivo'} — compra-se o medido + o desperdício (sem arredondar) */
+function despQt(a,base){ var d=a&&a.desp; if(!d||!num(d.v))return 0; return d.m==='q'?num(d.v):num(base)*num(d.v)/100 }
+function despTxt(a){ var d=a&&a.desp; if(!d||!num(d.v))return ''; return d.m==='q'?q(num(d.v))+' '+(a.un||''):String(num(d.v)).replace('.',',')+' %' }
+function despChip(a){ var t=despTxt(a); return t?' <span class="chip desp" title="Desperdício/perdas: '+esc(t)+(a.desp.mot?' — '+esc(a.desp.mot):' — falta o motivo')+'">+'+esc(t)+'</span>':'' }
 /* recalcula tudo o que é derivado */
 function calc(){
   if(!ITEMS.length)buildIX();
@@ -1727,11 +1736,13 @@ function calc(){
     var base=num(a.qo);
     var lv=totLanc(a,true), la=totLanc(a,false);
     a._k=k; a._po=po; a._pv=pv; a._pa=pa; a._pm=!!a.pm;
-    a._qv=base+lv.qt; a._cv=(base+lv.qt)*pv;
-    a._qa=base+la.qt; a._ca=(base+la.qt)*pa;
+    a._qv=base+lv.qt; a._qa=base+la.qt;
+    a._qdv=despQt(a,a._qv); a._qda=despQt(a,a._qa);          /* desperdício: entra no custo real e na compra */
+    a._qcv=a._qv+a._qdv; a._qca=a._qa+a._qda;
+    a._cv=a._qcv*pv; a._ca=a._qca*pa; a._cdv=a._qdv*pv; a._cda=a._qda*pa;
     a._dc=la.qt-lv.qt;
     a._dpu=pa-pv;
-    s.nA+=a._qa; s.nV+=a._qv;                            /* duplicados somam a necessidade */
+    s.nA+=a._qca; s.nV+=a._qcv;                          /* necessidade = medido + desperdício; duplicados somam */
   });
   ST.med.forEach(function(a,i){
     var s=slot(a._k), prim=(s.med===i);
@@ -1780,6 +1791,7 @@ function avisos(){
   ST.med.forEach(function(a,i){
     if(a._dup) A.push({g:'a',t:'Artigo repetido nas medições',s:(a.cod||'')+' · '+(a.des||'')+' · '+a._nLin+' linhas com o mesmo artigo',v:'med',i:i});
     if(a.cod && !look(a.cod)) A.push({g:'a',t:'Código fora do catálogo',s:a.cod+' · '+(a.des||''),v:'med',i:i});
+    if(a.desp&&num(a.desp.v)&&!String(a.desp.mot||'').trim()) A.push({g:'a',t:'Desperdício sem motivo',s:(a.cod||'')+' · '+(a.des||'')+' · '+despTxt(a),v:'med',i:i});
     if(a.reserva && (a._sal||0)<0) A.push({g:'r',t:'Verba sem saldo',s:(a.des||'')+' · gasto '+eurz(a._imp)+' €, verba '+eurz(a._ca)+' € → faltam '+eurz(-a._sal)+' €',v:'oc',i:i});
   });
   var neKeys={}; ST.ne.forEach(function(r){ neKeys[norm(r.ne)]=1 });
@@ -1998,8 +2010,16 @@ function renderFicha(){
      '<div class="three">'+
      '<div><b>'+(q(Bq.q)||'0')+'</b><span>custo orçamento</span><div class="eur">'+eurz(Bq.q*puOrc(a))+' € · ao custo seco '+nf2.format(puOrc(a))+' €</div></div>'+
      '<div><b>'+(q(a._qv)||'0')+'</b><span>em vigor</span><div class="eur">'+eurz(a._cv)+' €</div></div>'+
-     '<div><b>'+(q(a._qa)||'0')+'</b><span>a apresentar</span><div class="eur">'+eurz(a._ca)+' €</div></div>'+
+     '<div><b>'+(q(a._qa)||'0')+'</b><span>a apresentar</span><div class="eur">'+eurz(a._ca)+' €'+(a._qda?' (com desperdício)':'')+'</div></div>'+
      '</div></div></div>';
+  var dp=a.desp||{};
+  h+='<div class="card"><h3>Desperdício / perdas'+(a._qda?' <span class="chip desp">+'+esc(despTxt(a))+'</span>':'')+'</h3><div class="cb">'+
+     '<div style="font-size:11.5px;color:var(--muted);margin:-2px 0 9px">Compra-se o medido mais o desperdício. Entra no custo, no «por encomendar», nos pedidos de cotação e nas notas de encomenda. A medição fica igual.</div>'+
+     '<div class="row" style="margin-bottom:9px"><label>Desperdício</label><input class="s num" id="fDespV" value="'+(num(dp.v)?iv(dp.v):'')+'" placeholder="0" style="width:90px">'+
+     '<select id="fDespM"><option value="%"'+(dp.m!=='q'?' selected':'')+'>% do medido</option><option value="q"'+(dp.m==='q'?' selected':'')+'>'+esc(a.un||'un')+' (quantidade)</option></select></div>'+
+     '<div class="row" style="margin-bottom:9px"><label>Motivo</label><input id="fDespMot" value="'+esc(dp.mot||'')+'" placeholder="ex.: perdas nos cortes e pontas de bobine" style="flex:1;min-width:260px'+(num(dp.v)&&!String(dp.mot||'').trim()?';border-color:var(--red);background:var(--redbg)':'')+'"></div>'+
+     (a._qda?'<div class="three"><div><b>'+q(a._qa)+'</b><span>medido</span></div><div><b>+'+q(a._qda)+'</b><span>desperdício</span><div class="eur">'+eurz(a._cda)+' €</div></div><div><b>'+q(a._qca)+'</b><span>a comprar</span><div class="eur">'+eurz(a._ca)+' €</div></div></div>':'')+
+     '</div></div>';
 
   var fc=faseCurso(ST);
   h+='<div class="card"><h3>Revisões <span class="n">'+a.lanc.length+' lançamentos</span></h3><div class="cb">';
@@ -2117,6 +2137,10 @@ function wireFicha(){
   var a=ST.med[sel]; if(!a)return;
   function bind(id,k,isn){ var e=$(id); if(!e)return; e.addEventListener('change',function(){ a[k]=isn?num(e.value):e.value; setTimeout(render,0) }) }
   bind('#fDes','des'); bind('#fUn','un'); bind('#fPb','pb',1);
+  function despGuarda(){ var v=num(($('#fDespV')||{}).value), m=($('#fDespM')||{}).value||'%', mot=(($('#fDespMot')||{}).value||'').trim();
+    if(!v){ delete a.desp } else { a.desp={m:m,v:v,mot:mot}; if(!mot)toast('Escreve o motivo do desperdício: fica a vermelho até estar justificado.',4000) }
+    setTimeout(render,0) }
+  ['#fDespV','#fDespM','#fDespMot'].forEach(function(id){ var e=$(id); if(e)e.addEventListener('change',despGuarda) });
   var eQb=$('#fQb'); if(eQb)eQb.addEventListener('change',function(){ poeQtFase(a,ST.fases[0].id,num(eQb.value)); a.qb=0; setTimeout(render,0) });
   var npx=$('#fNovoPuX'); if(npx)npx.addEventListener('click',function(){ poePu(a,faseCurso(ST).id,'','',''); toast('Custo seco desta fase retirado: volta a valer '+nf2.format(puVigor(a))+' €.'); render() });
   var np=$('#fNovoPu');
@@ -2216,7 +2240,7 @@ function renderMed(){
   var agrupa=(medOrd==='fam'&&modo!=='e'), AG={}, famPrev=null;
   if(agrupa)rows.forEach(function(o){
     var a=o.a, fm=famDe(a), g=AG[fm]||(AG[fm]={n:0,cv:0,ca:0,nec:0,vne:0,falta:0,sobra:0,sj:0}), p=a._pa||a._pv||0;
-    g.n++; g.cv+=a._cv; g.ca+=a._ca; g.nec+=a._qa*p; g.vne+=a._vne; g.falta+=a._fe*p;
+    g.n++; g.cv+=a._cv; g.ca+=a._ca; g.nec+=a._qca*p; g.vne+=a._vne; g.falta+=a._fe*p;
     if(a._exc>1e-9&&a._qgr>0)g.sobra+=a._exc*(a._qne?a._vne/a._qne:p);
     if(faltaJust(a,cur.id))g.sj++;
   });
@@ -2247,7 +2271,7 @@ function renderMed(){
         famAnt=fm; ac.n++; ac.cv+=a._cv; ac.ca+=a._ca;
       }
       h+='<tr'+(o.i===sel?' class="sel"':'')+'>'+
-         '<td class="c"><a href="#" data-go="'+o.i+'">'+esc(a.cod||'—')+'</a></td>'+
+         '<td class="c"><a href="#" data-go="'+o.i+'">'+esc(a.cod||'—')+'</a>'+(a._qda?'<div class="dmark" title="Desperdício '+esc(despTxt(a))+(a.desp.mot?' — '+esc(a.desp.mot):'')+' · a comprar '+q(a._qca)+'">+'+esc(despTxt(a))+' desp.</div>':'')+'</td>'+
          '<td class="t"><input data-r="'+o.i+'" data-k="des" value="'+esc(a.des)+'"></td>'+
          '<td><input style="width:44px" data-r="'+o.i+'" data-k="un" value="'+esc(a.un)+'"></td>'+
          '<td><input class="n" style="width:86px" data-r="'+o.i+'" data-k="qo" value="'+iv(a.qo)+'"></td>'+
@@ -2270,7 +2294,7 @@ function renderMed(){
       h+=cabFam(o.a,4+fResto.length); if(escondida(o.a))return;
       var a=o.a, Bq=estadoAte(ST,a,fRef.id,true), acum=Bq.q;
       h+='<tr'+(o.i===sel?' class="sel"':'')+'><td class="c"><a href="#" data-go="'+o.i+'">'+esc(a.cod||'—')+'</a></td>'+
-         '<td class="t">'+esc(a.des)+'</td>'+
+         '<td class="t">'+esc(a.des)+despChip(a)+'</td>'+
          '<td style="text-align:right"><input class="n" style="width:84px" data-r="'+o.i+'" data-k="fase" data-f="'+esc(fRef.id)+'" value="'+ivz(acum)+'">'+
          '<div style="font-size:10.5px;color:var(--muted);font-family:var(--mono)">ao custo seco '+nf2.format(puOrc(a))+'</div></td>';
       fResto.forEach(function(fa){
@@ -2282,15 +2306,17 @@ function renderMed(){
     });
   } else if(modo==='c'){
     h='<table class="g"><thead><tr><th>Código</th><th>Designação de obra</th><th>Un</th>'+
-      '<th class="n">Necessário</th><th class="n">Encomendado</th><th class="n">Recebido</th><th>Cobertura</th>'+
+      '<th class="n">Medido</th><th class="n" title="Desperdício/perdas definido no artigo (ficha)">Desperdício</th><th class="n" title="Medido + desperdício">A comprar</th><th class="n">Encomendado</th><th class="n">Recebido</th><th>Cobertura</th>'+
       '<th class="n">Falta encomendar</th><th class="n">Sobra</th><th class="n">Valor da sobra (€)</th><th>Destino</th><th>Estado</th></tr></thead><tbody>';
     rows.forEach(function(o){
-      h+=cabFam(o.a,12); if(escondida(o.a))return;
+      h+=cabFam(o.a,14); if(escondida(o.a))return;
       var a=o.a, sob=(a._exc>1e-9&&a._qgr>0)?a._exc:0, pc=a._qne?a._vne/a._qne:pu(a);
       h+='<tr'+(o.i===sel?' class="sel"':'')+'><td class="c"><a href="#" data-go="'+o.i+'">'+esc(a.cod||'—')+'</a></td>'+
-         '<td class="t">'+esc(a.des)+(a.pm?' <span class="chip pm">por medir</span>':'')+(a._nLin>1?' <span class="chip bad">'+a._nLin+' linhas</span>':'')+'</td><td>'+esc(a.un)+'</td>'+
-         '<td class="n"><b>'+(q(a._qa)||'0')+'</b></td><td class="n">'+q(a._qne)+'</td><td class="n">'+q(a._qgr)+'</td>'+
-         '<td>'+barraCob(a._qa,a._qne,a._qgr)+'</td>'+
+         '<td class="t">'+esc(a.des)+despChip(a)+(a.pm?' <span class="chip pm">por medir</span>':'')+(a._nLin>1?' <span class="chip bad">'+a._nLin+' linhas</span>':'')+'</td><td>'+esc(a.un)+'</td>'+
+         '<td class="n">'+(q(a._qa)||'0')+'</td>'+
+         '<td class="n">'+(a._qda?'<span title="'+esc(despTxt(a)+(a.desp.mot?' — '+a.desp.mot:''))+'" style="color:var(--amber)">+'+q(a._qda)+'</span>':'')+'</td>'+
+         '<td class="n"><b>'+(q(a._qca)||'0')+'</b></td><td class="n">'+q(a._qne)+'</td><td class="n">'+q(a._qgr)+'</td>'+
+         '<td>'+barraCob(a._qca,a._qne,a._qgr)+'</td>'+
          '<td class="n">'+(a._fe>1e-9?'<b style="color:var(--amber)">'+q(a._fe)+'</b>':'')+'</td>'+
          '<td class="n">'+(sob?'<b style="color:var(--amber)">'+q(sob)+'</b>':'')+'</td>'+
          '<td class="n">'+(sob?eur(sob*pc):'')+'</td>'+
@@ -2311,7 +2337,7 @@ function renderMed(){
       var falta=faltaJust(a,cur.id), dc=a._ca-a._cv;
       var cd=d<0?((a._qne>0||a._qgr>0)?'var(--red)':'var(--muted)'):'var(--amber)';
       h+='<tr'+(o.i===sel?' class="sel"':'')+'>'+
-         '<td class="c"><a href="#" data-go="'+o.i+'">'+esc(a.cod||'—')+'</a></td>'+
+         '<td class="c"><a href="#" data-go="'+o.i+'">'+esc(a.cod||'—')+'</a>'+(a._qda?'<div class="dmark" title="Desperdício '+esc(despTxt(a))+(a.desp.mot?' — '+esc(a.desp.mot):'')+' · a comprar '+q(a._qca)+'">+'+esc(despTxt(a))+' desp.</div>':'')+'</td>'+
          '<td class="t"><input data-r="'+o.i+'" data-k="des" value="'+esc(a.des)+'"></td>'+
          '<td><input style="width:44px" data-r="'+o.i+'" data-k="un" value="'+esc(a.un)+'"></td>'+
          '<td class="n"><b>'+q(a._qv)+'</b></td>'+
@@ -2384,9 +2410,10 @@ function renderMed(){
   });
 }
 function footMed(){
-  var co=0,cv=0,ca=0,nsobra=0,vsobra=0,semj=0,npm=0,ndup=0, cur=faseCurso(ST);
+  var co=0,cv=0,ca=0,nsobra=0,vsobra=0,semj=0,npm=0,ndup=0,nd=0,vd=0,ndsm=0, cur=faseCurso(ST);
   ST.med.forEach(function(a){
     co+=num(a.co); cv+=a._cv; ca+=a._ca;
+    if(a._qda){ nd++; vd+=a._cda||0; if(!String((a.desp||{}).mot||'').trim())ndsm++ }
     if(a._exc>1e-9&&a._qgr>0){ nsobra++; vsobra+=a._exc*pu(a) }
     if(faltaJust(a,cur.id))semj++;
     if(a.pm)npm++; if(a._dup)ndup++;
@@ -2397,7 +2424,8 @@ function footMed(){
     (nsobra?' · <b class="mono">'+nsobra+'</b> com sobra ('+eurz(vsobra)+' €)':'')+
     (semj?' · <b class="mono" style="color:var(--red)">'+semj+'</b> por justificar':'')+
     (npm?' · <b class="mono" style="color:var(--pm-fg)">'+npm+'</b> por medir':'')+
-    (ndup?' · <b class="mono" style="color:var(--red)">'+ndup+'</b> repetidos':'');
+    (ndup?' · <b class="mono" style="color:var(--red)">'+ndup+'</b> repetidos':'')+
+    (nd?' · desperdício em <b class="mono">'+nd+'</b> '+(nd===1?'artigo':'artigos')+' (<b class="mono">'+eurz(vd)+' €</b>, incluído)'+(ndsm?' · <b class="mono" style="color:var(--red)">'+ndsm+'</b> sem motivo':''):'');
 }
 function fundirRepetidos(){
   calc();
@@ -3444,6 +3472,7 @@ function renderObr(){
     '<option value="soma">Todas as obras, somado por material</option>'+
     '<option value="precos">Preços e fornecedores conhecidos</option>'+
     '<option value="forn">Totais por fornecedor</option>'+
+    '<option value="contactos">Fornecedores: contactos e famílias</option>'+
     '<option value="movs">Vendas e empréstimos</option>';
   if(sels)sels.value=flt.obrObra||'';
   var selQ=$('#fObrQue'); if(selQ)selQ.value=flt.obrQue||'';
@@ -3455,6 +3484,7 @@ function renderObr(){
   if(flt.obrObra==='soma'){ renderSoma(); return }
   if(flt.obrObra==='precos'){ renderPrecos(); return }
   if(flt.obrObra==='forn'){ renderFornecedores(); return }
+  if(flt.obrObra==='contactos'){ renderContactos(); return }
   var bv2=$('#bVenda'), be2=$('#bEmpr');
   if(bv2)bv2.hidden=flt.obrObra!=='movs';
   if(be2)be2.hidden=flt.obrObra!=='movs';
@@ -4095,7 +4125,7 @@ function validaForm(){
     if(inpD)inpD.style.color=item?'var(--muted)':'';
     var txt=[];
     if(item)txt.push('<span style="color:var(--ok)">no catálogo</span>'+(item.fam?' · '+esc(item.fam):''));
-    if(art)txt.push('previsto '+q(art._qa)+(art.un?' '+esc(art.un):''));
+    if(art)txt.push('previsto '+q(art._qca)+(art.un?' '+esc(art.un):''));
     if(ne&&art&&s.qne)txt.push('já encomendado '+q(s.qne));
     if(!ne&&s.qne)txt.push('encomendado '+q(s.qne)+', recebido '+q(s.qgr));
     cel.innerHTML=txt.join(' · ');
@@ -4117,7 +4147,7 @@ function validaForm(){
       '<button data-add="med" data-i="'+i+'">Juntar à medição</button>']);
     if(!num(it.qt)&&!(MF.tipo==='neEdit'&&it.i>=0&&ST.ne[it.i]&&ST.ne[it.i].anul))av.push(['a','Linha '+(i+1)+' sem quantidade.','']);
     if(ne&&art){
-      var tot=s.qne+num(it.qt), prev=art._qa||0;
+      var tot=s.qne+num(it.qt), prev=art._qca||0;
       if(prev>0&&tot>prev+1e-9)av.push(['a','Linha '+(i+1)+': ficas com <b>'+q(tot)+'</b> encomendado para <b>'+q(prev)+'</b> previstos ('+q(tot-prev)+' a mais).','']);
     }
     if(!ne){
@@ -5186,7 +5216,7 @@ function mcJuntaArtigos(){
     lista.forEach(function(a){
       if(m.itens.some(function(x){ return keyOf(x.cod)===keyOf(a.cod||a.des) }))return;
       var it=look(a.cod);
-      m.itens.push({cod:a.cod||'', des:a.des||(it?it.des:''), un:a.un||'', qt:+(a._qa||0).toFixed(3), cs:+pu(a).toFixed(4), pu:[]});
+      m.itens.push({cod:a.cod||'', des:a.des||(it?it.des:''), un:a.un||'', qt:+(a._qca||0).toFixed(3), cs:+pu(a).toFixed(4), pu:[]});
     });
     renderMC();
     toast(lista.length+' artigos juntos ao comparativo.');
@@ -7451,6 +7481,7 @@ $('#fMedQue').addEventListener('change',function(){ flt.medQue=this.value; rende
 $('#mCols').addEventListener('change',function(){ mcols=this.value; renderMed() });
 $('#bPm').addEventListener('click',porMedirZeros);
 $('#bFund').addEventListener('click',fundirRepetidos);
+$('#bCotLista').addEventListener('click',function(){ pedirCotacaoLista().catch(function(e){ console.error(e); toast('Erro: '+e.message) }) });
 $('#fNE').addEventListener('input',function(){ flt.ne=this.value; renderNE() });
 $('#fNEest').addEventListener('change',function(){ flt.neEst=this.value; renderNE() });
 $('#fGR').addEventListener('input',function(){ flt.gr=this.value; renderGR() });
@@ -9258,7 +9289,7 @@ sincNaoPrevistos=function(){
   return m;
 };
 function sobrasCompra(){
-  var out=[]; ST.med.forEach(function(a,i){ if(a.reserva||a._dup)return; var s=(a._qne||0)-(a._qa||0)-(a._vend||0); if(s<=1e-9)return;
+  var out=[]; ST.med.forEach(function(a,i){ if(a.reserva||a._dup)return; var s=(a._qne||0)-(a._qca||0)-(a._vend||0); if(s<=1e-9)return;
     var pc=a._qne?a._vne/a._qne:0; out.push({a:a,i:i,q:s,eur:s*pc}) });
   out.sort(function(x,y){ return y.eur-x.eur }); return out;
 }
@@ -9282,7 +9313,7 @@ function medV2(){
   var R=[]; ST.med.forEach(function(a,i){
     if(a.reserva)return;
     var B=f0?estadoAte(ST,a,f0.id,true):{q:num(a.qo),p:puOrc(a)}, qi=B.q, ci=qi*(B.p||0);
-    var dq=a._qa-a._qv, dc=a._ca-a._cv, sob=Math.max(0,(a._qne||0)-(a._qa||0)-(a._vend||0));
+    var dq=a._qa-a._qv, dc=a._ca-a._cv, sob=Math.max(0,(a._qne||0)-(a._qca||0)-(a._vend||0));
     if(fl&&lower((a.cod||'')+' '+(a.mn||'')+' '+(a.des||'')).indexOf(fl)<0)return;
     if(MV.que==='alt'&&Math.abs(dq)<1e-9&&Math.abs(dc)<0.005)return;
     if(MV.que==='sob'&&sob<=1e-9)return;
@@ -9312,7 +9343,7 @@ function medV2(){
   if(!R.length)h+='<tr><td colspan="16" class="empty" style="padding:30px;text-align:center;color:var(--muted)">Nenhum artigo para mostrar.</td></tr>';
   box.innerHTML=h+'</tbody></table>';
   var nm=$('#nMed'); if(nm)nm.textContent=R.length+' de '+ST.med.filter(function(a){ return !a.reserva }).length;
-  var co=0,cv=0,ca=0,sb=0; ST.med.forEach(function(a){ var B=f0?estadoAte(ST,a,f0.id,true):{q:num(a.qo),p:puOrc(a)}; co+=B.q*(B.p||0); cv+=a._cv; ca+=a._ca; if(Math.max(0,(a._qne||0)-(a._qa||0)-(a._vend||0))>1e-9)sb++ });
+  var co=0,cv=0,ca=0,sb=0; ST.med.forEach(function(a){ var B=f0?estadoAte(ST,a,f0.id,true):{q:num(a.qo),p:puOrc(a)}; co+=B.q*(B.p||0); cv+=a._cv; ca+=a._ca; if(Math.max(0,(a._qne||0)-(a._qca||0)-(a._vend||0))>1e-9)sb++ });
   $('#ftMed').innerHTML='Total com Outros Custos · orçamento <b class="mono">'+eurz(co)+' €</b> · em vigor <b class="mono">'+eurz(cv)+' €</b> · a apresentar <b class="mono">'+eurz(ca)+' €</b> · diferença <b class="mono">'+(ca-cv>0?'+':(ca-cv<0?'−':''))+eurz(Math.abs(ca-cv))+' €</b>'+(sb?' · <b class="mono" style="color:var(--red)">'+sb+'</b> comprados a mais':'');
 }
 var _afV=artigosFiltrados;
@@ -9572,20 +9603,25 @@ async function pedidoCotacao(){
   var r=await nmModal({titulo:'Pedido de cotação',corpo:'<p style="font-size:12.5px;color:var(--muted)">Cria um Excel com as peças e as quantidades, com a coluna do preço em branco, para anexares ao email.</p><div class="fld"><label>Para</label><select id="pcF">'+op+'</select></div>',
     botoes:[{t:'Cancelar',v:null},{t:'Criar Excel',v:function(c){ return {j:c.querySelector('#pcF').value} },p:true}],cancela:null});
   if(!r)return; var f=r.j!==''?m.forns[+r.j]:null;
+  guardaWb(wbPedido(m,f),nomePedido(m,f));
+  toast('Pedido de cotação criado com '+m.itens.length+' artigos.');
+}
+function nomePedido(m,f){ return ('Pedido de cotação - '+(ST.obra||'')+' - '+(f?f.nome:(m.titulo||'mapa'))).replace(/[\\\/:*?"<>|]/g,'-')+'.xlsx' }
+function wbPedido(m,f){
   var A=[['PEDIDO DE COTAÇÃO'],[],['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Mapa comparativo',m.titulo||''],['Empreitada',m.empreitada||''],['Data',hoje()],['Fornecedor',f?f.nome:''],[],
     ['Pos','Código IP','Cód. antigo','Nomenclatura','Designação','Un','Quantidade','Desenho','Preço unit. (€)','Prazo de entrega','Observações']];
   m.itens.forEach(function(it,i){ var x=look(it.cod)||{}; A.push([i+1,it.cod||'',x.mn||'',x.sap||'',it.des||x.des||'',it.un||'',num(it.qt)||null,x.dw||'',null,'','']) });
   A.push([]); A.push(['Preços sem IVA. Indicar validade da proposta, condições de pagamento e prazo de entrega. Responder, se possível, preenchendo a coluna «Preço unit. (€)».']);
   var ws=XLSX.utils.aoa_to_sheet(A); ws['!cols']=[{wch:5},{wch:13},{wch:12},{wch:13},{wch:54},{wch:6},{wch:11},{wch:12},{wch:15},{wch:16},{wch:30}];
   var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Pedido de cotação');
-  guardaWb(wb,('Pedido de cotação - '+(ST.obra||'')+' - '+(f?f.nome:(m.titulo||'mapa'))).replace(/[\\\/:*?"<>|]/g,'-')+'.xlsx');
-  toast('Pedido de cotação criado com '+m.itens.length+' artigos.');
+  return wb;
 }
 function ligaBarraMC(){
   var b=$('#bMcForn'); if(!b||$('#bMcSug'))return;
   var s=document.createElement('button'); s.id='bMcSug'; s.textContent='Sugerir fornecedores'; s.title='Fornecedores que já tiveram preço para os artigos deste mapa'; s.onclick=function(){ sugerirFornecedores().catch(function(e){ toast('Erro: '+e.message) }) };
   var p=document.createElement('button'); p.id='bMcPed'; p.textContent='Pedido de cotação'; p.title='Excel com as peças e quantidades para anexar ao email'; p.onclick=function(){ pedidoCotacao().catch(function(e){ toast('Erro: '+e.message) }) };
-  b.parentNode.insertBefore(s,b.nextSibling); b.parentNode.insertBefore(p,s.nextSibling);
+  var em=document.createElement('button'); em.id='bMcMail'; em.textContent='Emails do pedido'; em.title='Um email por fornecedor, com o Excel do pedido para anexar'; em.onclick=function(){ emailsPedido().catch(function(e){ toast('Erro: '+e.message) }) };
+  b.parentNode.insertBefore(s,b.nextSibling); b.parentNode.insertBefore(p,s.nextSibling); b.parentNode.insertBefore(em,p.nextSibling);
 }
 function ligaBotoesProposta(){
   var m=mcAtual(); if(!m||!$('#mcBox'))return;
@@ -9617,6 +9653,162 @@ renderMC=function(){ _rMC.apply(this,arguments); try{ ligaBarraMC(); ligaBotoesP
 window.__nm.analisaProposta=analisaProposta; window.__nm.propLe=propLe; window.__nm.propAnexa=propAnexa; window.__nm.propGuarda=propGuarda; window.__nm.linhasDeTabela=linhasDeTabela;
 
 render();
+/* ===== pedidos de cotação a partir da lista de materiais + estimativa pelo último preço conhecido + contactos dos fornecedores ===== */
+var FORNC=null, FORNC_T=null;
+async function carregaContactos(){ if(FORNC)return FORNC; try{ var r=await nmDorg('fornecedores'); FORNC=(r&&r.dados&&Array.isArray(r.dados.lista))?r.dados.lista:[] }catch(e){ FORNC=[] } return FORNC }
+function contactoDe(nome){ var k=norm(nome||''); return (FORNC||[]).filter(function(c){ return norm(c.nome)===k })[0]||null }
+function emailsDe(nome){ var c=contactoDe(nome); return c?String(c.emails||'').split(/[;,\s]+/).filter(function(x){ return /@/.test(x) }):[] }
+function guardaContactos(){
+  clearTimeout(FORNC_T);
+  FORNC_T=setTimeout(async function(){
+    try{
+      var j={lista:FORNC}, r=await nmDorg('fornecedores'), q;
+      if(r)q=await sb.from('dados_org').update({dados:j,atualizado_por:NM.uid}).eq('organizacao_id',NM.org).eq('app','materiais').eq('chave','fornecedores').select('versao');
+      else q=await sb.from('dados_org').insert({organizacao_id:NM.org,app:'materiais',chave:'fornecedores',dados:j,atualizado_por:NM.uid}).select('versao');
+      if(q.error)throw q.error;
+      var st=$('#ctEst'); if(st)st.textContent='Guardado.';
+    }catch(e){ console.error(e); toast('Não consegui guardar os contactos: '+(e.message||e)) }
+  },700);
+}
+function nomesFornConhecidos(){
+  var N={}; function poe(n){ n=String(n||'').trim(); if(n&&!N[norm(n)])N[norm(n)]=n }
+  Object.keys(precosConhecidos()).forEach(function(k){ precosConhecidos()[k].forEach(function(x){ poe(x.forn) }) });
+  (FORNDB||[]).forEach(function(x){ poe(x.fornecedor) });
+  OBRAS.forEach(function(o){ (o.ne||[]).forEach(function(r){ poe(r.forn) }) });
+  return Object.keys(N).map(function(k){ return N[k] }).sort(function(a,b){ return a.localeCompare(b,'pt') });
+}
+function renderContactos(){
+  var box=$('#twObr'); if(!box)return;
+  if(!FORNC){ box.innerHTML='<div class="empty">A carregar os contactos…</div>'; Promise.all([carregaContactos(),carregaFornDB()]).then(renderContactos); return }
+  var f=lower(flt.obr||'');
+  var rows=FORNC.map(function(c,i){ return {c:c,i:i} }).filter(function(o){ return !f||lower([o.c.nome,o.c.emails,o.c.contacto,o.c.fam,o.c.obs].join(' ')).indexOf(f)>-1 });
+  var h='<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><button id="ctNovo">+ Fornecedor</button><button id="ctJunta" title="Acrescenta à lista os fornecedores que já aparecem em notas de encomenda e propostas">Juntar os que já conhecemos</button><span class="hint" id="ctEst">Lista da empresa: serve para todas as obras. Os emails separam-se por «;».</span></div>';
+  h+='<table class="g"><thead><tr><th>Fornecedor</th><th>Emails</th><th>Pessoa de contacto</th><th>Telefone</th><th>Famílias de material</th><th>Observações</th><th></th></tr></thead><tbody>';
+  if(!rows.length)h+='<tr><td colspan="7"><div class="empty">Ainda sem fornecedores. Usa «Juntar os que já conhecemos» ou «+ Fornecedor».</div></td></tr>';
+  rows.forEach(function(o){ var c=o.c;
+    h+='<tr><td><input data-ct="'+o.i+'" data-k="nome" value="'+esc(c.nome||'')+'" style="width:190px;font-weight:600"></td>'+
+       '<td><input data-ct="'+o.i+'" data-k="emails" value="'+esc(c.emails||'')+'" placeholder="compras@…; vendas@…" style="width:260px'+(String(c.emails||'').trim()?'':';border-color:var(--amber)')+'"></td>'+
+       '<td><input data-ct="'+o.i+'" data-k="contacto" value="'+esc(c.contacto||'')+'" style="width:150px"></td>'+
+       '<td><input data-ct="'+o.i+'" data-k="tel" value="'+esc(c.tel||'')+'" style="width:110px"></td>'+
+       '<td><input data-ct="'+o.i+'" data-k="fam" value="'+esc(c.fam||'')+'" placeholder="ex.: cabos; isoladores; ferragens" style="width:220px"></td>'+
+       '<td><input data-ct="'+o.i+'" data-k="obs" value="'+esc(c.obs||'')+'" style="width:200px"></td>'+
+       '<td class="act"><button class="x" data-ctdel="'+o.i+'">×</button></td></tr>' });
+  h+='</tbody></table>';
+  box.innerHTML=h;
+  $('#nObr').textContent=FORNC.length+' fornecedores · '+FORNC.filter(function(c){ return emailsDe(c.nome).length }).length+' com email';
+  $('#ftObr').innerHTML='Contactos usados nos pedidos de cotação: o email de cada fornecedor abre já com o endereço certo.';
+  box.querySelectorAll('[data-ct]').forEach(function(e){ e.addEventListener('change',function(){ FORNC[+e.dataset.ct][e.dataset.k]=e.value.trim(); guardaContactos(); if(e.dataset.k==='emails'||e.dataset.k==='nome')renderContactos() }) });
+  box.querySelectorAll('[data-ctdel]').forEach(function(e){ e.addEventListener('click',async function(){ var c=FORNC[+e.dataset.ctdel]; if(!(await nmSim('Tirar «'+esc(c.nome||'')+'» da lista de contactos?','Tirar')))return; FORNC.splice(+e.dataset.ctdel,1); guardaContactos(); renderContactos() }) });
+  $('#ctNovo').onclick=function(){ FORNC.unshift({nome:'',emails:'',contacto:'',tel:'',fam:'',obs:''}); renderContactos(); var i=box.querySelector('[data-ct="0"][data-k="nome"]'); if(i)i.focus() };
+  $('#ctJunta').onclick=function(){ var ja={}, n=0; FORNC.forEach(function(c){ ja[norm(c.nome)]=1 });
+    nomesFornConhecidos().forEach(function(nm){ if(!ja[norm(nm)]){ FORNC.push({nome:nm,emails:'',contacto:'',tel:'',fam:'',obs:''}); n++ } });
+    FORNC.sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||''),'pt') });
+    if(n)guardaContactos(); renderContactos(); toast(n?n+' fornecedores acrescentados. Falta pôr os emails.':'Já estavam todos na lista.') };
+}
+
+/* estimativa: o último preço conhecido de cada fornecedor (ou de qualquer fornecedor) */
+function estForn(cod,nome){ var k=norm(nome||''); return fornConhecidos(cod).filter(function(x){ return norm(x.nome)===k })[0]||null }
+function estItem(cod){ return fornConhecidos(cod)[0]||null }
+
+/* escolher as peças na lista de materiais e abrir o pedido (mapa comparativo com a estimativa) */
+async function pedirCotacaoLista(){
+  calc(); await Promise.all([carregaFornDB(),carregaContactos()]);
+  var L=ST.med.map(function(a,i){ return {a:a,i:i} }).filter(function(o){ var a=o.a; return !a.reserva&&!a._dup&&!ehServico(a)&&(a.cod||a.des) });
+  if(!L.length){ toast('A lista de materiais está vazia.'); return }
+  function linha(o,j){ var a=o.a, e=estItem(a.cod||a.des), qp=Math.max(0,a._fe||0);
+    return '<tr data-cl="'+j+'" data-pe="'+(a._fe>1e-9?1:0)+'"><td><input type="checkbox" data-cq="'+j+'"'+(a._fe>1e-9?' checked':'')+'></td><td class="c">'+esc(a.cod||'—')+'</td><td class="t">'+esc(a.des||'')+despChip(a)+'</td><td>'+esc(a.un||'')+'</td>'+
+      '<td class="n">'+q(a._qca)+'</td><td class="n">'+(q(a._qne)||'')+'</td><td class="n">'+(a._fe>1e-9?'<b style="color:var(--amber)">'+q(a._fe)+'</b>':'')+'</td>'+
+      '<td><input class="n" data-cqq="'+j+'" value="'+(qp?+qp.toFixed(3):'')+'" style="width:84px"></td>'+
+      '<td style="font-size:11.5px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"'+(e?' title="'+esc(nf2.format(e.pu)+' € · '+e.nome+' · '+(dstr(e.data)||'')+' · '+e.origem)+'"':'')+'>'+(e?'<b class="mono">'+nf2.format(e.pu)+' €</b> <span style="color:var(--muted)">'+esc(dstr(e.data)||'')+' · '+esc(e.nome)+'</span>':'<span style="color:var(--muted)">sem preço</span>')+'</td></tr>' }
+  var corpo='<div style="width:min(1080px,92vw)"><p style="font-size:12.5px;color:var(--muted);margin-top:0">Marca as peças a pedir. A quantidade vem do que falta encomendar (medido + desperdício − já encomendado); podes mudá-la. Depois abre o mapa com a estimativa pelo último preço conhecido de cada fornecedor.</p>'+
+    '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><input id="clF" placeholder="Filtrar por código ou designação" style="width:260px"><label style="font-size:12.5px"><input type="checkbox" id="clSo" checked> só por encomendar</label><button type="button" id="clTodos">Marcar os visíveis</button><button type="button" id="clNenhum">Desmarcar todos</button><span id="clN" class="hint"></span></div>'+
+    '<div style="max-height:56vh;overflow:auto;border:1px solid var(--rule);border-radius:6px"><table class="g" style="width:100%"><thead><tr><th></th><th>Código</th><th>Designação</th><th>Un</th><th class="n">A comprar</th><th class="n">Encomendado</th><th class="n">Falta</th><th class="n">A pedir</th><th class="n">Último preço conhecido</th></tr></thead><tbody>'+
+    L.map(linha).join('')+'</tbody></table></div>'+
+    '<div class="fld" style="margin-top:10px"><label>Título do pedido</label><input id="clTit" value="Pedido de cotação '+esc(hoje())+'" style="width:340px"></div></div>';
+  var pr=nmModal({titulo:'Pedir cotação — escolher as peças',corpo:corpo,botoes:[{t:'Cancelar',v:null},{t:'Criar o pedido',p:true,v:function(c){
+      var out=[]; c.querySelectorAll('[data-cq]:checked').forEach(function(x){ var j=+x.dataset.cq, qq=num(c.querySelector('[data-cqq="'+j+'"]').value); out.push({o:L[j],q:qq}) });
+      return {itens:out,tit:c.querySelector('#clTit').value} }}],cancela:null});
+  var card=document.querySelector('.nmW:last-of-type .nmCard'); if(card)card.style.maxWidth='1140px';
+  function filtra(){ var f=lower(($('#clF')||{}).value||''), so=($('#clSo')||{}).checked, n=0;
+    document.querySelectorAll('.nmCard [data-cl]').forEach(function(tr){ var o=L[+tr.dataset.cl], ok=(!so||tr.dataset.pe==='1')&&(!f||lower((o.a.cod||'')+' '+(o.a.des||'')).indexOf(f)>-1); tr.style.display=ok?'':'none' });
+    document.querySelectorAll('.nmCard [data-cq]:checked').forEach(function(){ n++ }); var e=$('#clN'); if(e)e.textContent=n+' marcadas' }
+  var cc=document.querySelector('.nmW:last-of-type');
+  if(cc){ cc.addEventListener('input',filtra); cc.addEventListener('change',filtra);
+    cc.querySelector('#clTodos').onclick=function(){ cc.querySelectorAll('[data-cl]').forEach(function(tr){ if(tr.style.display!=='none')tr.querySelector('[data-cq]').checked=true }); filtra() };
+    cc.querySelector('#clNenhum').onclick=function(){ cc.querySelectorAll('[data-cq]').forEach(function(x){ x.checked=false }); filtra() };
+    filtra() }
+  var r=await pr; if(!r)return;
+  var it=r.itens.filter(function(x){ return x.q>0 });
+  if(!it.length){ toast('Nenhuma peça marcada com quantidade.'); return }
+  var m=novoMC(ST); m.titulo=(r.tit||'').trim()||('Pedido de cotação '+hoje()); m.pedido={data:hoje()};
+  it.forEach(function(x){ var a=x.o.a, c=look(a.cod); m.itens.push({cod:a.cod||'',des:a.des||(c?c.des:''),un:a.un||'',qt:+x.q.toFixed(3),cs:+pu(a).toFixed(4),pu:[]}) });
+  var F={}; m.itens.forEach(function(x){ fornConhecidos(x.cod).forEach(function(z){ var g=F[norm(z.nome)]||(F[norm(z.nome)]={nome:z.nome,n:0}); g.n++ }) });
+  Object.keys(F).map(function(k){ return F[k] }).sort(function(a,b){ return b.n-a.n }).forEach(function(g){ m.forns.push({nome:g.nome,ref:'',data:'',pag:'',prazo:''}) });
+  ST.mcs=ST.mcs||[]; ST.mcs.push(m); mcSel=m.id; view='mc'; nmMudou(); render();
+  toast('Pedido criado: '+m.itens.length+' peças e '+m.forns.length+' fornecedores conhecidos. Revê os fornecedores e carrega em «Emails do pedido».',6000);
+}
+
+/* um email por fornecedor: abre o Outlook com o endereço e o assunto, e descarrega o Excel para anexar */
+async function emailsPedido(){
+  var m=mcAtual(); if(!m||!m.itens.length){ toast('Este mapa ainda não tem peças.'); return }
+  if(!m.forns.length){ toast('Acrescenta primeiro os fornecedores.'); return }
+  await carregaContactos();
+  var assunto='Pedido de cotação – '+(ST.obra||'')+' '+(ST.nome||'')+(m.titulo?' – '+m.titulo:'');
+  var h='<div style="width:min(760px,90vw)"><p style="font-size:12.5px;color:var(--muted);margin-top:0">Para cada fornecedor: «Excel» descarrega o pedido com as peças e as quantidades; «Abrir email» abre o Outlook com o endereço e o assunto. Arrasta o Excel para o email e escreve o texto.</p>'+
+    '<table class="g" style="width:100%"><thead><tr><th>Fornecedor</th><th>Email</th><th></th><th>Pedido</th></tr></thead><tbody>'+
+    m.forns.map(function(f,j){ var em=emailsDe(f.nome);
+      return '<tr><td class="t"><b>'+esc(f.nome||'fornecedor')+'</b></td><td style="font-size:12px">'+(em.length?esc(em.join('; ')):'<span style="color:var(--amber)">sem email — preenche em Obra › «Fornecedores: contactos e famílias»</span>')+'</td>'+
+        '<td style="white-space:nowrap"><button data-pxl="'+j+'">Excel</button> <button data-pml="'+j+'" class="p">Abrir email</button></td><td class="c" id="pE'+j+'">'+(f.pedidoEm?'✓ '+esc(f.pedidoEm):'')+'</td></tr>' }).join('')+
+    '</tbody></table></div>';
+  var pr=nmModal({titulo:'Emails do pedido — '+(m.titulo||''),corpo:h,botoes:[{t:'Fechar',v:true,p:true}]});
+  var card=document.querySelector('.nmW:last-of-type .nmCard'); if(card)card.style.maxWidth='820px';
+  var w=document.querySelector('.nmW:last-of-type');
+  w.querySelectorAll('[data-pxl]').forEach(function(b){ b.onclick=function(){ var f=m.forns[+b.dataset.pxl]; var wb=wbPedido(m,f); XLSX.writeFile(wb,nomePedido(m,f)); toast('Excel de '+(f.nome||'fornecedor')+' descarregado.') } });
+  w.querySelectorAll('[data-pml]').forEach(function(b){ b.onclick=function(){ var j=+b.dataset.pml, f=m.forns[j], em=emailsDe(f.nome);
+    var wb=wbPedido(m,f); XLSX.writeFile(wb,nomePedido(m,f));
+    var url='mailto:'+encodeURIComponent(em.join(';')).replace(/%40/g,'@').replace(/%3B/g,';')+'?subject='+encodeURIComponent(assunto);
+    var a=document.createElement('a'); a.href=url; document.body.appendChild(a); a.click(); a.remove();
+    f.pedidoEm=hoje(); nmMudou(); var c=$('#pE'+j); if(c)c.textContent='✓ '+f.pedidoEm } });
+  await pr; renderMC();
+}
+
+/* no mapa: estimativa pelo último preço conhecido quando ainda não há proposta */
+function mcEstimativa(){
+  var m=mcAtual(), box=$('#mcBox'); if(!m||!box||!FORNDB)return;
+  var tab=box.querySelectorAll('.tw table.g')[0]; if(!tab)return;
+  var tot=m.forns.map(function(){ return 0 }), falta=m.forns.map(function(){ return 0 }), eT=0, semP=[], velho=0, lim=new Date(); lim.setMonth(lim.getMonth()-6); var limS=lim.toISOString().slice(0,10);
+  m.itens.forEach(function(it,i){
+    var ei=estItem(it.cod); if(ei){ eT+=num(it.qt)*ei.pu; if(String(dstr(ei.data)||'')<limS)velho++ } else semP.push(it.cod||it.des);
+    m.forns.forEach(function(f,j){
+      var p=num((it.pu||[])[j]), e=estForn(it.cod,f.nome), inp=tab.querySelector('input[data-it="'+i+'"][data-p="'+j+'"]');
+      if(p>0){ tot[j]+=p*num(it.qt); return }
+      if(e){ tot[j]+=e.pu*num(it.qt);
+        if(inp){ inp.placeholder=nf2.format(e.pu); inp.title='Estimativa: último preço de '+f.nome+' — '+nf2.format(e.pu)+' € em '+(dstr(e.data)||'?')+' ('+e.origem+'). Escreve o preço da proposta quando chegar.';
+          var td=inp.parentNode.nextElementSibling; if(td&&!td.textContent.trim())td.innerHTML='<span class="mcEst">≈ '+eur(e.pu*num(it.qt))+'</span>' } }
+      else falta[j]++;
+    });
+  });
+  /* no quadro dos fornecedores: sem proposta, mostra a estimativa */
+  box.querySelectorAll('table.g').forEach(function(t2){ var th=t2.querySelector('thead th'); if(!th||th.textContent.trim()!=='Fornecedor')return;
+    t2.querySelectorAll('tbody tr').forEach(function(tr2,j){ if(j>=m.forns.length)return; var tdT=tr2.children[3], tdD=tr2.children[4]; if(!tdT)return;
+      var temProp=m.itens.some(function(it){ return num((it.pu||[])[j])>0 });
+      if(!temProp){ tdT.innerHTML='<span class="mcEst" title="Estimativa pelo último preço deste fornecedor; '+falta[j]+' peças sem preço dele">≈ '+eurz(tot[j])+'</span>'+(falta[j]?'<small style="display:block;color:var(--muted)">'+falta[j]+' sem preço</small>':''); if(tdD)tdD.textContent='' } }) });
+  var tb=tab.querySelector('tbody'); if(!tb||tb.querySelector('.mcEstRow'))return;
+  var tr=document.createElement('tr'); tr.className='mcEstRow';
+  tr.innerHTML='<td></td><td><b>ESTIMATIVA</b><div class="hint" style="font-size:11px">proposta, ou o último preço do fornecedor</div></td><td></td><td></td><td></td><td></td>'+
+    m.forns.map(function(f,j){ return '<td class="n" style="font-size:11px;color:var(--muted)">'+(falta[j]?falta[j]+' sem preço':'')+'</td><td class="n"><b>≈ '+eurz(tot[j])+'</b></td>' }).join('')+'<td></td>';
+  tb.appendChild(tr);
+  var cards=box.querySelectorAll('.card'); if(!cards[1]||box.querySelector('#mcEstCard'))return;
+  var d=document.createElement('div'); d.className='card'; d.id='mcEstCard';
+  d.innerHTML='<h3>Estimativa orçamental <span class="n">último preço conhecido</span></h3><div class="cb"><div class="three">'+
+    '<div><b>'+eurz(eT)+' €</b><span>estimativa ('+(m.itens.length-semP.length)+' de '+m.itens.length+' peças com preço)</span></div>'+
+    '<div><b>'+semP.length+'</b><span>peças sem preço conhecido</span>'+(semP.length?'<div class="eur" title="'+esc(semP.join(', '))+'">'+esc(semP.slice(0,4).join(', '))+(semP.length>4?'…':'')+'</div>':'')+'</div>'+
+    '<div><b>'+velho+'</b><span>preços com mais de 6 meses</span></div></div>'+
+    '<div style="font-size:11.5px;color:var(--muted);margin-top:8px">Para cada peça conta o preço mais recente de qualquer fornecedor (notas de encomenda e propostas de todas as obras). Nas colunas dos fornecedores, as células sem proposta mostram «≈» com o último preço desse fornecedor.</div></div>';
+  cards[1].parentNode.insertBefore(d,cards[1]);
+}
+(function(){ var _r=renderMC; renderMC=function(){ _r.apply(this,arguments); try{ if(FORNDB)mcEstimativa(); else carregaFornDB().then(function(){ if(view==='mc')mcEstimativa() }) }catch(e){ console.error(e) } } })();
+
 })();
 
 
@@ -9628,5 +9820,8 @@ render();
 document.addEventListener('click',function(e){var x=e.target;if(x&&x.closest&&x.closest('table,.box,.modalBox,.jan,form'))c()},true)})();</script>
 <style>#nmSemBase{cursor:pointer;padding-right:36px!important}#nmSemBase::after{content:'\00d7';position:absolute;right:13px;top:7px;font-size:18px;line-height:1;opacity:.7}html.semBaseF #nmSemBase{display:none!important}@media(max-width:700px){#nmSemBase{top:auto!important;bottom:72px;max-width:92vw!important;width:max-content}}</style>
 <script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('#nmSemBase');if(a)document.documentElement.classList.add('semBaseF')});</script>
+
+
+
 </body>
 </html>
