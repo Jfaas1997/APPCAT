@@ -9753,7 +9753,7 @@ function maisDias(d,n){ var x=new Date((d||hoje())+'T12:00:00'); x.setDate(x.get
 function diasDesde(d){ if(!d)return 0; return Math.round((new Date(hoje()+'T12:00:00')-new Date(String(d).slice(0,10)+'T12:00:00'))/864e5) }
 function pedidoDe(m){ var p=m.pedido=m.pedido||{data:hoje()};
   if(!p.ate)p.ate=maisDias(p.data||hoje(),7);
-  if(p.texto==null)p.texto='Bom dia,\n\nSolicitamos a V. melhor proposta para o fornecimento dos materiais indicados no ficheiro em anexo, para a obra '+((ST.obra||'')+' '+(ST.nome||'')).trim()+'.\n\nPedimos que preencham a coluna «Preço unit. (€)» só nas peças que fornecem (as restantes ficam em branco) e que indiquem o prazo de entrega, a validade da proposta e as condições de pagamento.\n\nAgradecemos resposta até {data}.\n\nCom os melhores cumprimentos,';
+  if(p.texto==null){ try{ p.texto=localStorage.getItem('nmPedTexto')||'' }catch(e){ p.texto='' } }
   return p }
 function textoPedido(m){ var p=pedidoDe(m); return String(p.texto||'').replace(/\{data\}/g,dstr(p.ate)||p.ate) }
 function assuntoPedido(m){ var t=String(m.titulo||'').replace(/^pedido de cota[çc][ãa]o\s*/i,'').trim(); return 'Pedido de cotação – '+((ST.obra||'')+' '+(ST.nome||'')).trim()+(t?' – '+t:'') }
@@ -9781,9 +9781,9 @@ async function emailsPedido(){
     var ja={}; m.forns.forEach(function(f){ ja[norm(f.nome)]=1 });
     var comEm=m.forns.filter(function(f){ return emailsDe(f.nome).length&&!f.naoCota });
     var nOk=m.forns.filter(function(f,j){ return estadoForn(m,j).k==='ok' }).length, nPed=m.forns.filter(function(f){ return f.pedidoEm }).length;
-    var h='<p style="font-size:12.5px;color:var(--muted);margin-top:0">Todos os fornecedores recebem o mesmo Excel com as '+m.itens.length+' peças e respondem com o preço do que têm. O texto abaixo vai no corpo do email; o Excel descarrega-se e arrasta-se para o email.</p>'+
+    var h='<p style="font-size:12.5px;color:var(--muted);margin-top:0">Todos os fornecedores recebem o mesmo Excel com as '+m.itens.length+' peças e respondem com o preço do que têm. O texto que escreveres vai no corpo do email; o Excel descarrega-se e arrasta-se para o email.</p>'+
       '<div style="display:grid;grid-template-columns:1fr 170px;gap:10px;align-items:start">'+
-        '<div class="fld" style="margin:0"><label>Texto do email <span class="hint">({data} é trocado pela data de resposta)</span></label><textarea id="epTx" rows="7" style="width:100%;font:inherit;font-size:12.5px">'+esc(p.texto)+'</textarea></div>'+
+        '<div class="fld" style="margin:0"><label>Texto do email <span class="hint">({data} é trocado pela data de resposta)</span></label><textarea id="epTx" rows="7" placeholder="Escreve aqui o texto do email. Fica guardado para os próximos pedidos." style="width:100%;font:inherit;font-size:12.5px">'+esc(p.texto)+'</textarea></div>'+
         '<div><div class="fld" style="margin:0 0 8px"><label>Responder até</label><input type="date" id="epAte" value="'+esc(p.ate||'')+'"></div>'+
           '<div style="font-size:12px;line-height:1.6"><b>'+nPed+'</b> de '+m.forns.length+' pedidos<br><b>'+nOk+'</b> responderam</div></div></div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 8px">'+
@@ -9813,7 +9813,7 @@ async function emailsPedido(){
   function marcaPedido(f){ f.pedidoEm=hoje(); delete f.naoCota; nmMudou() }
   function xl(f){ XLSX.writeFile(wbPedido(m,f),nomePedido(m,f)) }
   function liga(){
-    box.querySelector('#epTx').onchange=function(){ p.texto=this.value; nmMudou() };
+    box.querySelector('#epTx').onchange=function(){ p.texto=this.value; try{ localStorage.setItem('nmPedTexto',this.value) }catch(e){} nmMudou() };
     box.querySelector('#epAte').onchange=function(){ p.ate=this.value; nmMudou(); draw() };
     box.querySelector('#epXl').onclick=function(){ xl(null); toast('Excel do pedido descarregado.') };
     box.querySelector('#epAdd').onclick=function(){ addAberto=!addAberto; draw() };
