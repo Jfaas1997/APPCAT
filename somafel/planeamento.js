@@ -1,0 +1,156 @@
+/* Somafel Catenária · Plano de trabalhos (PT).
+   Cada linha é uma rubrica do contrato ou uma designação de trabalho, com datas e com as noites de interdição
+   marcadas uma a uma. O PT preenche o PTI (rascunho) e mostra, noite a noite, o que a fiscalização aprovou.
+   Guarda-se em pedidos_interdicao (tipo 'pt', um por obra). Usa as funções de interdicoes.js e da Central. */
+const PT_DIA = 22;
+const ptUid = () => 'l' + Math.random().toString(36).slice(2, 10);
+const ptAdd = (iso, n) => { const d = piD(iso); d.setDate(d.getDate() + n); return piIso(d) };
+const ptOkData = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+function ptDias(a, b) { const o = []; if (!ptOkData(a) || !ptOkData(b) || a > b) return o; for (let d = a, k = 0; d <= b && k < 1200; d = ptAdd(d, 1), k++) o.push(d); return o }
+const ptVazio = () => { const h = piIso(new Date()); return { ini: h, fim: ptAdd(h, 120), linhas: [] } };
+const ptNome = l => l.tipo === 'rub' ? [l.rub, l.des].filter(Boolean).join(' · ') || '(rubrica por escolher)' : (l.des || '(sem designação)');
+const PT_ST = { pti: ['No PTI (rascunho)', 'ptS-pti'], enviada: ['Enviada à fiscalização', 'ptS-env'], recusada: ['PTI recusado', 'ptS-cor'], aprovada: ['Aprovada', 'ptS-ok'], alterada: ['Horário alterado', 'ptS-alt'], cortada: ['Cortada', 'ptS-cor'] };
+const PT_RANK = { pti: 0, recusada: 1, enviada: 2, aprovada: 3, alterada: 3, cortada: 3 };
+
+/* estado de cada noite (linha|dia) segundo os PTI que a levam; vale o estado mais avançado */
+function ptEstados() {
+  const M = {};
+  PIS.filter(x => x.tipo === 'pti').slice().sort((a, b) => piEnv(a.dados).versao - piEnv(b.dados).versao || String(a.atualizado_em).localeCompare(String(b.atualizado_em))).forEach(x => {
+    const E = piEnv(x.dados);
+    ((x.dados || {}).rows || []).forEach(r => { if (!r.pt || !r.ptd) return;
+      const st = E.estado === 'rascunho' ? 'pti' : E.estado === 'enviado' ? 'enviada' : E.estado === 'recusado' ? 'recusada' : (r.res === 'cortada' ? 'cortada' : r.res === 'alterada' ? 'alterada' : 'aprovada');
+      r.pt.forEach(id => { const k = id + '|' + r.ptd, a = M[k]; if (!a || PT_RANK[st] > PT_RANK[a.st] || (PT_RANK[st] === PT_RANK[a.st] && (st === 'cortada' || st === 'alterada'))) M[k] = { st, pti: x.nome } }) }) });
+  return M;
+}
+
+/* noites do PT → linhas do PTI (as noites que passam da meia-noite dividem-se; noites iguais juntam-se) */
+function ptParaPTI(D, de, ate) {
+  const out = new Map();
+  (D.linhas || []).forEach(l => Object.keys(l.noites || {}).filter(d => d >= de && d <= ate).forEach(d => {
+    const ov = l.noites[d] || {}, I = l.int || {}, hi = ov.hi || I.hi || '23:10', hf = ov.hf || I.hf || '05:00';
+    const base = { tp: I.tp || '', via: ov.via || I.via || 'VA', ei: I.ei || '', si: I.si || '', pi: I.pi || '', ef: I.ef || '', sf: I.sf || '', pf: I.pf || '' }, tr = l.tr || ptNome(l);
+    const partes = piMin(hi) != null && piMin(hf) != null && piMin(hi) > piMin(hf) ? [[d, hi, '24:00'], [ptAdd(d, 1), '00:00', hf]] : [[d, hi, hf]];
+    partes.forEach(([dd, a, b]) => { const k = [dd, a, b, base.via, base.tp, base.ei, base.ef].join('|'), x = out.get(k);
+      if (x) { if (!x.pt.includes(l.id)) x.pt.push(l.id); if (tr && !x.tr.split('; ').includes(tr)) x.tr += '; ' + tr }
+      else out.set(k, Object.assign({ d: dd, hi: a, hf: b, tr, pt: [l.id], ptd: d }, base)) }) }));
+  return piOrd([...out.values()]);
+}
+
+/* ---------- na lista de Interdições ---------- */
+function ptTabela() {
+  const P = PIS.find(x => x.tipo === 'pt');
+  if (!P) return '<div style="padding:10px 14px"><button class="pri" data-pto="novo">+ Criar o plano de trabalhos</button></div><p class="hint" style="margin:4px 14px 14px">O plano de trabalhos tem uma linha por rubrica ou por designação de trabalho, com as datas e as noites de interdição. A partir dele preenche-se o PTI.</p>';
+  const D = P.dados || {}, L = D.linhas || [], n = L.reduce((s, l) => s + Object.keys(l.noites || {}).length, 0), M = ptEstados(), ap = Object.values(M).filter(x => x.st === 'aprovada' || x.st === 'alterada').length;
+  return '<div style="padding:10px 14px"><button class="pri" data-pto="' + P.id + '">Abrir o plano de trabalhos</button></div><table><tbody><tr><td><b>' + esc(P.nome || 'Plano de trabalhos') + '</b></td><td>' + piFmt(D.ini) + ' a ' + piFmt(D.fim) + '</td><td class="hint">' + L.length + ' linha' + (L.length === 1 ? '' : 's') + ' · ' + n + ' noite' + (n === 1 ? '' : 's') + ' de interdição · ' + ap + ' aprovada' + (ap === 1 ? '' : 's') + '</td><td>' + piFmt((P.atualizado_em || '').slice(0, 10)) + '</td></tr></tbody></table>';
+}
+function ptLiga(el, o, refaz) { el.querySelectorAll('[data-pto]').forEach(b => b.onclick = () => ptEditor(o, b.dataset.pto === 'novo' ? null : PIS.find(x => x.id === b.dataset.pto), refaz)) }
+
+/* ---------- editor ---------- */
+async function ptEditor(o, rec, refaz) {
+  let D = rec ? JSON.parse(JSON.stringify(rec.dados || {})) : ptVazio(), id = rec ? rec.id : null, sujo = false;
+  D = Object.assign(ptVazio(), D); D.linhas = D.linhas || [];
+  let RUB = [];
+  try { const cs = await ok(sb.from('contratos').select('id,nome').eq('obra_id', o.id)); for (const c of cs) { const r = await ok(sb.from('rubricas').select('codigo,descricao').eq('contrato_id', c.id).order('codigo')); r.forEach(x => RUB.push({ c: x.codigo, d: x.descricao || '', k: c.nome })) } } catch (e) { RUB = [] }
+  const ov = document.createElement('div'); ov.id = 'ptEd'; ov.style.cssText = 'position:fixed;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column'; document.body.appendChild(ov);
+  const css = '<style>#ptEd .tb{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule);background:var(--sheet);flex-wrap:wrap}#ptEd .sp{flex:1}#ptEd .tb input[type=date]{width:auto}#ptEd .tb label{font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}'
+    + '#ptEd .ptW{flex:1;overflow:auto;min-height:0}#ptEd table.ptG{border-collapse:separate;border-spacing:0;font-size:12.5px}#ptEd .ptG th,#ptEd .ptG td{border-bottom:1px solid var(--rule);padding:0;height:30px;white-space:nowrap}'
+    + '#ptEd .ptG thead th{position:sticky;top:0;z-index:3;background:var(--sheet);font-weight:600;font-size:11px;color:var(--muted)}#ptEd .ptG thead tr:nth-child(2) th{top:30px}'
+    + '#ptEd .ptG .fx{position:sticky;z-index:2;background:var(--sheet);padding:0 8px;text-align:left}#ptEd .ptG thead .fx{z-index:4}#ptEd .f1{left:0;min-width:270px;max-width:270px;overflow:hidden;text-overflow:ellipsis}#ptEd .f2{left:270px;min-width:96px;max-width:96px;overflow:hidden;text-overflow:ellipsis}#ptEd .f3{left:366px;min-width:62px;border-right:1px solid var(--rule);text-align:center!important}'
+    + '#ptEd .ptG td.d,#ptEd .ptG th.d{width:' + PT_DIA + 'px;min-width:' + PT_DIA + 'px;max-width:' + PT_DIA + 'px;text-align:center;border-left:1px solid transparent}#ptEd .ptG th.sem{border-left:1px solid var(--rule)}#ptEd .ptG td.d.w0{border-left:1px solid var(--rule)}#ptEd .ptG .fds{background:var(--soft)}#ptEd .ptG .hoje{box-shadow:inset 2px 0 0 var(--brand)}'
+    + '#ptEd .ptG td.d{cursor:pointer}#ptEd .ptG td.d.bar{background:linear-gradient(transparent 11px,var(--rule) 11px,var(--rule) 19px,transparent 19px)}#ptEd .ptG td.d:hover{outline:1px solid var(--muted);outline-offset:-1px}'
+    + '#ptEd .nt{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--brand);border:1px solid #b39200;vertical-align:middle}#ptEd .nt.nto::after{content:"";display:block;width:4px;height:4px;margin:4px;border-radius:2px;background:#2B3038}'
+    + '#ptEd .ptS-pti{background:var(--sheet);border:2px solid var(--brand)}#ptEd .ptS-env{background:#9aa3ad;border-color:#6b7480}#ptEd .ptS-ok{background:var(--ok);border-color:var(--ok)}#ptEd .ptS-alt{background:var(--amber);border-color:var(--amber)}#ptEd .ptS-cor{background:var(--red);border-color:var(--red)}'
+    + '#ptEd .lg{display:flex;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);background:var(--sheet)}#ptEd .lg span{display:inline-flex;gap:5px;align-items:center}#ptEd .ac2 button{padding:2px 7px;font-size:12px}#ptEd tr.tot td{font-size:11px;color:var(--muted);text-align:center}#ptEd .vazio{padding:40px;text-align:center;color:var(--muted)}</style>';
+  ov.innerHTML = css + '<div class="tb"><b>Plano de trabalhos</b><span class="hint" id="ptSt"></span><span class="sp"></span><label>De <input type="date" id="ptI" value="' + esc(D.ini) + '"></label><label>até <input type="date" id="ptF" value="' + esc(D.fim) + '"></label>'
+    + '<button id="ptAdd">+ Linha</button><button id="ptPti">Preencher o PTI…</button><button id="ptPr">Imprimir (A3)</button><button class="pri" id="ptOk">Guardar</button><button id="ptX">Fechar</button></div>'
+    + '<div class="lg"><span>Clica num dia para marcar ou tirar a noite de interdição dessa linha. Duplo clique numa noite marcada para mudar o horário ou a via dessa noite.</span><span class="sp"></span>'
+    + '<span><i class="nt"></i> Marcada</span>' + ['pti', 'enviada', 'aprovada', 'alterada', 'cortada'].map(k => '<span><i class="nt ' + PT_STcls(k) + '"></i> ' + PT_ST[k][0] + '</span>').join('') + '</div><div class="ptW" id="ptW"></div>';
+  function PT_STcls(k) { return PT_ST[k][1] }
+  const $o = s => ov.querySelector(s), st = t => { $o('#ptSt').textContent = t };
+  const mexe = () => { sujo = true; st('alterações por guardar') };
+  function desenha() {
+    const dias = ptDias(D.ini, D.fim), M = ptEstados(), hj = piIso(new Date()), W = $o('#ptW'), sl = W.scrollLeft, stp = W.scrollTop;
+    if (!dias.length) { W.innerHTML = '<div class="vazio">Escolhe as datas «de» e «até» do plano.</div>'; return }
+    const sems = []; dias.forEach(d => { const w = piSemana(d), k = w.s + '/' + w.a; if (!sems.length || sems[sems.length - 1].k !== k) sems.push({ k, s: w.s, n: 0 }); sems[sems.length - 1].n++ });
+    const fds = d => { const x = piD(d).getDay(); return x === 0 || x === 6 };
+    let h = '<table class="ptG"><thead><tr><th class="fx f1">Trabalho</th><th class="fx f2">Frente</th><th class="fx f3">Noites</th>' + sems.map(s => '<th class="d sem" colspan="' + s.n + '" style="text-align:left;padding-left:4px">S' + s.s + '</th>').join('') + '</tr>'
+      + '<tr><th class="fx f1"></th><th class="fx f2"></th><th class="fx f3"></th>' + dias.map(d => { const x = piD(d); return '<th class="d' + (x.getDay() === 1 ? ' sem' : '') + (fds(d) ? ' fds' : '') + (d === hj ? ' hoje' : '') + '" title="' + piFmt(d) + '">' + x.getDate() + '<br>' + 'DSTQQSS'[x.getDay()] + '</th>' }).join('') + '</tr></thead><tbody>';
+    if (!D.linhas.length) h += '<tr><td colspan="' + (dias.length + 3) + '" class="vazio">Ainda não há linhas. Carrega em «+ Linha» para acrescentar uma rubrica ou um trabalho.</td></tr>';
+    D.linhas.forEach((l, i) => { const nN = Object.keys(l.noites || {}).length;
+      h += '<tr><td class="fx f1" title="' + esc(ptNome(l)) + '"><span class="ac2"><button data-ed="' + i + '" title="Editar a linha">✎</button></span> ' + esc(ptNome(l)) + '</td><td class="fx f2" title="' + esc([l.frente, l.postes].filter(Boolean).join(' · ')) + '">' + esc(l.frente || '—') + '</td><td class="fx f3">' + nN + '</td>'
+        + dias.map(d => { const nt = (l.noites || {})[d], m = M[l.id + '|' + d], dentro = l.ini && l.fim && d >= l.ini && d <= l.fim, x = piD(d);
+          return '<td class="d' + (dentro ? ' bar' : '') + (x.getDay() === 1 ? ' w0' : '') + (fds(d) && !dentro ? ' fds' : '') + (d === hj ? ' hoje' : '') + '" data-l="' + i + '" data-d="' + d + '" title="' + piFmt(d) + (nt ? ' · noite ' + esc((nt.hi || l.int.hi) + '–' + (nt.hf || l.int.hf) + ' ' + (nt.via || l.int.via)) + (m ? ' · ' + PT_ST[m.st][0] + ' (' + m.pti + ')' : ' · ainda não está em nenhum PTI') : '') + '">' + (nt ? '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + (nt.hi || nt.hf || nt.via ? ' nto' : '') + '"></i>' : '') + '</td>' }).join('') + '</tr>' });
+    if (D.linhas.length) { const T = {}; ptParaPTI(D, D.ini, ptAdd(D.fim, 1)).forEach(r => { T[r.ptd] = T[r.ptd] || new Set(); T[r.ptd].add([r.via, r.ei, r.ef, r.tp].join('|')) });
+      h += '<tr class="tot"><td class="fx f1" style="text-align:right">Interdições por noite</td><td class="fx f2"></td><td class="fx f3"></td>' + dias.map(d => '<td class="d">' + (T[d] ? T[d].size : '') + '</td>').join('') + '</tr>' }
+    W.innerHTML = h + '</tbody></table>'; W.scrollLeft = sl; W.scrollTop = stp;
+    W.querySelectorAll('td[data-d]').forEach(td => {
+      td.onclick = () => { const l = D.linhas[+td.dataset.l], d = td.dataset.d; l.noites = l.noites || {}; if (l.noites[d]) delete l.noites[d]; else l.noites[d] = {}; mexe(); desenha() };
+      td.ondblclick = async e => { e.preventDefault(); const l = D.linhas[+td.dataset.l], d = td.dataset.d; if (!l.noites) l.noites = {}; l.noites[d] = l.noites[d] || {}; const n = l.noites[d];
+        const v = await formulario('Noite de ' + piFmt(d) + ' · ' + ptNome(l), [{ tipo: 'aviso', texto: 'Em branco usa o da linha (' + l.int.hi + '–' + l.int.hf + ', ' + l.int.via + ').' }, { id: 'hi', rotulo: 'Hora de início', valor: n.hi || '', ph: l.int.hi }, { id: 'hf', rotulo: 'Hora de fim', valor: n.hf || '', ph: l.int.hf }, { id: 'via', tipo: 'select', rotulo: 'Via', opcoes: [{ v: '', t: 'A da linha (' + l.int.via + ')' }].concat(PI_VIAS.map(x => ({ v: x, t: x }))), valor: n.via || '' }], 'Aplicar');
+        if (!v) { desenha(); return } l.noites[d] = {}; ['hi', 'hf', 'via'].forEach(k => { if (String(v[k] || '').trim()) l.noites[d][k] = String(v[k]).trim() }); mexe(); desenha() } });
+    W.querySelectorAll('[data-ed]').forEach(b => b.onclick = e => { e.stopPropagation(); editaLinha(+b.dataset.ed) });
+  }
+  async function editaLinha(i) {
+    const novo = i == null, l = novo ? { id: ptUid(), tipo: 'rub', rub: '', des: '', frente: '', postes: '', ini: D.ini, fim: ptAdd(D.ini, 13), qt: '', un: '', tr: '', int: { via: 'VA', tp: 'I/CT', hi: '23:10', hf: '05:00', ei: '', si: '', pi: '', ef: '', sf: '', pf: '' }, noites: {} } : D.linhas[i], I = l.int || {};
+    const w = janela(novo ? 'Nova linha do plano' : 'Linha do plano', true), c = w.corpo;
+    const inp = (k, rot, val, ph, tp) => '<div><label>' + rot + '</label><input data-k="' + k + '" value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (tp ? ' type="' + tp + '"' : '') + (k === 'rub' ? ' list="ptRubL"' : '') + '></div>';
+    const sel = (k, rot, ops, val) => '<div><label>' + rot + '</label><select data-k="' + k + '">' + ops.map(x => '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
+    c.innerHTML = '<style>.ptF2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.ptF3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}</style>'
+      + '<label>Tipo de linha</label><div><label class="chk"><input type="radio" name="ptT" value="rub"' + (l.tipo !== 'des' ? ' checked' : '') + '> Rubrica do contrato</label><label class="chk"><input type="radio" name="ptT" value="des"' + (l.tipo === 'des' ? ' checked' : '') + '> Designação de trabalho</label></div>'
+      + '<div id="ptRb">' + inp('rub', 'Rubrica (escreve o código ou parte da descrição)', l.rub, RUB.length ? 'F-07.01…' : 'sem rubricas carregadas nesta obra') + '</div><datalist id="ptRubL">' + RUB.map(r => '<option value="' + esc(r.c) + '">' + esc(r.d + ' · ' + r.k) + '</option>').join('') + '</datalist>'
+      + inp('des', 'Designação', l.des, 'ex.: Montagem de consolas Alfarelos–Ameal')
+      + '<div class="ptF2">' + inp('frente', 'Frente / troço', l.frente, 'Alfarelos → Ameal') + inp('postes', 'Postes ou PK', l.postes, '198-27 a 199-13') + '</div>'
+      + '<div class="ptF3">' + inp('ini', 'Início', l.ini, '', 'date') + inp('fim', 'Fim', l.fim, '', 'date') + '<div class="ptF2">' + inp('qt', 'Quantidade', l.qt) + inp('un', 'Unidade', l.un) + '</div></div>'
+      + '<h4 style="margin:14px 0 2px">Interdição desta linha</h4><p class="hint" style="margin:0">Vale para todas as noites marcadas; cada noite pode mudar o horário ou a via.</p>'
+      + '<div class="ptF3">' + sel('tp', 'Tipo', PI_TIPOS, I.tp) + sel('via', 'Via', PI_VIAS, I.via) + '<div class="ptF2">' + inp('hi', 'Início', I.hi, '23:10') + inp('hf', 'Fim', I.hf, '05:00') + '</div></div>'
+      + '<div class="ptF3">' + inp('ei', 'Estação início', I.ei) + inp('si', 'Sinal', I.si) + inp('pi', 'Poste limite', I.pi) + '</div><div class="ptF3">' + inp('ef', 'Estação fim', I.ef) + inp('sf', 'Sinal', I.sf) + inp('pf', 'Poste limite', I.pf) + '</div>'
+      + inp('tr', 'Trabalhos a executar (texto no PTI; em branco usa a rubrica ou a designação)', l.tr)
+      + '<div class="bt">' + (novo ? '' : '<button class="perigo" id="ptDel" style="margin-right:auto">Tirar a linha</button><button id="ptDup">Duplicar</button>') + '<button class="n">Cancelar</button><button class="pri" id="ptLok">' + (novo ? 'Acrescentar' : 'Aplicar') + '</button></div>';
+    const g = k => (c.querySelector('[data-k="' + k + '"]') || {}).value || '';
+    const tipo = () => c.querySelector('input[name=ptT]:checked').value, mostra = () => { c.querySelector('#ptRb').style.display = tipo() === 'rub' ? '' : 'none' }; mostra();
+    c.querySelectorAll('input[name=ptT]').forEach(x => x.onchange = mostra);
+    c.querySelector('[data-k="rub"]').onchange = () => { const r = RUB.find(x => x.c === g('rub').trim()); const de = c.querySelector('[data-k="des"]'); if (r && !de.value) de.value = r.d };
+    c.querySelector('.n').onclick = w.fecha;
+    if (!novo) { c.querySelector('#ptDel').onclick = async () => { if (!await confirmar('Tirar a linha «' + ptNome(l) + '» do plano? As noites marcadas nela também saem.', 'Tirar')) return; D.linhas.splice(i, 1); w.fecha(); mexe(); desenha() };
+      c.querySelector('#ptDup').onclick = () => { const x = JSON.parse(JSON.stringify(l)); x.id = ptUid(); x.noites = {}; D.linhas.splice(i + 1, 0, x); w.fecha(); mexe(); desenha(); aviso('Linha duplicada (sem as noites).') } }
+    c.querySelector('#ptLok').onclick = () => { const t = tipo();
+      if (t === 'rub' && !g('rub').trim()) { aviso('Escolhe a rubrica.', true); return } if (t === 'des' && !g('des').trim()) { aviso('Escreve a designação do trabalho.', true); return }
+      if (g('ini') && g('fim') && g('ini') > g('fim')) { aviso('A data de fim é anterior à de início.', true); return }
+      if (piMin(g('hi')) == null || piMin(g('hf')) == null) { aviso('Horas da interdição no formato 00:00.', true); return }
+      Object.assign(l, { tipo: t, rub: t === 'rub' ? g('rub').trim() : '', des: g('des').trim(), frente: g('frente').trim(), postes: g('postes').trim(), ini: g('ini'), fim: g('fim'), qt: g('qt').trim(), un: g('un').trim(), tr: g('tr').trim(), int: { tp: g('tp'), via: g('via'), hi: g('hi').trim(), hf: g('hf').trim(), ei: g('ei').trim(), si: g('si').trim(), pi: g('pi').trim(), ef: g('ef').trim(), sf: g('sf').trim(), pf: g('pf').trim() } });
+      if (novo) D.linhas.push(l); w.fecha(); mexe(); desenha() };
+  }
+  const guarda = async () => { try { st('a guardar…'); const row = { obra_id: o.id, tipo: 'pt', nome: 'Plano de trabalhos', dados: D, atualizado_em: new Date().toISOString() };
+      if (id) await ok(sb.from('pedidos_interdicao').update(row).eq('id', id)); else id = (await ok(sb.from('pedidos_interdicao').insert(row).select('id')))[0].id;
+      sujo = false; st('guardado'); aviso('Guardado.'); return true } catch (e) { aviso(erroTxt(e), true); st('não guardado'); return false } };
+  async function preencher() {
+    const todas = D.linhas.flatMap(l => Object.keys(l.noites || {})).sort(); if (!todas.length) { aviso('Ainda não há noites marcadas no plano.', true); return }
+    const rasc = PIS.filter(x => x.tipo === 'pti' && piEnv(x.dados).estado === 'rascunho');
+    const v = await formulario('Preencher o PTI a partir do plano', [{ tipo: 'aviso', texto: 'Junta as noites de todas as linhas no período escolhido. As noites que passam da meia-noite dividem-se como no PTI da IP, e as noites iguais (mesmo dia, horas, via, tipo e estações) ficam numa só linha. O PTI fica em rascunho, para reveres e enviares à fiscalização.' },
+      { id: 'de', tipo: 'date', rotulo: 'De', valor: todas.find(d => d >= piIso(new Date())) || todas[0] }, { id: 'ate', tipo: 'date', rotulo: 'Até', valor: todas[todas.length - 1] },
+      { id: 'dest', tipo: 'select', rotulo: 'Para', opcoes: [{ v: '', t: 'Um PTI novo' }].concat(rasc.map(x => ({ v: x.id, t: 'Substituir no rascunho «' + x.nome + '» as noites que vieram do plano' }))), valor: '' }], 'Preencher');
+    if (!v) return; if (!v.de || !v.ate || v.de > v.ate) { aviso('Período inválido.', true); return }
+    if (sujo && !await guarda()) return;
+    const rows = ptParaPTI(D, v.de, v.ate); if (!rows.length) { aviso('Não há noites marcadas nesse período.', true); return }
+    try { if (v.dest) { const P = PIS.find(x => x.id === v.dest), d = JSON.parse(JSON.stringify(P.dados || {})); d.rows = piOrd((d.rows || []).filter(r => !(r.pt && r.ptd >= v.de && r.ptd <= v.ate)).concat(rows));
+        await ok(sb.from('pedidos_interdicao').update({ dados: d, atualizado_em: new Date().toISOString() }).eq('id', P.id)) }
+      else await ok(sb.from('pedidos_interdicao').insert({ obra_id: o.id, tipo: 'pti', nome: 'PTI ' + o.nome + ' ' + piFmt(v.de).slice(3) + ' a ' + piFmt(v.ate).slice(3), dados: { rows, origem: 'Plano de trabalhos', envio: { versao: 1, estado: 'rascunho' } } }));
+      await piCarrega(o); desenha(); aviso(rows.length + ' período' + (rows.length === 1 ? '' : 's') + ' no PTI (rascunho). Revê-o em «PTI» e envia-o à fiscalização.') } catch (e) { aviso(erroTxt(e), true) }
+  }
+  function imprime() {
+    const dias = ptDias(D.ini, D.fim), M = ptEstados(), cor = { pti: '#fff', enviada: '#9aa3ad', recusada: '#c0392b', aprovada: '#2F6B4F', alterada: '#c58a00', cortada: '#c0392b' };
+    const sems = []; dias.forEach(d => { const w = piSemana(d), k = w.s + '/' + w.a; if (!sems.length || sems[sems.length - 1].k !== k) sems.push({ k, s: w.s, n: 0 }); sems[sems.length - 1].n++ });
+    const html = '<div class="piF"><h1>Plano de trabalhos · ' + esc(o.nome || '') + ' · ' + piFmt(D.ini) + ' a ' + piFmt(D.fim) + '</h1><table style="table-layout:fixed;font-size:8px"><thead><tr><th style="width:150px">Trabalho</th><th style="width:60px">Frente</th>' + sems.map(s => '<th colspan="' + s.n + '">S' + s.s + '</th>').join('') + '</tr><tr><th></th><th></th>' + dias.map(d => '<th style="padding:0">' + piD(d).getDate() + '</th>').join('') + '</tr></thead><tbody>'
+      + D.linhas.map(l => '<tr><td style="white-space:normal">' + esc(ptNome(l)) + '</td><td style="white-space:normal">' + esc(l.frente || '') + '</td>' + dias.map(d => { const n = (l.noites || {})[d], m = M[l.id + '|' + d], b = l.ini && l.fim && d >= l.ini && d <= l.fim;
+        return '<td style="padding:0;text-align:center;' + (b ? 'background:#eee' : '') + '">' + (n ? '<span style="display:inline-block;width:8px;height:8px;border:1px solid #333;background:' + (m ? cor[m.st] : '#F9D115') + '"></span>' : '') + '</td>' }).join('') + '</tr>').join('') + '</tbody></table>'
+      + '<p style="font-size:8px">■ amarelo: marcada · cinzento: enviada à fiscalização · verde: aprovada · laranja: horário alterado · vermelho: cortada. Barra cinzenta: datas do trabalho.</p></div>';
+    const w = window.open('', '_blank'); if (!w) { aviso('O navegador bloqueou a janela de impressão.', true); return }
+    w.document.write(piDocHtml(html, true, 'Plano de trabalhos', true).replace('size:A4 landscape', 'size:A3 landscape')); w.document.close();
+  }
+  desenha();
+  $o('#ptI').onchange = e => { D.ini = e.target.value; mexe(); desenha() };
+  $o('#ptF').onchange = e => { D.fim = e.target.value; mexe(); desenha() };
+  $o('#ptAdd').onclick = () => editaLinha(null);
+  $o('#ptPti').onclick = preencher; $o('#ptPr').onclick = imprime; $o('#ptOk').onclick = guarda;
+  $o('#ptX').onclick = async () => { if (sujo) { const r = await confirmar('Há alterações por guardar. Guardar antes de fechar? (Cancelar volta ao plano.)', 'Guardar e fechar'); if (!r || !await guarda()) return } ov.remove(); refaz && refaz() };
+}
