@@ -22,6 +22,20 @@ const piFmt = s => s ? fmtData(String(s).slice(0, 10)) : '';
 const piOrd = L => L.slice().sort((a, b) => (a.d || '').localeCompare(b.d || '') || (piMin(a.hi) ?? 0) - (piMin(b.hi) ?? 0));
 const piVazioP = () => ({ linha: 'Norte', sem: '', num: '', desc: '', via: 'VA', viaLinha: 'Norte', pkI: '', pkF: '', periodo: 'normal', just: '', prog: { int: true, ct: true, sca: false, outro: '' }, rv: false, estI: '', estF: '', diagI: '', diagF: '', pep: '', per: [], intLinha: false, intEst: '', sinI: '', sinF: '', ctLinha: false, ctEst: '', posI: '', posF: '', se: '', meios: '', meiosES: '', chefe: [{ n: '', c: '' }, { n: '', c: '' }], anexa: false, obs: '', ent: 'Somafel', data: piIso(new Date()), os: '' });
 
+/* ---------- envio do PTI à fiscalização e resposta (por versão; tudo dentro de dados.envio) ---------- */
+const PI_EST = { rascunho: ['Rascunho', ''], enviado: ['Enviado à fiscalização', 'av'], aprovado: ['Aprovado', 'on'], correcoes: ['Aprovado com correções', 'on'], recusado: ['Recusado', 'er'] };
+const PI_RES = { ok: 'Aprovada', cortada: 'Cortada', alterada: 'Horário alterado', nova: 'Acrescentada' };
+const piEnv = D => Object.assign({ versao: 1, estado: 'rascunho' }, (D && D.envio) || {});
+const piDias = iso => iso ? Math.max(0, Math.round((piD(piIso(new Date())) - piD(iso)) / 864e5)) : 0;
+const piRespondido = E => E.estado === 'aprovado' || E.estado === 'correcoes';
+/* períodos que valem depois da resposta: sem as noites cortadas e com as horas novas */
+const piEfetivo = rows => (rows || []).filter(r => r.res !== 'cortada').map(r => { const x = Object.assign({}, r); if (r.res === 'alterada') { x.hi = r.hiA || r.hi; x.hf = r.hfA || r.hf } delete x.res; delete x.hiA; delete x.hfA; return x });
+const piLinhas = D => piRespondido(piEnv(D)) ? piEfetivo(D.rows) : (D.rows || []);
+function piResumo(rows) { const n = { ok: 0, cortada: 0, alterada: 0, nova: 0 }; (rows || []).forEach(r => { if (n[r.res] != null) n[r.res]++ }); return n }
+function piPill(D) { const E = piEnv(D), e = PI_EST[E.estado] || PI_EST.rascunho; return '<span class="pill ' + e[1] + '">v' + E.versao + ' · ' + e[0] + (E.estado === 'enviado' ? ' há ' + piDias(E.enviadoEm) + ' d' : '') + '</span>' }
+const piPasta = (o, id, v) => o.id + '/pti/' + id + '/v' + v;
+async function piAbreFich(path) { const u = await sb.storage.from('documentos').createSignedUrl(path, 3600); if (u.error) { aviso(erroTxt(u.error), true); return } window.open(u.data.signedUrl, '_blank') }
+
 async function piCarrega(o) { try { PIS = await ok(sb.from('pedidos_interdicao').select('*').eq('obra_id', o.id).order('atualizado_em', { ascending: false })) } catch (e) { PIS = [] } }
 
 function piTabela(tipo) {
@@ -30,7 +44,7 @@ function piTabela(tipo) {
     : '<button class="pri" data-pin="pedido">+ Novo pedido</button>' + (PIS.some(x => x.tipo === 'pti') ? '<button data-pdpti="1">Pedidos a partir do PTI…</button>' : '') + '<button data-pmod="1">Modelo Excel da IP…</button>';
   let h = '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px">' + bt + '</div>';
   if (!L.length) return h + '<p class="hint" style="margin:4px 14px 14px">' + (tipo === 'pti' ? 'Ainda não há PTI nesta obra. Cria um ou importa o Excel do PTI.' : 'Ainda não há pedidos de interdição. Cria um à mão ou a partir de uma semana do PTI.') + '</p>';
-  const info = x => { const d = x.dados || {}; if (tipo === 'pti') { const r = piOrd(d.rows || []); return [(r.length ? piFmt(r[0].d) + ' a ' + piFmt(r[r.length - 1].d) : '—'), r.length + ' período' + (r.length === 1 ? '' : 's')] }
+  const info = x => { const d = x.dados || {}; if (tipo === 'pti') { const r = piOrd(piLinhas(d)); return [(r.length ? piFmt(r[0].d) + ' a ' + piFmt(r[r.length - 1].d) : '—'), r.length + ' período' + (r.length === 1 ? '' : 's') + ' ' + piPill(d)] }
     const p = (d.per || []).filter(q => q.d); return ['Semana ' + esc(d.sem || '—') + ' · ' + esc(d.via || ''), p.length + ' período' + (p.length === 1 ? '' : 's') + (d.os ? ' · <b>OS ' + esc(d.os) + '</b>' : '')] };
   return h + '<table><thead><tr><th>' + (tipo === 'pti' ? 'PTI' : 'Pedido') + '</th><th>' + (tipo === 'pti' ? 'Período' : 'Semana / via') + '</th><th></th><th>Alterado</th><th></th></tr></thead><tbody>'
     + L.map(x => { const i = info(x); return '<tr><td><b>' + esc(x.nome || '(sem nome)') + '</b></td><td>' + i[0] + '</td><td class="hint">' + i[1] + '</td><td>' + piFmt((x.atualizado_em || '').slice(0, 10)) + '</td><td class="ac"><button data-pia="' + x.id + '">Abrir</button><button data-pic="' + x.id + '">Duplicar</button><button class="perigo" data-pid="' + x.id + '">Apagar</button></td></tr>' }).join('') + '</tbody></table>';
@@ -40,7 +54,7 @@ function piLiga(el, o, refaz) {
   el.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => piEditor(o, null, b.dataset.pin, refaz));
   el.querySelectorAll('[data-pia]').forEach(b => b.onclick = () => { const r = PIS.find(x => x.id === b.dataset.pia); if (r) piEditor(o, r, r.tipo, refaz) });
   el.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => { const r = PIS.find(x => x.id === b.dataset.pic); if (!r) return;
-    try { await ok(sb.from('pedidos_interdicao').insert({ obra_id: o.id, tipo: r.tipo, nome: (r.nome || '') + ' (cópia)', dados: JSON.parse(JSON.stringify(r.dados || {})) })); aviso('Cópia criada.'); refaz() } catch (e) { aviso(erroTxt(e), true) } });
+    try { await ok(sb.from('pedidos_interdicao').insert({ obra_id: o.id, tipo: r.tipo, nome: (r.nome || '') + ' (cópia)', dados: (() => { const d = JSON.parse(JSON.stringify(r.dados || {})); if (d.envio) { d.rows = piLinhas(d); d.envio = { versao: 1, estado: 'rascunho' } } return d })() })); aviso('Cópia criada.'); refaz() } catch (e) { aviso(erroTxt(e), true) } });
   el.querySelectorAll('[data-pid]').forEach(b => b.onclick = async () => { const r = PIS.find(x => x.id === b.dataset.pid); if (!r) return;
     if (!await confirmar('Apagar «' + (r.nome || '') + '»? Esta ação não se pode desfazer.', 'Apagar')) return;
     try { await ok(sb.from('pedidos_interdicao').delete().eq('id', r.id)); aviso('Apagado.'); refaz() } catch (e) { aviso(erroTxt(e), true) } });
@@ -100,8 +114,9 @@ function piDoPTI(rows, sem, via, fr) {
 }
 async function piPedidosDoPTI(o, refaz) {
   const ptis = PIS.filter(x => x.tipo === 'pti'); if (!ptis.length) return;
-  const v0 = await formulario('Pedidos a partir do PTI', [{ id: 'p', tipo: 'select', rotulo: 'PTI', opcoes: ptis.map(x => ({ v: x.id, t: x.nome || '(sem nome)' })), valor: ptis[0].id }], 'Seguinte'); if (!v0) return;
-  const pt = ptis.find(x => x.id === v0.p), rows = (pt.dados || {}).rows || [];
+  const apr = ptis.filter(x => piRespondido(piEnv(x.dados)));
+  const v0 = await formulario('Pedidos a partir do PTI', [{ tipo: 'aviso', texto: apr.length ? 'Os pedidos devem sair de um PTI aprovado pela fiscalização. As noites cortadas ficam de fora e as horas alteradas já vêm corrigidas.' : 'Ainda não há nenhum PTI aprovado pela fiscalização nesta obra. Podes continuar, mas os períodos ainda não estão aprovados.' }, { id: 'p', tipo: 'select', rotulo: 'PTI', opcoes: ptis.map(x => ({ v: x.id, t: (x.nome || '(sem nome)') + ' · v' + piEnv(x.dados).versao + ' · ' + PI_EST[piEnv(x.dados).estado][0] })), valor: (apr[0] || ptis[0]).id }], 'Seguinte'); if (!v0) return;
+  const pt = ptis.find(x => x.id === v0.p), rows = piLinhas(pt.dados || {});
   const g = new Map(); rows.filter(r => r.d).forEach(r => { const w = piSemana(r.d), k = w.s + '/' + w.a + '|' + r.via + '|' + piFrente(r); if (!g.has(k)) g.set(k, { sem: w.s + '/' + w.a, via: r.via, fr: piFrente(r), n: 0, d: r.d }); g.get(k).n++ });
   const ops = [...g.entries()].sort((a, b) => a[1].d.localeCompare(b[1].d)).map(([k, x]) => ({ v: k, t: 'Semana ' + x.sem + ' · ' + x.via + ' · ' + (x.fr || '—') + ' · ' + x.n + ' período' + (x.n === 1 ? '' : 's') }));
   const v = await formulario('Escolhe as semanas', [{ tipo: 'aviso', texto: 'Fica um pedido por semana, via e frente (estação de início → fim). Os períodos, as estações, os sinais e os postes limite vêm do PTI; completa o resto no editor.' }, { id: 's', tipo: 'checks', rotulo: 'Semanas do PTI', opcoes: ops, valor: [] }], 'Criar pedidos');
@@ -167,15 +182,16 @@ function piHtmlPedido(P) {
     + '<tr><td class="l">Ent. executante</td>' + v(P.ent) + '<td class="l">Data</td>' + v(piFmt(P.data)) + '</tr></table>'
     + '<p style="font-size:9.5px;margin:6px 0 0">Nota: pedidos de apoio pela IP, SA (guarnecimento de PN, Convel, etc.) devem ser feitos por comunicação própria.</p></div>';
 }
+const piDocHtml = (html, paisagem, titulo, imprime) => '<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>@page{size:A4 ' + (paisagem ? 'landscape' : 'portrait') + ';margin:8mm}body{margin:0}' + PI_CSS + '.piF{font-size:' + (paisagem ? '9.5px' : '11px') + '}</style></head><body>' + html + (imprime ? '<script>setTimeout(()=>print(),300)<\/script>' : '') + '</body></html>';
 function piImprime(html, paisagem, titulo) {
   const w = window.open('', '_blank'); if (!w) { aviso('O navegador bloqueou a janela de impressão.', true); return }
-  w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>@page{size:A4 ' + (paisagem ? 'landscape' : 'portrait') + ';margin:8mm}body{margin:0}' + PI_CSS + '.piF{font-size:' + (paisagem ? '9.5px' : '11px') + '}</style></head><body>' + html + '<script>setTimeout(()=>print(),300)<\/script></body></html>'); w.document.close();
+  w.document.write(piDocHtml(html, paisagem, titulo, true)); w.document.close();
 }
 
 /* ---------- Excel ---------- */
 /* PTI no formato do modelo da IP usado na obra: só linhas horizontais; data e Reg. Freq. na 1.ª linha do dia
    (traço em cima e no fim do dia); semana na 1.ª e na última linha da semana; linhas em destaque a verde claro. */
-async function piExcelPTI(nome, rows) {
+async function piExcelPTI(nome, rows, soBlob) {
   await carregaExcelJS(); let wb = new ExcelJS.Workbook(), ws = null;
   const m = await sb.storage.from('documentos').download(PI_MOD_PTI());
   if (!m.error) { try { await wb.xlsx.load(await m.data.arrayBuffer()); const nr = v => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -202,7 +218,9 @@ async function piExcelPTI(nome, rows) {
       if (k === 2) c.numFmt = 'dd/mm/yyyy'; if (k === 4) c.numFmt = 'h:mm'; if (k === 5) c.numFmt = '[h]:mm';
       if (r.cor && k >= 2) c.fill = verde });
     row.commit && row.commit() });
-  pdtDescarrega((nome || 'PTI').replace(/[\\/:*?"<>|]+/g, ' ') + '.xlsx', new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (soBlob) return blob;
+  pdtDescarrega((nome || 'PTI').replace(/[\\/:*?"<>|]+/g, ' ') + '.xlsx', blob);
 }
 async function piExcelPedido(nome, P) {
   const r = await sb.storage.from('documentos').download(PI_MOD());
@@ -239,6 +257,7 @@ function piEditor(o, rec, tipo, refaz) {
   let D = rec ? JSON.parse(JSON.stringify(rec.dados || {})) : (pti ? { rows: [] } : piVazioP());
   if (!pti) D = Object.assign(piVazioP(), D, { prog: Object.assign(piVazioP().prog, D.prog || {}) });
   let nome = rec ? rec.nome || '' : (pti ? 'PTI ' + o.nome : 'Pedido de interdição'), sujo = false, id = rec ? rec.id : null;
+  const E0 = pti ? piEnv(D) : null, lk = !!(pti && E0.estado !== 'rascunho'), corr = !!(pti && E0.estado === 'correcoes');
   const ov = document.createElement('div'); ov.id = 'piEd'; ov.style.cssText = 'position:fixed;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column'; document.body.appendChild(ov);
   const sec = (t, c, a) => '<details class="pdS"' + (a !== false ? ' open' : '') + '><summary>' + t + '</summary><div class="pdB">' + c + '</div></details>';
   const css = '<style>#piEd .pdS{border:1px solid var(--rule);border-radius:8px;background:var(--sheet);margin:0 0 10px}#piEd summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13.5px}#piEd .pdB{padding:4px 12px 12px}#piEd label{font-size:12px;color:var(--muted);display:block;margin:8px 0 3px}'
@@ -246,16 +265,17 @@ function piEditor(o, rec, tipo, refaz) {
     + '#piEd .cp{overflow:auto;background:#6b6f76;flex:1;min-height:0}#piEd .piPg{background:#fff;margin:14px auto;padding:10mm;box-shadow:0 2px 10px rgba(0,0,0,.35);' + (pti ? 'width:max-content;min-width:calc(100% - 28px);margin:14px' : 'width:190mm;max-width:calc(100% - 28px)') + ';box-sizing:border-box}' + PI_CSS
     + '#piEd .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#piEd .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}#piEd .piPg .piF{font-size:' + (pti ? '10px' : '11px') + '}#piEd .chk{display:inline-flex;gap:5px;align-items:center;margin:4px 12px 4px 0;color:var(--ink);font-size:13px}'
     + '#piEd .piGrd{overflow-x:auto}#piEd .piGrd table{border-collapse:collapse}#piEd .piGrd th{font-size:11px;color:var(--muted);text-align:left;padding:2px 3px;font-weight:600;white-space:nowrap}#piEd .piGrd td{padding:1px 2px}#piEd .piGrd input,#piEd .piGrd select{padding:4px 5px;font-size:12.5px;min-width:0;width:100%;box-sizing:border-box}'
-    + '#piEd .piGrd tr.sem td{border-top:2px solid var(--rule)}#piEd .piGrd .ix{font-size:11px;color:var(--muted);white-space:nowrap;padding-right:4px}@media(max-width:900px){#piEd .cs{grid-template-columns:1fr}}</style>';
+    + '#piEd .piGrd tr.sem td{border-top:2px solid var(--rule)}#piEd .piGrd .ix{font-size:11px;color:var(--muted);white-space:nowrap;padding-right:4px}#piEd .piRO{display:block;padding:4px 5px;font-size:12.5px;white-space:nowrap}#piEd tr.piCort .piRO{text-decoration:line-through;opacity:.55}#piEd tr.piAlt td{background:var(--amberbg)}#piEd [data-res]{min-width:150px}#piEd .tb .pill{font-size:12px}@media(max-width:900px){#piEd .cs{grid-template-columns:1fr}}</style>';
   const inp = (k, rot, ph, tp) => '<div><label>' + rot + '</label><input data-k="' + k + '" value="' + esc(D[k] ?? '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (tp ? ' type="' + tp + '"' : '') + '></div>';
   const txa = (k, rot, n) => '<div><label>' + rot + '</label><textarea data-k="' + k + '" rows="' + (n || 2) + '">' + esc(D[k] ?? '') + '</textarea></div>';
   let form;
   if (pti) form = sec('Identificação', '<label>Nome do PTI</label><input id="piNome" value="' + esc(nome) + '"><p class="hint">Pedido trimestral de interdições: os períodos que a Somafel prevê pedir. Cada semana dá depois um pedido de interdição, e os pedidos dão origem às OS.</p>')
-    + sec('Gerar períodos', '<div class="g3"><div><label>Semana(s)</label><input id="gSem" placeholder="47 ou 47-49 ou 47, 49"></div><div><label>Ano</label><input id="gAno" value="' + piSemana(piIso(new Date())).a + '"></div><div><label>&nbsp;</label><span class="hint" id="gSemTx"></span></div></div>'
+    + (lk ? sec('Versão ' + E0.versao + ' · ' + PI_EST[E0.estado][0], '<p class="hint">' + (E0.estado === 'enviado' ? 'Esta versão foi enviada à fiscalização a ' + piFmt(E0.enviadoEm) + (E0.para ? ' (' + esc(E0.para) + ')' : '') + ' e está à espera de resposta há ' + piDias(E0.enviadoEm) + ' dias. Os períodos já não se alteram aqui.' : corr ? 'A fiscalização aprovou com correções. Na tabela, marca em cada noite o que foi aprovado, cortado ou alterado, e acrescenta as noites novas.' : E0.estado === 'aprovado' ? 'Aprovado pela fiscalização. Os pedidos de interdição saem destes períodos.' : 'Recusado pela fiscalização. Cria uma nova versão para corrigir e voltar a enviar.') + '</p><button class="pri" id="piEnv2">Envio e resposta…</button>') : '')
+    + (lk ? '' : sec('Gerar períodos', '<div class="g3"><div><label>Semana(s)</label><input id="gSem" placeholder="47 ou 47-49 ou 47, 49"></div><div><label>Ano</label><input id="gAno" value="' + piSemana(piIso(new Date())).a + '"></div><div><label>&nbsp;</label><span class="hint" id="gSemTx"></span></div></div>'
       + '<label>Dias da semana</label><div>' + [1, 2, 3, 4, 5, 6, 0].map(i => '<label class="chk"><input type="checkbox" data-gd="' + i + '"> ' + PI_DOW[i] + '</label>').join('') + '</div>'
       + '<label>Linhas a pôr em cada dia marcado (podes ter várias no mesmo dia: outra via, outra frente, outro horário)</label><div class="piGrd" id="gGr"></div>'
       + '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button id="gAdd">+ Linha</button><button id="gDia" title="Copia todas as linhas de um dia da tabela para aqui">Copiar as linhas de um dia…</button></div>'
-      + '<p class="hint">Se a hora de início for maior do que a de fim (ex.: 23:10 às 05:00), a app faz como no PTI da IP: 23:10–24:00 nesse dia e 00:00–05:00 no dia seguinte.</p><div style="margin-top:8px"><button class="pri" id="gOk">Acrescentar ao PTI</button></div>', !(D.rows || []).length)
+      + '<p class="hint">Se a hora de início for maior do que a de fim (ex.: 23:10 às 05:00), a app faz como no PTI da IP: 23:10–24:00 nesse dia e 00:00–05:00 no dia seguinte.</p><div style="margin-top:8px"><button class="pri" id="gOk">Acrescentar ao PTI</button></div>', !(D.rows || []).length))
     + sec('Períodos', '<div class="piGrd" id="piGr"></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button id="piAdd">+ Linha</button><button id="piOrd">Ordenar por data</button><span class="hint" id="piCont"></span></div>');
   else form = sec('Identificação', '<label>Nome (na lista)</label><input id="piNome" value="' + esc(nome) + '"><div class="g3">' + inp('linha', 'Linha de') + inp('sem', 'Semana / ano', '47/2026') + inp('num', 'Pedido nº', '47/2026') + '</div>' + txa('desc', 'Descrição do pedido', 3) + '<div class="g3"><div><label>Via</label><select data-k="via">' + ['VA', 'VD', 'VA+VD', 'VU'].map(v => '<option' + (D.via === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' + inp('viaLinha', 'e linha') + inp('os', 'OS recebida nº', 'quando chegar') + '</div>'
     + '<div class="g3">' + inp('pkI', 'Pk início (km)', '199.229') + inp('pkF', 'Pk fim (km)', '204.210') + '<div><label>Extensão</label><input id="piExt" disabled></div></div>')
@@ -267,20 +287,30 @@ function piEditor(o, rec, tipo, refaz) {
     + sec('Corte de tensão', '<div><label class="chk"><input type="checkbox" data-k="ctLinha"' + (D.ctLinha ? ' checked' : '') + '> Linha</label></div>' + inp('ctEst', 'da estação de') + '<div class="g2">' + inp('posI', 'Estação inicial · poste limite', '199-27d (prot.199-29)') + inp('posF', 'Estação final · poste limite', '204-13 (prot.204-11)') + '</div>' + txa('se', 'Secções elementares na zona de trabalho a desligar', 2))
     + sec('Meios e responsáveis', txa('meios', 'Meios ferroviários a utilizar', 2) + txa('meiosES', 'Que entram e saem na estação de', 2) + '<label>Chefe dos trabalhos (indicar turnos para períodos superiores a 8 h)</label>' + [0, 1].map(i => '<div class="g2"><input data-ch="' + i + '" data-f="n" placeholder="Nome - tlm" value="' + esc((D.chefe[i] || {}).n || '') + '"><input data-ch="' + i + '" data-f="c" placeholder="Cargo, entidade" value="' + esc((D.chefe[i] || {}).c || '') + '"></div>').join('<div style="height:5px"></div>')
       + '<div><label class="chk"><input type="checkbox" data-k="anexa"' + (D.anexa ? ' checked' : '') + '> Folha anexa</label></div>' + txa('obs', 'Observações', 2) + '<div class="g2">' + inp('ent', 'Entidade executante') + inp('data', 'Data', '', 'date') + '</div>');
-  ov.innerHTML = css + '<div class="tb"><b>' + (pti ? 'PTI' : 'Pedido de interdição') + '</b><span id="piSt" class="hint"></span><span class="sp"></span><span style="display:inline-flex;gap:4px"><button class="sm pri" data-tab="prev">' + (pti ? 'PTI' : 'Pedido') + '</button><button class="sm" data-tab="sin">Sinalização</button><button class="sm" data-tab="ele">Elétrico</button></span>'
+  ov.innerHTML = css + '<div class="tb"><b>' + (pti ? 'PTI' : 'Pedido de interdição') + '</b>' + (pti ? piPill(D) + '<button id="piEnv">Envio e resposta…</button>' : '') + '<span id="piSt" class="hint"></span><span class="sp"></span><span style="display:inline-flex;gap:4px"><button class="sm pri" data-tab="prev">' + (pti ? 'PTI' : 'Pedido') + '</button><button class="sm" data-tab="sin">Sinalização</button><button class="sm" data-tab="ele">Elétrico</button></span>'
     + '<button id="piPrint">Imprimir / PDF</button><button id="piXls">Excel</button><button class="pri" id="piOk">Guardar</button><button id="piX">Fechar</button></div>'
     + '<div class="cs"><div class="cf">' + form + '</div><div class="cw"><div class="cp" id="piP"><div class="piPg" id="piPg"></div></div><div class="cp" id="piV" style="display:none;flex-direction:column"></div></div></div>';
   const $o = s => ov.querySelector(s), st = t => { $o('#piSt').textContent = t };
-  const prev = () => { $o('#piPg').innerHTML = pti ? piHtmlPTI(nome, D.rows || []) : piHtmlPedido(D); if (!pti) { const e = +String(D.pkF).replace(',', '.') - +String(D.pkI).replace(',', '.'); $o('#piExt').value = D.pkI && D.pkF && isFinite(e) ? Math.round(Math.abs(e) * 1000) + ' m' : '' } };
+  const prev = () => { $o('#piPg').innerHTML = pti ? piHtmlPTI(nome, piLinhas(D)) : piHtmlPedido(D); if (!pti) { const e = +String(D.pkF).replace(',', '.') - +String(D.pkI).replace(',', '.'); $o('#piExt').value = D.pkI && D.pkF && isFinite(e) ? Math.round(Math.abs(e) * 1000) + ' m' : '' } };
   const mexe = () => { sujo = true; st('alterações por guardar'); clearTimeout(mexe.t); mexe.t = setTimeout(prev, 250) };
   /* tabela de períodos */
   function grelha() {
     const el = $o('#piGr');
     if (pti) { const R = D.rows; let s0 = null;
-      el.innerHTML = '<table><thead><tr><th></th>' + PI_COLS.map(c => '<th>' + c[1] + '</th>').join('') + '<th title="Linha em destaque (verde claro, como no PTI)">Verde</th><th></th></tr></thead><tbody>' + R.map((r, i) => { const w = r.d ? piSemana(r.d) : null, sk = w ? w.s : '', ns = sk !== s0; s0 = sk;
-        return '<tr' + (ns && i ? ' class="sem"' : '') + '><td class="ix">' + (r.d ? 'S' + w.s + ' ' + PI_DOW[piD(r.d).getDay()] : '') + '</td>' + PI_COLS.map(c => '<td style="min-width:' + c[2] + 'px">' + (c[3] === 'tp' || c[3] === 'via' ? '<select data-r="' + i + '" data-c="' + c[0] + '">' + [''].concat(c[3] === 'tp' ? PI_TIPOS : PI_VIAS).concat((c[3] === 'tp' ? PI_TIPOS : PI_VIAS).includes(r[c[0]]) || !r[c[0]] ? [] : [r[c[0]]]).map(v => '<option' + (v === (r[c[0]] || '') ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>'
-          : '<input data-r="' + i + '" data-c="' + c[0] + '"' + (c[3] === 'date' ? ' type="date"' : '') + ' value="' + esc(r[c[0]] || '') + '">') + '</td>').join('') + '<td style="text-align:center"><input type="checkbox" data-cor="' + i + '"' + (r.cor ? ' checked' : '') + '></td><td style="white-space:nowrap"><button class="sm" data-dup="' + i + '" title="Duplicar">⧉</button><button class="sm" data-del="' + i + '" title="Tirar">✕</button></td></tr>' }).join('') + '</tbody></table>';
-      $o('#piCont').textContent = R.length + ' período' + (R.length === 1 ? '' : 's') + (R.length ? ' · ' + new Set(R.filter(r => r.d).map(r => { const w = piSemana(r.d); return w.s + '/' + w.a })).size + ' semanas' : '');
+      const ed = r => !lk || r.res === 'nova', cel = (r, i, c) => ed(r) ? (c[3] === 'tp' || c[3] === 'via' ? '<select data-r="' + i + '" data-c="' + c[0] + '">' + [''].concat(c[3] === 'tp' ? PI_TIPOS : PI_VIAS).concat((c[3] === 'tp' ? PI_TIPOS : PI_VIAS).includes(r[c[0]]) || !r[c[0]] ? [] : [r[c[0]]]).map(v => '<option' + (v === (r[c[0]] || '') ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>'
+          : '<input data-r="' + i + '" data-c="' + c[0] + '"' + (c[3] === 'date' ? ' type="date"' : '') + ' value="' + esc(r[c[0]] || '') + '">') : '<span class="piRO">' + esc(c[3] === 'date' ? piFmt(r[c[0]]) : (r[c[0]] || '')) + '</span>';
+      const resp = (r, i) => { if (!lk || !piRespondido(E0)) return ''; if (r.res === 'nova') return '<td><span class="pill on">Acrescentada</span></td>' + (corr ? '<td></td>' : '');
+        const sel = corr ? '<select data-res="' + i + '">' + ['ok', 'cortada', 'alterada'].map(k => '<option value="' + k + '"' + ((r.res || 'ok') === k ? ' selected' : '') + '>' + PI_RES[k] + '</option>').join('') + '</select>' : '<span class="pill ' + (r.res === 'cortada' ? 'er' : r.res === 'alterada' ? 'av' : 'on') + '">' + PI_RES[r.res || 'ok'] + '</span>';
+        const hs = r.res === 'alterada' ? (corr ? '<input data-ha="' + i + '" value="' + esc(r.hiA || r.hi || '') + '" style="width:62px"> – <input data-hb="' + i + '" value="' + esc(r.hfA || r.hf || '') + '" style="width:62px">' : esc((r.hiA || '') + ' – ' + (r.hfA || ''))) : '';
+        return '<td>' + sel + '</td>' + (corr ? '<td style="white-space:nowrap">' + hs + '</td>' : '') };
+      const thR = lk && piRespondido(E0) ? '<th>Resposta</th>' + (corr ? '<th>Novas horas</th>' : '') : '';
+      el.innerHTML = '<table><thead><tr><th></th>' + thR + PI_COLS.map(c => '<th>' + c[1] + '</th>').join('') + '<th title="Linha em destaque (verde claro, como no PTI)">Verde</th><th></th></tr></thead><tbody>' + R.map((r, i) => { const w = r.d ? piSemana(r.d) : null, sk = w ? w.s : '', ns = sk !== s0; s0 = sk;
+        return '<tr class="' + (ns && i ? 'sem ' : '') + (r.res === 'cortada' ? 'piCort' : r.res === 'alterada' ? 'piAlt' : '') + '"><td class="ix">' + (r.d ? 'S' + w.s + ' ' + PI_DOW[piD(r.d).getDay()] : '') + '</td>' + resp(r, i) + PI_COLS.map(c => '<td style="min-width:' + c[2] + 'px">' + cel(r, i, c) + '</td>').join('') + '<td style="text-align:center"><input type="checkbox" data-cor="' + i + '"' + (r.cor ? ' checked' : '') + (ed(r) ? '' : ' disabled') + '></td><td style="white-space:nowrap">' + (ed(r) ? (lk ? '' : '<button class="sm" data-dup="' + i + '" title="Duplicar">⧉</button>') + '<button class="sm" data-del="' + i + '" title="Tirar">✕</button>' : '') + '</td></tr>' }).join('') + '</tbody></table>';
+      const nR = piResumo(R);
+      $o('#piCont').textContent = R.length + ' período' + (R.length === 1 ? '' : 's') + (R.length ? ' · ' + new Set(R.filter(r => r.d).map(r => { const w = piSemana(r.d); return w.s + '/' + w.a })).size + ' semanas' : '') + (lk && piRespondido(E0) ? ' · aprovadas ' + nR.ok + ' · cortadas ' + nR.cortada + ' · alteradas ' + nR.alterada + ' · acrescentadas ' + nR.nova : '');
+      el.querySelectorAll('[data-res]').forEach(x => x.onchange = () => { const r = D.rows[+x.dataset.res]; r.res = x.value; if (r.res === 'alterada') { r.hiA = r.hiA || r.hi; r.hfA = r.hfA || r.hf } grelha(); mexe() });
+      el.querySelectorAll('[data-ha]').forEach(x => x.onchange = () => { D.rows[+x.dataset.ha].hiA = x.value.trim(); mexe() });
+      el.querySelectorAll('[data-hb]').forEach(x => x.onchange = () => { D.rows[+x.dataset.hb].hfA = x.value.trim(); mexe() });
     } else { const R = D.per;
       el.innerHTML = '<table><thead><tr><th>Data</th><th>Hora início</th><th>Hora fim</th><th>Duração</th><th></th></tr></thead><tbody>' + R.map((p, i) => '<tr><td><input type="date" data-r="' + i + '" data-c="d" value="' + esc(p.d || '') + '"></td><td><input data-r="' + i + '" data-c="hi" value="' + esc(p.hi || '') + '" placeholder="00:00"></td><td><input data-r="' + i + '" data-c="hf" value="' + esc(p.hf || '') + '" placeholder="05:30"></td><td class="ix">' + piDur(p.hi, p.hf) + (p.d ? ' · ' + PI_DOW[piD(p.d).getDay()] : '') + '</td><td><button class="sm" data-del="' + i + '">✕</button></td></tr>').join('') + '</tbody></table>';
       $o('#piAdd').disabled = R.length >= 20 }
@@ -290,9 +320,11 @@ function piEditor(o, rec, tipo, refaz) {
     el.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const i = +b.dataset.dup; D.rows.splice(i + 1, 0, Object.assign({}, D.rows[i])); grelha(); mexe() });
   }
   grelha(); prev();
-  $o('#piAdd').onclick = () => { if (pti) { const u = D.rows[D.rows.length - 1]; D.rows.push(u ? Object.assign({}, u) : { d: '', hi: '00:00', hf: '05:30', tp: 'I/CT', via: 'VA', ei: '', si: '', pi: '', ef: '', sf: '', pf: '', tr: '' }) } else if (D.per.length < 20) { const u = D.per[D.per.length - 1]; let d = ''; if (u && u.d) { const x = piD(u.d); x.setDate(x.getDate() + 1); d = piIso(x) } D.per.push({ d, hi: u ? u.hi : '00:00', hf: u ? u.hf : '05:30' }) } grelha(); mexe() };
+  $o('#piAdd').onclick = () => { if (pti) { if (lk && !corr) { aviso('Esta versão já foi enviada. Para mudar períodos, cria uma nova versão em «Envio e resposta…».', true); return } const u = D.rows[D.rows.length - 1]; const nv = u ? Object.assign({}, u) : { d: '', hi: '00:00', hf: '05:30', tp: 'I/CT', via: 'VA', ei: '', si: '', pi: '', ef: '', sf: '', pf: '', tr: '' }; delete nv.hiA; delete nv.hfA; delete nv.res; if (corr) { nv.res = 'nova'; nv.d = '' } D.rows.push(nv) } else if (D.per.length < 20) { const u = D.per[D.per.length - 1]; let d = ''; if (u && u.d) { const x = piD(u.d); x.setDate(x.getDate() + 1); d = piIso(x) } D.per.push({ d, hi: u ? u.hi : '00:00', hf: u ? u.hf : '05:30' }) } grelha(); mexe() };
   if (pti) {
-    $o('#piOrd').onclick = () => { D.rows = piOrd(D.rows); grelha(); mexe() };
+    $o('#piOrd').onclick = () => { if (lk) return; D.rows = piOrd(D.rows); grelha(); mexe() };
+    if (lk) { $o('#piOrd').disabled = true; $o('#piAdd').textContent = '+ Noite acrescentada'; $o('#piAdd').disabled = !corr }
+    if (!lk) {
     /* gerador: semana(s) + dias + várias linhas-tipo por dia */
     const GL = [{ hi: '00:00', hf: '05:30', tp: 'I/CT', via: 'VA', ei: '', si: '', pi: '', ef: '', sf: '', pf: '', tr: '' }];
     const semanas = () => { const a = +$o('#gAno').value || piSemana(piIso(new Date())).a, out = []; String($o('#gSem').value || '').split(/[,;\s]+/).filter(Boolean).forEach(t => { const m = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(t); if (!m) return; for (let w = +m[1]; w <= +(m[2] || m[1]); w++) if (w >= 1 && w <= 53) out.push(w) }); return { a, ws: [...new Set(out)] } };
@@ -317,13 +349,14 @@ function piEditor(o, rec, tipo, refaz) {
           if (piMin(l.hi) > piMin(l.hf)) { const d2 = new Date(d); d2.setDate(d2.getDate() + 1); D.rows.push(Object.assign({ d: iso, hi: l.hi, hf: '24:00' }, base), Object.assign({ d: piIso(d2), hi: '00:00', hf: l.hf }, base)); n += 2 }
           else { D.rows.push(Object.assign({ d: iso, hi: l.hi, hf: l.hf }, base)); n++ } }) } });
       D.rows = piOrd(D.rows); grelha(); mexe(); aviso(n + ' período' + (n === 1 ? '' : 's') + ' acrescentado' + (n === 1 ? '' : 's') + '.') };
+    }
   } else {
     ov.querySelectorAll('[data-k]').forEach(x => x.addEventListener(x.type === 'checkbox' || x.tagName === 'SELECT' ? 'change' : 'input', () => { D[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value; mexe() }));
     ov.querySelectorAll('[data-pg]').forEach(x => x.addEventListener(x.type === 'checkbox' ? 'change' : 'input', () => { D.prog[x.dataset.pg] = x.type === 'checkbox' ? x.checked : x.value; mexe() }));
     ov.querySelectorAll('input[name=piPer]').forEach(x => x.onchange = () => { D.periodo = x.value; mexe() });
     ov.querySelectorAll('[data-ch]').forEach(x => x.oninput = () => { D.chefe[+x.dataset.ch] = D.chefe[+x.dataset.ch] || { n: '', c: '' }; D.chefe[+x.dataset.ch][x.dataset.f] = x.value; mexe() });
-    $o('#piPti').onclick = async () => { const ptis = PIS.filter(x => x.tipo === 'pti'); const v = await formulario('Trazer períodos do PTI', [{ id: 'p', tipo: 'select', rotulo: 'PTI', opcoes: ptis.map(x => ({ v: x.id, t: x.nome })), valor: ptis[0].id }, { id: 's', rotulo: 'Semana / ano', valor: D.sem || '', ph: '47/2026' }, { id: 'v', tipo: 'select', rotulo: 'Via', opcoes: [{ v: '', t: 'Todas' }].concat(PI_VIAS.map(x => ({ v: x, t: x }))), valor: '' }, { id: 'f', rotulo: 'Frente (estação início → fim, em branco = todas)', lista: [...new Set(ptis.flatMap(x => ((x.dados || {}).rows || []).map(piFrente)))].filter(Boolean) }], 'Trazer'); if (!v) return;
-      const N = piDoPTI((ptis.find(x => x.id === v.p).dados || {}).rows || [], v.s, v.v, v.f); if (!N.per.length) { aviso('Não há períodos dessa semana no PTI.', true); return }
+    $o('#piPti').onclick = async () => { const ptis = PIS.filter(x => x.tipo === 'pti'); const v = await formulario('Trazer períodos do PTI', [{ id: 'p', tipo: 'select', rotulo: 'PTI', opcoes: ptis.map(x => ({ v: x.id, t: x.nome + ' · v' + piEnv(x.dados).versao + ' · ' + PI_EST[piEnv(x.dados).estado][0] })), valor: (ptis.find(x => piRespondido(piEnv(x.dados))) || ptis[0]).id }, { id: 's', rotulo: 'Semana / ano', valor: D.sem || '', ph: '47/2026' }, { id: 'v', tipo: 'select', rotulo: 'Via', opcoes: [{ v: '', t: 'Todas' }].concat(PI_VIAS.map(x => ({ v: x, t: x }))), valor: '' }, { id: 'f', rotulo: 'Frente (estação início → fim, em branco = todas)', lista: [...new Set(ptis.flatMap(x => ((x.dados || {}).rows || []).map(piFrente)))].filter(Boolean) }], 'Trazer'); if (!v) return;
+      const N = piDoPTI(piLinhas(ptis.find(x => x.id === v.p).dados || {}), v.s, v.v, v.f); if (!N.per.length) { aviso('Não há períodos dessa semana no PTI.', true); return }
       ['sem', 'num', 'via', 'per', 'estI', 'estF', 'intEst', 'ctEst', 'sinI', 'sinF', 'posI', 'posF', 'prog'].forEach(k => { if (k === 'per' || k === 'prog' || !D[k]) D[k] = N[k] }); if (!D.desc) D.desc = N.desc;
       const ed = id => { piEditor(o, Object.assign({}, rec || {}, { id, nome: $o('#piNome').value, dados: D }), tipo, refaz) }; ov.remove(); ed(id) };
   }
@@ -337,11 +370,73 @@ function piEditor(o, rec, tipo, refaz) {
     const car = async i => { const u = await sb.storage.from('documentos').createSignedUrl(L[i].path, 3600); if (u.error) { aviso(erroTxt(u.error), true); return } $o('#piVi').src = u.data.signedUrl; $o('#piVn').onclick = () => window.open(u.data.signedUrl, '_blank') };
     const sl = $o('#piVs'); if (sl) sl.onchange = () => car(+sl.value); car(0) }
   ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { ov.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('pri', x === b)); const p = b.dataset.tab === 'prev'; P.style.display = p ? '' : 'none'; V.style.display = p ? 'none' : 'flex'; if (!p) abre(b.dataset.tab) });
-  $o('#piPrint').onclick = () => piImprime(pti ? piHtmlPTI(nome, D.rows) : piHtmlPedido(D), pti, nome);
-  $o('#piXls').onclick = async () => { try { st('a preparar o Excel…'); if (pti) await piExcelPTI(nome, D.rows); else await piExcelPedido(nome, D); st(sujo ? 'alterações por guardar' : '') } catch (e) { aviso(erroTxt(e), true); st('') } };
+  $o('#piPrint').onclick = () => piImprime(pti ? piHtmlPTI(nome, piLinhas(D)) : piHtmlPedido(D), pti, nome);
+  $o('#piXls').onclick = async () => { try { st('a preparar o Excel…'); if (pti) await piExcelPTI(nome, piLinhas(D)); else await piExcelPedido(nome, D); st(sujo ? 'alterações por guardar' : '') } catch (e) { aviso(erroTxt(e), true); st('') } };
   const guarda = async () => { try { st('a guardar…'); const row = { obra_id: o.id, tipo, nome, dados: D, atualizado_em: new Date().toISOString() };
       if (id) await ok(sb.from('pedidos_interdicao').update(row).eq('id', id)); else id = (await ok(sb.from('pedidos_interdicao').insert(row).select('id')))[0].id;
       sujo = false; st('guardado'); aviso('Guardado.'); return true } catch (e) { aviso(erroTxt(e), true); st('não guardado'); return false } };
+  /* envio à fiscalização e resposta (só PTI) */
+  const reabre = () => { ov.remove(); piEditor(o, Object.assign({}, rec || {}, { id, nome, dados: D }), tipo, refaz) };
+  async function envio() {
+    const E = piEnv(D), w = janela('PTI · envio à fiscalização e resposta', true), c = w.corpo;
+    const lnk = (p, t) => p ? '<button data-f="' + esc(p) + '">' + t + '</button>' : '';
+    const fichs = () => '<div class="bt" style="justify-content:flex-start;flex-wrap:wrap">' + lnk(E.xlsx, 'Excel enviado') + lnk(E.html, 'Folha enviada (imprimir / PDF)') + lnk(E.resposta && E.resposta.ficheiro, 'Resposta da fiscalização') + '</div>';
+    const liga = () => c.querySelectorAll('[data-f]').forEach(b => b.onclick = () => piAbreFich(b.dataset.f));
+    const pasta = () => piPasta(o, id, E.versao);
+    const up = async (nm, blob, tp) => { const p = pasta() + '/' + nm, r = await sb.storage.from('documentos').upload(p, blob, { upsert: true, contentType: tp || blob.type || 'application/octet-stream' }); if (r.error) throw r.error; return p };
+    if (E.estado === 'rascunho') {
+      c.innerHTML = '<p>Versão <b>' + E.versao + '</b> · rascunho · ' + (D.rows || []).length + ' períodos.</p><p class="hint">Exporta o PDF e o Excel e envia-os por email à fiscalização. Depois marca aqui como enviado: a app guarda uma cópia de cada ficheiro tal como está agora, e esta versão deixa de se poder alterar.</p>'
+        + '<div class="bt" style="justify-content:flex-start"><button id="eP">Imprimir / PDF</button><button id="eX">Excel</button></div>'
+        + '<label>Enviado a</label><input id="ePara" value="Fiscalização"><label>Data de envio</label><input id="eDt" type="date" value="' + piIso(new Date()) + '">'
+        + '<div class="bt"><button class="n">Cancelar</button><button class="pri" id="eOk">Marcar como enviado</button></div>';
+      c.querySelector('#eP').onclick = () => piImprime(piHtmlPTI(nome, D.rows), true, nome);
+      c.querySelector('#eX').onclick = async () => { try { await piExcelPTI(nome, D.rows) } catch (e) { aviso(erroTxt(e), true) } };
+      c.querySelector('.n').onclick = w.fecha;
+      c.querySelector('#eOk').onclick = async () => {
+        if (!(D.rows || []).some(r => r.d)) { aviso('O PTI ainda não tem períodos.', true); return }
+        const b = c.querySelector('#eOk'); b.disabled = true; b.textContent = 'a guardar as cópias…';
+        try { if (!await guarda()) throw new Error('Não foi possível guardar o PTI.');
+          const xl = await up('enviado.xlsx', await piExcelPTI(nome, D.rows, true));
+          const ht = await up('enviado.html', new Blob([piDocHtml(piHtmlPTI(nome, D.rows), true, nome + ' · v' + E.versao + ' (enviado)', false)], { type: 'text/html' }), 'text/html');
+          D.envio = Object.assign({}, E, { estado: 'enviado', enviadoEm: c.querySelector('#eDt').value || piIso(new Date()), para: c.querySelector('#ePara').value.trim(), xlsx: xl, html: ht, rows: JSON.parse(JSON.stringify(D.rows)), por: (S.eu && S.eu.nome) || '' });
+          if (!await guarda()) throw new Error('Não foi possível guardar o estado do PTI.');
+          w.fecha(); aviso('PTI marcado como enviado.'); reabre()
+        } catch (e) { aviso(erroTxt(e), true); b.disabled = false; b.textContent = 'Marcar como enviado' } };
+      return }
+    if (E.estado === 'enviado') {
+      c.innerHTML = '<p>Versão <b>' + E.versao + '</b> enviada a <b>' + esc(E.para || '—') + '</b> em ' + piFmt(E.enviadoEm) + '. À espera de resposta há <b>' + piDias(E.enviadoEm) + ' dias</b>.</p>' + fichs()
+        + '<h4 style="margin:14px 0 4px">Registar a resposta</h4><label>Data da resposta</label><input id="rDt" type="date" value="' + piIso(new Date()) + '">'
+        + '<label>Resultado</label><div>' + [['aprovado', 'Aprovado'], ['correcoes', 'Aprovado com correções'], ['recusado', 'Recusado']].map(([k, t], i) => '<label class="chk"><input type="radio" name="rRes" value="' + k + '"' + (i ? '' : ' checked') + '> ' + t + '</label>').join('') + '</div>'
+        + '<label>Email da fiscalização (.msg, .eml ou PDF)</label><input id="rFi" type="file" accept=".msg,.eml,.pdf,.png,.jpg,.jpeg">'
+        + '<label>Observações</label><textarea id="rOb" rows="2"></textarea>'
+        + '<p class="hint">Com «Aprovado com correções», depois marcas na tabela, noite a noite, o que foi cortado ou alterado e acrescentas as noites novas.</p>'
+        + '<div class="bt"><button class="n">Fechar</button><button class="pri" id="rOk">Registar resposta</button></div>';
+      liga(); c.querySelector('.n').onclick = w.fecha;
+      c.querySelector('#rOk').onclick = async () => { const b = c.querySelector('#rOk'); b.disabled = true; b.textContent = 'a guardar…';
+        try { const res = c.querySelector('input[name=rRes]:checked').value, f = c.querySelector('#rFi').files[0];
+          const fi = f ? await up('resposta-' + f.name.replace(/[^\w.\- ]+/g, '_'), f) : '';
+          D.envio = Object.assign({}, E, { estado: res, resposta: { em: c.querySelector('#rDt').value || piIso(new Date()), ficheiro: fi, nomeFich: f ? f.name : '', obs: c.querySelector('#rOb').value.trim(), por: (S.eu && S.eu.nome) || '' } });
+          if (res !== 'recusado') D.rows.forEach(r => { if (!r.res) r.res = 'ok' });
+          if (!await guarda()) throw new Error('Não foi possível guardar a resposta.');
+          w.fecha(); aviso('Resposta registada.'); reabre()
+        } catch (e) { aviso(erroTxt(e), true); b.disabled = false; b.textContent = 'Registar resposta' } };
+      return }
+    const R = E.resposta || {}, n = piResumo(D.rows);
+    c.innerHTML = '<p>Versão <b>' + E.versao + '</b> enviada em ' + piFmt(E.enviadoEm) + ' a ' + esc(E.para || '—') + '. Resposta de ' + piFmt(R.em) + ': ' + piPill(D) + '</p>'
+      + (piRespondido(E) ? '<p>Enviadas ' + (E.rows || []).length + ' · aprovadas <b>' + n.ok + '</b> · cortadas <b>' + n.cortada + '</b> · horário alterado <b>' + n.alterada + '</b> · acrescentadas <b>' + n.nova + '</b></p>' : '')
+      + (R.obs ? '<p class="hint" style="white-space:pre-wrap">' + esc(R.obs) + '</p>' : '') + fichs()
+      + '<p class="hint">' + (E.estado === 'recusado' ? 'A nova versão parte dos períodos enviados, para corrigires e voltares a enviar.' : 'A nova versão parte dos períodos aprovados (sem as noites cortadas e com as horas novas). Usa-a se tiveres de voltar a enviar o PTI.') + '</p>'
+      + '<div class="bt"><button class="n">Fechar</button><button class="pri" id="nV">Criar a versão ' + (E.versao + 1) + '</button></div>';
+    liga(); c.querySelector('.n').onclick = w.fecha;
+    c.querySelector('#nV').onclick = async () => {
+      if (sujo && !await guarda()) return;
+      const base = String(nome || 'PTI').replace(/\s*·\s*v\d+$/, ''), rows = E.estado === 'recusado' ? piEfetivo(E.rows || D.rows).map(r => Object.assign({}, r)) : piEfetivo(D.rows);
+      try { const novo = { obra_id: o.id, tipo: 'pti', nome: base + ' · v' + (E.versao + 1), dados: { rows: piOrd(rows), origem: D.origem, envio: { versao: E.versao + 1, estado: 'rascunho', anterior: id } } };
+        const nid = (await ok(sb.from('pedidos_interdicao').insert(novo).select('id')))[0].id;
+        w.fecha(); aviso('Versão ' + (E.versao + 1) + ' criada.'); ov.remove(); piEditor(o, Object.assign({ id: nid }, novo), 'pti', refaz)
+      } catch (e) { aviso(erroTxt(e), true) } };
+  }
+  if (pti) { $o('#piEnv').onclick = envio; const e2 = $o('#piEnv2'); if (e2) e2.onclick = envio }
   $o('#piOk').onclick = guarda;
   $o('#piX').onclick = async () => { if (sujo) { const r = await confirmar('Há alterações por guardar. Guardar antes de fechar? (Cancelar volta ao editor.)', 'Guardar e fechar'); if (!r || !await guarda()) return } ov.remove(); refaz && refaz() };
 }
