@@ -9608,10 +9608,10 @@ async function pedidoCotacao(){
 }
 function nomePedido(m,f){ return ('Pedido de cotação - '+(ST.obra||'')+' - '+(f?f.nome:(m.titulo||'mapa'))).replace(/[\\\/:*?"<>|]/g,'-')+'.xlsx' }
 function wbPedido(m,f){
-  var A=[['PEDIDO DE COTAÇÃO'],[],['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Mapa comparativo',m.titulo||''],['Empreitada',m.empreitada||''],['Data',hoje()],['Fornecedor',f?f.nome:''],[],
+  var A=[['PEDIDO DE COTAÇÃO'],[],['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Mapa comparativo',m.titulo||''],['Empreitada',m.empreitada||''],['Data',hoje()],['Responder até',(m.pedido&&m.pedido.ate)?(dstr(m.pedido.ate)||m.pedido.ate):''],['Fornecedor',f?f.nome:''],[],
     ['Pos','Código IP','Cód. antigo','Nomenclatura','Designação','Un','Quantidade','Desenho','Preço unit. (€)','Prazo de entrega','Observações']];
   m.itens.forEach(function(it,i){ var x=look(it.cod)||{}; A.push([i+1,it.cod||'',x.mn||'',x.sap||'',it.des||x.des||'',it.un||'',num(it.qt)||null,x.dw||'',null,'','']) });
-  A.push([]); A.push(['Preços sem IVA. Indicar validade da proposta, condições de pagamento e prazo de entrega. Responder, se possível, preenchendo a coluna «Preço unit. (€)».']);
+  A.push([]); A.push(['Preços sem IVA. Preencher a coluna «Preço unit. (€)» só nas peças que fornecem; as restantes ficam em branco.']); A.push(['Indicar o prazo de entrega, a validade da proposta e as condições de pagamento. Responder, de preferência, neste mesmo ficheiro.']);
   var ws=XLSX.utils.aoa_to_sheet(A); ws['!cols']=[{wch:5},{wch:13},{wch:12},{wch:13},{wch:54},{wch:6},{wch:11},{wch:12},{wch:15},{wch:16},{wch:30}];
   var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Pedido de cotação');
   return wb;
@@ -9620,7 +9620,7 @@ function ligaBarraMC(){
   var b=$('#bMcForn'); if(!b||$('#bMcSug'))return;
   var s=document.createElement('button'); s.id='bMcSug'; s.textContent='Sugerir fornecedores'; s.title='Fornecedores que já tiveram preço para os artigos deste mapa'; s.onclick=function(){ sugerirFornecedores().catch(function(e){ toast('Erro: '+e.message) }) };
   var p=document.createElement('button'); p.id='bMcPed'; p.textContent='Pedido de cotação'; p.title='Excel com as peças e quantidades para anexar ao email'; p.onclick=function(){ pedidoCotacao().catch(function(e){ toast('Erro: '+e.message) }) };
-  var em=document.createElement('button'); em.id='bMcMail'; em.textContent='Emails do pedido'; em.title='Um email por fornecedor, com o Excel do pedido para anexar'; em.onclick=function(){ emailsPedido().catch(function(e){ toast('Erro: '+e.message) }) };
+  var em=document.createElement('button'); em.id='bMcMail'; em.textContent='Enviar o pedido'; em.title='Emails aos fornecedores (todos recebem todas as peças), lembretes e leitura das respostas'; em.onclick=function(){ emailsPedido().catch(function(e){ toast('Erro: '+e.message) }) };
   b.parentNode.insertBefore(s,b.nextSibling); b.parentNode.insertBefore(p,s.nextSibling); b.parentNode.insertBefore(em,p.nextSibling);
 }
 function ligaBotoesProposta(){
@@ -9743,33 +9743,101 @@ async function pedirCotacaoLista(){
   var m=novoMC(ST); m.titulo=(r.tit||'').trim()||('Pedido de cotação '+hoje()); m.pedido={data:hoje()};
   it.forEach(function(x){ var a=x.o.a, c=look(a.cod); m.itens.push({cod:a.cod||'',des:a.des||(c?c.des:''),un:a.un||'',qt:+x.q.toFixed(3),cs:+pu(a).toFixed(4),pu:[]}) });
   var F={}; m.itens.forEach(function(x){ fornConhecidos(x.cod).forEach(function(z){ var g=F[norm(z.nome)]||(F[norm(z.nome)]={nome:z.nome,n:0}); g.n++ }) });
-  Object.keys(F).map(function(k){ return F[k] }).sort(function(a,b){ return b.n-a.n }).forEach(function(g){ m.forns.push({nome:g.nome,ref:'',data:'',pag:'',prazo:''}) });
+  Object.keys(F).map(function(k){ return F[k] }).filter(function(g){ return !/^somafel\b/i.test(String(g.nome).trim()) }).sort(function(a,b){ return b.n-a.n }).forEach(function(g){ m.forns.push({nome:g.nome,ref:'',data:'',pag:'',prazo:''}) });
   ST.mcs=ST.mcs||[]; ST.mcs.push(m); mcSel=m.id; view='mc'; nmMudou(); render();
-  toast('Pedido criado: '+m.itens.length+' peças e '+m.forns.length+' fornecedores conhecidos. Revê os fornecedores e carrega em «Emails do pedido».',6000);
+  toast('Pedido criado: '+m.itens.length+' peças e '+m.forns.length+' fornecedores conhecidos. Revê os fornecedores e carrega em «Enviar o pedido».',6000);
 }
 
-/* um email por fornecedor: abre o Outlook com o endereço e o assunto, e descarrega o Excel para anexar */
+/* pedido de cotação: todos os fornecedores recebem todas as peças e respondem com o preço do que têm */
+function maisDias(d,n){ var x=new Date((d||hoje())+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10) }
+function diasDesde(d){ if(!d)return 0; return Math.round((new Date(hoje()+'T12:00:00')-new Date(String(d).slice(0,10)+'T12:00:00'))/864e5) }
+function pedidoDe(m){ var p=m.pedido=m.pedido||{data:hoje()};
+  if(!p.ate)p.ate=maisDias(p.data||hoje(),7);
+  if(p.texto==null)p.texto='Bom dia,\n\nSolicitamos a V. melhor proposta para o fornecimento dos materiais indicados no ficheiro em anexo, para a obra '+((ST.obra||'')+' '+(ST.nome||'')).trim()+'.\n\nPedimos que preencham a coluna «Preço unit. (€)» só nas peças que fornecem (as restantes ficam em branco) e que indiquem o prazo de entrega, a validade da proposta e as condições de pagamento.\n\nAgradecemos resposta até {data}.\n\nCom os melhores cumprimentos,';
+  return p }
+function textoPedido(m){ var p=pedidoDe(m); return String(p.texto||'').replace(/\{data\}/g,dstr(p.ate)||p.ate) }
+function assuntoPedido(m){ var t=String(m.titulo||'').replace(/^pedido de cota[çc][ãa]o\s*/i,'').trim(); return 'Pedido de cotação – '+((ST.obra||'')+' '+(ST.nome||'')).trim()+(t?' – '+t:'') }
+function mailtoPedido(para,bcc,assunto,corpo){
+  function lst(a){ return a.map(function(x){ return encodeURIComponent(x).replace(/%40/g,'@') }).join(';') }
+  var q=[]; if(bcc.length)q.push('bcc='+lst(bcc)); q.push('subject='+encodeURIComponent(assunto)); if(corpo)q.push('body='+encodeURIComponent(corpo));
+  return 'mailto:'+lst(para)+'?'+q.join('&') }
+function abreMail(url){ var a=document.createElement('a'); a.href=url; document.body.appendChild(a); a.click(); a.remove() }
+/* o estado de cada fornecedor no pedido */
+function estadoForn(m,j){
+  var f=m.forns[j], n=m.itens.filter(function(it){ return num((it.pu||[])[j])>0 }).length, p=pedidoDe(m);
+  if(n)return {k:'ok',n:n,t:'Respondeu: '+n+' de '+m.itens.length+' peças com preço'+(f.semResp?'':'')};
+  if(f.naoCota)return {k:'nao',n:0,t:'Não cota'};
+  if(!f.pedidoEm)return {k:'por',n:0,t:'Por pedir'};
+  var d=diasDesde(f.pedidoEm), atr=p.ate&&hoje()>p.ate;
+  return {k:atr?'atr':'esp',n:0,t:(atr?'Sem resposta — o prazo acabou a '+dstr(p.ate):'À espera de resposta')+' · pedido há '+d+(d===1?' dia':' dias')} }
 async function emailsPedido(){
   var m=mcAtual(); if(!m||!m.itens.length){ toast('Este mapa ainda não tem peças.'); return }
-  if(!m.forns.length){ toast('Acrescenta primeiro os fornecedores.'); return }
-  await carregaContactos();
-  var assunto='Pedido de cotação – '+(ST.obra||'')+' '+(ST.nome||'')+(m.titulo?' – '+m.titulo:'');
-  var h='<div style="width:min(760px,90vw)"><p style="font-size:12.5px;color:var(--muted);margin-top:0">Para cada fornecedor: «Excel» descarrega o pedido com as peças e as quantidades; «Abrir email» abre o Outlook com o endereço e o assunto. Arrasta o Excel para o email e escreve o texto.</p>'+
-    '<table class="g" style="width:100%"><thead><tr><th>Fornecedor</th><th>Email</th><th></th><th>Pedido</th></tr></thead><tbody>'+
-    m.forns.map(function(f,j){ var em=emailsDe(f.nome);
-      return '<tr><td class="t"><b>'+esc(f.nome||'fornecedor')+'</b></td><td style="font-size:12px">'+(em.length?esc(em.join('; ')):'<span style="color:var(--amber)">sem email — preenche em Obra › «Fornecedores: contactos e famílias»</span>')+'</td>'+
-        '<td style="white-space:nowrap"><button data-pxl="'+j+'">Excel</button> <button data-pml="'+j+'" class="p">Abrir email</button></td><td class="c" id="pE'+j+'">'+(f.pedidoEm?'✓ '+esc(f.pedidoEm):'')+'</td></tr>' }).join('')+
-    '</tbody></table></div>';
-  var pr=nmModal({titulo:'Emails do pedido — '+(m.titulo||''),corpo:h,botoes:[{t:'Fechar',v:true,p:true}]});
-  var card=document.querySelector('.nmW:last-of-type .nmCard'); if(card)card.style.maxWidth='820px';
-  var w=document.querySelector('.nmW:last-of-type');
-  w.querySelectorAll('[data-pxl]').forEach(function(b){ b.onclick=function(){ var f=m.forns[+b.dataset.pxl]; var wb=wbPedido(m,f); XLSX.writeFile(wb,nomePedido(m,f)); toast('Excel de '+(f.nome||'fornecedor')+' descarregado.') } });
-  w.querySelectorAll('[data-pml]').forEach(function(b){ b.onclick=function(){ var j=+b.dataset.pml, f=m.forns[j], em=emailsDe(f.nome);
-    var wb=wbPedido(m,f); XLSX.writeFile(wb,nomePedido(m,f));
-    var url='mailto:'+encodeURIComponent(em.join(';')).replace(/%40/g,'@').replace(/%3B/g,';')+'?subject='+encodeURIComponent(assunto);
-    var a=document.createElement('a'); a.href=url; document.body.appendChild(a); a.click(); a.remove();
-    f.pedidoEm=hoje(); nmMudou(); var c=$('#pE'+j); if(c)c.textContent='✓ '+f.pedidoEm } });
-  await pr; renderMC();
+  await carregaContactos(); var p=pedidoDe(m);
+  var pr=nmModal({titulo:'Enviar o pedido — '+(m.titulo||''),corpo:'<div id="epBox" style="width:min(980px,92vw)"></div>',botoes:[{t:'Fechar',v:true,p:true}]});
+  var W=document.querySelector('.nmW:last-of-type'), card=W&&W.querySelector('.nmCard'); if(card)card.style.maxWidth='1040px';
+  var box=W.querySelector('#epBox'), addAberto=false, addF='';
+  function cor(k){ return k==='ok'?'var(--ok)':k==='atr'?'var(--red)':k==='esp'?'var(--amber)':'var(--muted)' }
+  function draw(){
+    var ja={}; m.forns.forEach(function(f){ ja[norm(f.nome)]=1 });
+    var comEm=m.forns.filter(function(f){ return emailsDe(f.nome).length&&!f.naoCota });
+    var nOk=m.forns.filter(function(f,j){ return estadoForn(m,j).k==='ok' }).length, nPed=m.forns.filter(function(f){ return f.pedidoEm }).length;
+    var h='<p style="font-size:12.5px;color:var(--muted);margin-top:0">Todos os fornecedores recebem o mesmo Excel com as '+m.itens.length+' peças e respondem com o preço do que têm. O texto abaixo vai no corpo do email; o Excel descarrega-se e arrasta-se para o email.</p>'+
+      '<div style="display:grid;grid-template-columns:1fr 170px;gap:10px;align-items:start">'+
+        '<div class="fld" style="margin:0"><label>Texto do email <span class="hint">({data} é trocado pela data de resposta)</span></label><textarea id="epTx" rows="7" style="width:100%;font:inherit;font-size:12.5px">'+esc(p.texto)+'</textarea></div>'+
+        '<div><div class="fld" style="margin:0 0 8px"><label>Responder até</label><input type="date" id="epAte" value="'+esc(p.ate||'')+'"></div>'+
+          '<div style="font-size:12px;line-height:1.6"><b>'+nPed+'</b> de '+m.forns.length+' pedidos<br><b>'+nOk+'</b> responderam</div></div></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 8px">'+
+        '<button class="p" id="epTodos"'+(comEm.length?'':' disabled')+' title="Um só email com os fornecedores em Bcc (não se veem uns aos outros)">Um email para todos ('+comEm.length+' em Bcc)</button>'+
+        '<button id="epXl">Descarregar o Excel do pedido</button>'+
+        '<button id="epAdd">'+(addAberto?'Fechar a lista':'+ Fornecedores da lista de contactos')+'</button></div>';
+    if(addAberto){
+      var cand=(FORNC||[]).filter(function(c){ return c.nome&&!ja[norm(c.nome)] }).filter(function(c){ return !addF||lower([c.nome,c.fam,c.emails,c.obs].join(' ')).indexOf(lower(addF))>-1 });
+      h+='<div style="border:1px solid var(--rule);border-radius:6px;padding:8px;margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input id="epAF" placeholder="Filtrar por nome ou família (ex.: cabos)" value="'+esc(addF)+'" style="width:280px"><button id="epAOk" class="p">Acrescentar os marcados</button><span class="hint">'+cand.length+' na lista</span></div>'+
+        '<div style="max-height:200px;overflow:auto"><table class="g" style="width:100%"><tbody>'+
+        (cand.length?cand.map(function(c){ var em=emailsDe(c.nome); return '<tr><td style="width:26px"><input type="checkbox" data-epa="'+esc(c.nome)+'"></td><td class="t"><b>'+esc(c.nome)+'</b></td><td style="font-size:11.5px">'+esc(c.fam||'')+'</td><td style="font-size:11.5px">'+(em.length?esc(em.join('; ')):'<span style="color:var(--amber)">sem email</span>')+'</td></tr>' }).join(''):'<tr><td><div class="empty">Não há mais fornecedores na lista de contactos'+(addF?' com este filtro':'')+'.</div></td></tr>')+
+        '</tbody></table></div></div>';
+    }
+    h+='<div style="max-height:44vh;overflow:auto"><table class="g" style="width:100%"><thead><tr><th>Fornecedor</th><th>Email</th><th>Estado</th><th></th></tr></thead><tbody>'+
+      (m.forns.length?'':'<tr><td colspan="4"><div class="empty">Ainda sem fornecedores. Acrescenta-os da lista de contactos.</div></td></tr>')+
+      m.forns.map(function(f,j){ var em=emailsDe(f.nome), e=estadoForn(m,j), ins=(e.k==='esp'||e.k==='atr')&&em.length;
+        return '<tr'+(f.naoCota?' style="opacity:.55"':'')+'><td class="t"><b>'+esc(f.nome||'fornecedor')+'</b></td>'+
+          '<td style="font-size:12px">'+(em.length?esc(em.join('; ')):'<span style="color:var(--amber)" title="Preenche o email em Obra › «Fornecedores: contactos e famílias»">sem email</span>')+'</td>'+
+          '<td style="font-size:12px;min-width:150px;color:'+cor(e.k)+'">'+esc(e.t)+(f.pedidoEm&&e.k!=='por'?'<div class="hint" style="font-size:11px">pedido a '+esc(dstr(f.pedidoEm)||f.pedidoEm)+(f.insistEm?' · lembrete a '+esc(dstr(f.insistEm)||f.insistEm):'')+'</div>':'')+'</td>'+
+          '<td style="white-space:nowrap;text-align:right">'+
+            (f.naoCota?'':'<button data-epm="'+j+'"'+(f.pedidoEm?'':' class="p"')+'>'+(f.pedidoEm?'Reenviar':'Abrir email')+'</button> ')+
+            (ins?'<button data-epi="'+j+'" title="Email de lembrete">Lembrar</button> ':'')+
+            '<button data-epr="'+j+'" title="Ler a resposta: o Excel preenchido ou o PDF da proposta">Ler resposta</button> '+
+            '<button data-epn="'+j+'" title="'+(f.naoCota?'Voltar a contar com este fornecedor':'Marcar que não vai cotar')+'">'+(f.naoCota?'Repor':'Não cota')+'</button></td></tr>' }).join('')+
+      '</tbody></table></div>';
+    box.innerHTML=h; liga() }
+  function marcaPedido(f){ f.pedidoEm=hoje(); delete f.naoCota; nmMudou() }
+  function xl(f){ XLSX.writeFile(wbPedido(m,f),nomePedido(m,f)) }
+  function liga(){
+    box.querySelector('#epTx').onchange=function(){ p.texto=this.value; nmMudou() };
+    box.querySelector('#epAte').onchange=function(){ p.ate=this.value; nmMudou(); draw() };
+    box.querySelector('#epXl').onclick=function(){ xl(null); toast('Excel do pedido descarregado.') };
+    box.querySelector('#epAdd').onclick=function(){ addAberto=!addAberto; draw() };
+    var af=box.querySelector('#epAF'); if(af){ af.oninput=function(){ addF=af.value; var pos=af.selectionStart; draw(); var n=box.querySelector('#epAF'); n.focus(); n.setSelectionRange(pos,pos) } }
+    var ok=box.querySelector('#epAOk'); if(ok)ok.onclick=function(){ var n=0; box.querySelectorAll('[data-epa]:checked').forEach(function(x){ m.forns.push({nome:x.dataset.epa,ref:'',data:'',pag:'',prazo:''}); m.itens.forEach(function(it){ it.pu=it.pu||[] }); n++ });
+      if(!n){ toast('Marca pelo menos um fornecedor.'); return } nmMudou(); addAberto=false; draw(); toast(n+' fornecedores acrescentados ao pedido.') };
+    box.querySelector('#epTodos').onclick=function(){
+      var L=m.forns.filter(function(f){ return emailsDe(f.nome).length&&!f.naoCota }), em=[]; L.forEach(function(f){ emailsDe(f.nome).forEach(function(x){ if(em.indexOf(x)<0)em.push(x) }) });
+      if(!em.length)return; xl(null); abreMail(mailtoPedido([],em,assuntoPedido(m),textoPedido(m)));
+      L.forEach(marcaPedido); draw();
+      var sem=m.forns.filter(function(f){ return !emailsDe(f.nome).length&&!f.naoCota }).length;
+      toast('Email aberto com '+L.length+' fornecedores em Bcc. Arrasta o Excel para o email.'+(sem?' '+sem+' sem email ficaram de fora.':''),7000) };
+    box.querySelectorAll('[data-epm]').forEach(function(b){ b.onclick=function(){ var f=m.forns[+b.dataset.epm]; xl(f); abreMail(mailtoPedido(emailsDe(f.nome),[],assuntoPedido(m),textoPedido(m))); marcaPedido(f); draw() } });
+    box.querySelectorAll('[data-epi]').forEach(function(b){ b.onclick=function(){ var f=m.forns[+b.dataset.epi];
+      var corpo='Bom dia,\n\nVimos lembrar o nosso pedido de cotação de '+(dstr(f.pedidoEm)||f.pedidoEm)+' para a obra '+((ST.obra||'')+' '+(ST.nome||'')).trim()+'. Envio novamente o Excel em anexo.\n\nAgradecemos a V. resposta com a maior brevidade possível, mesmo que só para parte das peças.\n\nCom os melhores cumprimentos,';
+      xl(f); abreMail(mailtoPedido(emailsDe(f.nome),[],'Lembrete: '+assuntoPedido(m),corpo)); f.insistEm=hoje(); nmMudou(); draw() } });
+    box.querySelectorAll('[data-epn]').forEach(function(b){ b.onclick=function(){ var f=m.forns[+b.dataset.epn]; if(f.naoCota)delete f.naoCota; else f.naoCota=hoje(); nmMudou(); draw() } });
+    box.querySelectorAll('[data-epr]').forEach(function(b){ b.onclick=function(){ var j=+b.dataset.epr; var i=document.createElement('input'); i.type='file'; i.accept='.xlsx,.xls,.csv,application/pdf,.pdf';
+      i.onchange=async function(){ var fl=i.files[0]; if(!fl)return;
+        try{ if(/\.pdf$/i.test(fl.name)){ toast('A arquivar o PDF…'); await propAnexa(m,j,fl); await propLe(m,j,await fl.arrayBuffer()) }
+          else{ var L=linhasDeTabela(await fl.arrayBuffer()); if(!L.length){ await nmDiz('Não encontrei uma tabela com colunas «Código» e «Preço» neste ficheiro.'); return } await propLe(m,j,null,L) }
+          delete m.forns[j].naoCota; draw() }catch(e){ toast('Erro: '+(e&&e.message||e),6000) } }; i.click() } });
+  }
+  draw(); await pr; renderMC();
 }
 
 /* no mapa: estimativa pelo último preço conhecido quando ainda não há proposta */
