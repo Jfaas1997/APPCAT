@@ -10,6 +10,46 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 async function espera(fn, ms = 20000, passo = 120) { const t = Date.now(); while (Date.now() - t < ms) { try { const r = fn(); if (r) return r } catch (e) { } await dorme(passo) } return null }
+const FOTOS = [1, 2, 3, 4, 5, 6].map(n => '../fotos/obra' + n + '.jpg');
+const LEMA = 'SOMAFEL — ENGENHARIA E OBRAS FERROVIÁRIAS';
+const fotoAoAcaso = () => FOTOS[Math.floor(Math.random() * FOTOS.length)];
+const FP = {}; const fotoPronta = src => FP[src] || (FP[src] = new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = src }));
+/* desliza entre as fotos das obras com esbatimento; devolve a função para parar */
+function fotosFundo(el, ms) {
+  let i = (window.__F0i != null && !window.__F0u) ? (window.__F0u = 1, window.__F0i) : Math.floor(Math.random() * FOTOS.length), t = null;
+  const cam = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'spF'; el.insertBefore(d, el.firstChild); return d });
+  let k = 0;
+  const mostra = () => { const src = FOTOS[i % FOTOS.length]; i++; fotoPronta(src).then(() => { const d = cam[k % 2], o = cam[(k + 1) % 2]; d.style.backgroundImage = 'url(' + src + ')'; d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); o.classList.remove('on'); k++; fotoPronta(FOTOS[i % FOTOS.length]) }) };
+  mostra(); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) t = setInterval(mostra, ms || 3200);
+  return () => clearInterval(t);
+}
+/* ---------- abertura ---------- */
+const SP = { para: null, fechado: false };
+function splash() {
+  let el = $('#splash');
+  if (!el) { el = document.createElement('div'); el.id = 'splash'; el.innerHTML = '<img src="../logo-somafel.png" alt="SOMAFEL"><div class="spLema">' + LEMA + '</div><div class="sb"><i></i></div><p id="spT">A preparar…</p><button type="button" id="spX">Entrar já</button>'; document.body.appendChild(el) }
+  if (!SP.para) SP.para = fotosFundo(el, 5000);
+  SP.fechado = false; $('#spX', el).onclick = fechaSplash;
+  return el;
+}
+function barra(p, t) { const el = $('#splash'); if (!el) return; const i = $('.sb i', el); if (i) i.style.width = Math.max(parseFloat(i.style.width) || 0, p) + '%'; if (t) $('#spT', el).textContent = t }
+function fechaSplash() {
+  const el = $('#splash'); if (!el || SP.fechado) return; SP.fechado = true; barra(100);
+  el.classList.add('fim'); document.body.classList.add('abre');
+  setTimeout(() => { if (SP.para) SP.para(); SP.para = null; el.remove(); document.body.classList.remove('abre') }, 1100);
+}
+async function prepara() {
+  barra(35, 'A abrir a Somafel Catenária…');
+  const f = frCentral();
+  const apps = Object.values(APPF);
+  let n = 0;
+  const avanca = () => barra(35 + (++n / (apps.length + 1)) * 60);
+  await Promise.all([
+    espera(() => f.contentWindow.__casca && f.contentWindow.__casca.pronto(), 30000).then(avanca),
+    ...apps.map(a => fetch('../' + a + '.html').then(r => r.text()).catch(() => { }).then(avanca))]);
+  barra(100, 'Pronto');
+  const b = $('#spX'); if (b && !SP.fechado) { b.textContent = 'Entrar'; b.classList.add('ok'); try { b.focus({ preventScroll: true }) } catch (e) { } }
+}
 const PAPEL = { administrador: 'Administrador', diretor: 'Diretor de obra', encarregado: 'Encarregado', equipa: 'Equipa', convidado: 'Convidado' };
 
 /* ---------- ícones (traço) ---------- */
@@ -83,8 +123,10 @@ function gruposMod(k) {
 
 /* ---------- arranque ---------- */
 async function inicia() {
+  splash(); barra(8);
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return entrada();
+  barra(18, 'A carregar as obras…');
   const { data: eu, error } = await sb.from('pessoas').select('id,nome,papel,ativo,organizacao_id').eq('id', session.user.id).maybeSingle();
   if (error || !eu || !eu.ativo) return entrada(error ? error.message : 'A tua conta ainda não foi associada a uma organização. Pede acesso ao administrador.');
   if (['equipa', 'convidado'].includes(eu.papel)) { location.replace('../obra.html'); return }
@@ -104,18 +146,22 @@ async function inicia() {
     abreItem(it);
   }
   avisos(); setInterval(avisos, 120000);
+  prepara();
 }
 function entrada(msg) {
-  $('#raiz').innerHTML = '<div id="entrada"><form id="fEnt"><img src="../logo-somafel.png" alt="SOMAFEL"><h1>Entrar</h1>'
+  const sp = $('#splash'); if (sp) { SP.fechado = true; if (SP.para) SP.para(); SP.para = null; sp.remove() }
+  $('#raiz').innerHTML = '<div id="entrada"><div class="enLema">' + LEMA + '</div><form id="fEnt"><img src="../logo-somafel.png" alt="SOMAFEL"><h1>Entrar</h1>'
     + (msg ? '<div class="msg">' + esc(msg) + '</div>' : '')
     + '<label>Email<input type="email" name="email" autocomplete="username" required></label>'
     + '<label>Palavra-passe<input type="password" name="pw" autocomplete="current-password" required></label>'
     + '<button class="pri" type="submit">Entrar</button><a href="../index.html?antiga=1">Esqueci-me da palavra-passe</a></form></div>';
+  try { window.__entPara = fotosFundo($('#entrada'), 4500) } catch (e) { }
   $('#fEnt').onsubmit = async ev => {
     ev.preventDefault(); const f = ev.target, b = f.querySelector('.pri'); b.disabled = true; b.textContent = 'A entrar…';
     const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
     if (error) { b.disabled = false; b.textContent = 'Entrar'; let m = f.querySelector('.msg'); if (!m) { m = document.createElement('div'); m.className = 'msg'; f.insertBefore(m, f.querySelector('label')) } m.textContent = 'Email ou palavra-passe errados.'; return }
-    $('#raiz').innerHTML = '<div id="arranque"><img src="../logo-somafel.png" alt="SOMAFEL"><div class="barra"><i></i></div></div>';
+    if (window.__entPara) window.__entPara();
+    $('#raiz').innerHTML = '';
     inicia();
   };
 }
@@ -288,7 +334,7 @@ const CSS_APP = '#side,nav.lado{visibility:hidden!important;width:0!important;mi
 function novaJanela(k, src, pronto) {
   const f = document.createElement('iframe'); f.className = 'fr'; f.dataset.k = k; f.src = src; f.title = k;
   const c = document.createElement('div'); c.className = 'carr'; c.dataset.k = k; c.hidden = true;
-  c.innerHTML = '<img src="../logo-somafel.png" alt=""><div class="barra"><i></i></div><p>A abrir…</p>';
+  c.innerHTML = '<div class="spF on" style="background-image:url(' + fotoAoAcaso() + ')"></div><img src="../logo-somafel.png" alt=""><div class="spLema">' + LEMA + '</div><div class="sb"><i></i></div><p>A abrir…</p>';
   f.onload = () => {
     f.dataset.ok = '1'; temaEm(f); teclasEm(f);
     const t0 = Date.now();

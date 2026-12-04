@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('tema');if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme:dark)').matches?'escuro':'claro';document.documentElement.setAttribute('data-tema',t);if(localStorage.getItem('v2lado')==='c')document.documentElement.setAttribute('data-lado','c')}catch(e){}</script>
-<link rel="stylesheet" href="casca.css?v=20261204b">
+<link rel="stylesheet" href="casca.css?v=20261204c">
 </head>
 <body>
-<div id="raiz">
-  <div id="arranque"><img src="../logo-somafel.png" alt="SOMAFEL"><div class="barra"><i></i></div></div>
-</div>
+<div id="splash"><img src="../logo-somafel.png" alt="SOMAFEL" fetchpriority="high"><div class="spLema">SOMAFEL — ENGENHARIA E OBRAS FERROVIÁRIAS</div><div class="sb"><i></i></div><p id="spT">A preparar…</p><button type="button" id="spX">Entrar já</button></div>
+<script>/* a primeira foto começa a descarregar já */(function(){try{var i=Math.floor(Math.random()*6);window.__F0i=i;(window.__FPRE=new Image()).src='../fotos/obra'+(i+1)+'.jpg'}catch(e){}})();</script>
+<div id="raiz"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="casca.js?v=20261204b"></script>
+<script src="casca.js?v=20261204c"></script>
 </body>
 </html>
