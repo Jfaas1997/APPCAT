@@ -210,7 +210,8 @@ async function atualiza(){
     const partes=CONV()?[]:await ok(sb.from('partes_diarias').select('id,obra_id,data,estado,trabalho,os_id').eq('autor_id',S.eu.id).order('data',{ascending:false}).limit(100));
     let tar=[]; if(ids.length&&!CONV()){ try{ const a=new Date(),b=new Date(); a.setDate(a.getDate()-7); b.setDate(b.getDate()+28);
       tar=await ok(sb.from('plano_tarefas').select('id,obra_id,data,turno,equipa_ref,equipa_nome,titulo,rubrica,postes,qt,un,hi,hf,notas,material').in('obra_id',ids).gte('data',diaDe(a)).lte('data',diaDe(b)).order('data').limit(3000)) }catch(e){ tar=(S.dados&&S.dados.tar)||[] } }
-    S.dados={obras,est,os,per,partes,tar,em:Date.now()};
+    let perm={}; if(!CONV()){ try{ const r=await sb.from('obra_pessoas').select('obra_id,permissoes').eq('pessoa_id',S.eu.id); if(!r.error)(r.data||[]).forEach(x=>perm[x.obra_id]=x.permissoes||[]) }catch(e){} }
+    S.dados={obras,est,os,per,partes,tar,perm,em:Date.now()};
     await cachePut('dados',S.dados);
     if(S.vista==='home'||S.vista==='obra')vai(S.vista,S.obra);
   }catch(e){console.warn('atualiza',e)}
@@ -232,6 +233,12 @@ setInterval(()=>{if(navigator.onLine&&S.eu){sincroniza();}},30000);
 /* ---------- envio ---------- */
 async function enviaItem(it){
   const meu=S.eu.id;
+  if(it.tipo==='exec'){
+    const fs=[];for(const f of it.fotos){const caminho=it.obra_id+'/exec/'+it.id+'/'+f.id+'.jpg';
+      if(!f.feita){const up=await sb.storage.from('fotos').upload(caminho,f.blob,{contentType:'image/jpeg',upsert:false});if(up.error&&!/exists|duplicate/i.test(up.error.message||'')&&up.error.statusCode!=='409')throw up.error;f.feita=true;await filaPut(it)}
+      fs.push(caminho)}
+    const {error}=await sb.from('execucoes').upsert(it.linhas.map(l=>Object.assign({},l,{fotos:fs})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;
+    await filaDel(it.id);return}
   if(it.passo<1){
     const {error}=await sb.from('partes_diarias').insert({id:it.id,obra_id:it.obra_id,autor_id:meu,data:it.data,os_id:it.os_id||null,trabalho:it.trabalho||null,estado:'rascunho',hora_registo:it.hora_registo,observacoes:it.observacoes||null});
     if(error){
@@ -277,8 +284,8 @@ function vai(v,obraId){
   const m=$('#m');m.classList.remove('entra');void m.offsetWidth;m.classList.add('entra');
   window.scrollTo(0,0);
   if(['norm','des','pec'].includes(v)&&!['norm','des','pec'].includes(S.vista0||''))S.volta=S.vista0||'home';S.vista0=v;
-  ({home:vHome,obra:vObra,nova:vNova,ints:vInts,os:vOs,plano:vPlano,esq:vEsq,proj:vProj,norm:vNorm,des:vDes,pec:vPec}[v])();
-  document.querySelectorAll('.barra').forEach(b=>{if(v!=='nova')b.remove()});
+  ({home:vHome,obra:vObra,nova:vNova,ints:vInts,os:vOs,plano:vPlano,exec:vExec,esq:vEsq,proj:vProj,norm:vNorm,des:vDes,pec:vPec}[v])();
+  document.querySelectorAll('.barra').forEach(b=>{if(v!=='nova'&&v!=='exec')b.remove()});
   pinta();
 }
 function vHome(){
@@ -296,7 +303,7 @@ function vHome(){
 function vObra(){
   const ob=S.dados.obras.find(x=>x.id===S.obra);if(!ob){vai('home');return}
   $('#tt').innerHTML='<span class="cc">'+esc(ob.centro_custo)+'</span> '+esc(ob.nome);$('#tlogo').hidden=true;
-  const locais=S.fila.filter(f=>f.obra_id===ob.id).map(f=>({id:f.id,data:f.data,trabalho:f.trabalho,estado:'por_enviar',nf:f.fotos.length,local:true}));
+  const locais=S.fila.filter(f=>f.obra_id===ob.id&&f.tipo!=='exec').map(f=>({id:f.id,data:f.data,trabalho:f.trabalho,estado:'por_enviar',nf:f.fotos.length,local:true}));
   const ids=new Set(locais.map(x=>x.id));
   const remotas=S.dados.partes.filter(p=>p.obra_id===ob.id&&!ids.has(p.id));
   const todas=locais.concat(remotas).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
@@ -340,7 +347,7 @@ function vInts(){
   document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{S.osPre=b.dataset.pt;vai('nova',S.obra)})}
 async function vOs(){
   const os=S.dados.os.filter(x=>x.obra_id===S.obra).sort((a,b)=>String(b.numero).localeCompare(String(a.numero),undefined,{numeric:true}));
-  const partes=S.dados.partes.filter(p=>p.obra_id===S.obra).concat(S.fila.filter(f=>f.obra_id===S.obra));
+  const partes=S.dados.partes.filter(p=>p.obra_id===S.obra).concat(S.fila.filter(f=>f.obra_id===S.obra&&f.tipo!=='exec'));
   $('#m').innerHTML=cab('Ordens de serviço',CONV()?'Ordens de serviço desta obra.':'Com parte feita neste telemóvel ou sem parte.')+'<div id="ol">'+Mov.skel(2)+'</div>'; $('#vv').onclick=()=>vai('obra',S.obra);
   const docs=await listaDocs(S.obra), el=$('#ol'); if(!el)return;
   el.innerHTML=os.length?os.map(o=>{const ps=S.dados.per.filter(p=>p.os_id===o.id).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));const tem=partes.some(p=>p.os_id===o.id);
@@ -371,14 +378,46 @@ async function vPlano(){
       return '<div class="card"><div class="lin"><div class="t"><b>'+esc(t.titulo)+'</b><small>'+esc([t.equipa_nome,turnoTxt[t.turno]||t.turno,(t.hi||'')+(t.hf?' → '+t.hf:''),t.postes,t.qt!=null?t.qt+' '+(t.un||''):''].filter(x=>String(x||'').trim()).join(' · '))+'</small></div></div>'
         +(t.notas?'<p class="hint" style="margin:6px 0 0;white-space:pre-wrap">'+esc(t.notas)+'</p>':'')
         +(it.length?'<details style="margin-top:6px"><summary>Material ('+it.length+')</summary>'+it.map(x=>'<div class="lin"><div class="t">'+esc(x.dg||x.cod)+'<small class="mono">'+esc(x.cod)+'</small></div><b class="mono">'+x.q+(x.u&&x.u!=='un'?' '+esc(x.u):'')+'</b></div>').join('')+'</details>':'')
-        +(CONV()?'':'<div style="margin-top:8px"><button class="min" data-tf="'+t.id+'">Fazer parte desta tarefa</button></div>')+'</div>'}).join(''):'<div class="card"><p class="hint" style="margin:0">Sem tarefas'+(meq?' desta equipa':'')+' neste dia.</p></div>')
+        +(CONV()?'':'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="min" data-tf="'+t.id+'">Fazer parte desta tarefa</button>'+(podeReg(S.obra)&&t.material&&(t.material.els||[]).length?'<button class="min" data-tx="'+t.id+'">Registar executado</button>':'')+'</div>')+'</div>'}).join(''):'<div class="card"><p class="hint" style="margin:0">Sem tarefas'+(meq?' desta equipa':'')+' neste dia.</p></div>')
     :'')+'<div class="sec">Interdições</div>';
   el.innerHTML=tarHtml+'<div class="card">'+(pers.length?pers.map(p=>'<div class="lin"><div class="t"><b>'+hm(p.inicio)+' → '+hm(p.fim)+'</b><small>OS '+esc(p.os.numero)+(p.trabalhos?' · trabalho '+esc(String(p.trabalhos).replace(/[()]/g,'')):'')+'</small></div><button class="min" data-pt="'+p.os.id+'">Fazer parte</button></div>').join(''):'<p class="hint" style="margin:0">Sem interdições neste dia.</p>')+'</div>'
     +(docs.length?'<div class="sec">Plano diário de trabalho</div><div class="card">'+docs.map((x,i)=>'<div class="lin" data-dc="'+i+'" style="cursor:pointer"><div class="t"><b>'+esc(x.nome)+'</b></div><span class="pill">Abrir</span></div>').join('')+'</div>':'');
   el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{S.osPre=b.dataset.pt;vai('nova',S.obra)});
   el.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>abreDoc(docs[+b.dataset.dc]));
   const se=$('#meq'); if(se)se.onchange=e=>{try{localStorage.setItem(kEq,e.target.value)}catch(x){} vPlano()};
-  el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tarPre=b.dataset.tf;vai('nova',S.obra)})}
+  el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tarPre=b.dataset.tf;vai('nova',S.obra)});
+  el.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{S.execTar=b.dataset.tx;vai('exec',S.obra)})}
+const GESTOR=()=>!!(S.eu&&['administrador','diretor','encarregado'].includes(S.eu.papel));
+const podeReg=o=>GESTOR()||((S.dados.perm||{})[o]||[]).includes('registar_executado');
+/* registo do executado por poste e montagem: o do encarregado (ou superior) fica logo validado; o dos outros fica por validar */
+function vExec(){
+  const ob=S.dados.obras.find(x=>x.id===S.obra); if(!ob){vai('home');return}
+  const t=(S.dados.tar||[]).find(x=>x.id===S.execTar); if(!t||!t.material||!(t.material.els||[]).length){aviso('Esta tarefa não tem montagens associadas.',true);vai('plano',S.obra);return}
+  const E=t.material.els, postes=[...new Set(E.map(e=>e.p))], R={}, fotos=[];
+  $('#tt').textContent='Executado · '+ob.centro_custo;
+  $('#m').innerHTML='<button class="voltar" id="vv">← Plano diário</button><h2>Registar executado</h2><p class="sub">'+esc(t.titulo)+' · '+fmtData(t.data)+(GESTOR()?'':'<br>Fica por validar pelo encarregado ou pelo diretor.')+'</p>'
+    +'<label>Dia</label><input type="date" id="xd" value="'+t.data+'">'
+    +postes.map(p=>'<div class="sec">Poste '+esc(p)+'</div><div class="card">'+E.filter(e=>e.p===p).map(e=>{const k=p+'|'+e.k;
+      return '<div class="lin" style="flex-wrap:wrap"><div class="t"><b>'+esc(e.c)+'</b><small>'+esc(e.d||'')+(e.q!==1?' · ×'+e.q:'')+'</small></div><div style="display:flex;gap:4px"><button class="min" data-xk="'+esc(k)+'" data-v="100">Feito</button><button class="min" data-xk="'+esc(k)+'" data-v="p">Parcial</button></div><div data-xs="'+esc(k)+'" class="hint" style="width:100%"></div></div>'}).join('')+'</div>').join('')
+    +'<div class="sec">Fotos</div><div class="duas"><button id="xft">📷 Tirar foto</button><button id="xfg">🖼 Galeria</button></div><div class="fotos" id="xfo"></div><input type="file" id="xfc" accept="image/*" capture="environment" hidden><input type="file" id="xfm" accept="image/*" multiple hidden>'
+    +'<label>Nota</label><textarea id="xn"></textarea><div class="barra"><div class="in"><button class="pri" id="xg">Guardar e enviar</button></div></div>';
+  $('#vv').onclick=()=>vai('plano',S.obra);
+  const marca=k=>{const el=document.querySelector('[data-xs="'+CSS.escape(k)+'"]');if(el)el.innerHTML=R[k]==null?'':(R[k]>=100?'✓ Feito':'Parcial: '+R[k]+' %')+' <button class="x" data-xl="'+esc(k)+'">×</button>';
+    document.querySelectorAll('[data-xl]').forEach(b=>b.onclick=()=>{delete R[b.dataset.xl];marca(b.dataset.xl)})};
+  document.querySelectorAll('[data-xk]').forEach(b=>b.onclick=()=>{const k=b.dataset.xk;let v=100;if(b.dataset.v==='p'){const r=prompt('Percentagem feita (1 a 99)','50');if(r==null)return;v=Math.round(parseFloat(String(r).replace(',','.')));if(!(v>0&&v<100)){aviso('Percentagem entre 1 e 99.',true);return}}R[k]=v;marca(k)});
+  const pintaF=()=>{$('#xfo').innerHTML=fotos.map((f,i)=>'<div><img src="'+f.url+'" alt=""><button data-i="'+i+'" aria-label="Remover">×</button></div>').join('');document.querySelectorAll('#xfo button').forEach(b=>b.onclick=()=>{URL.revokeObjectURL(fotos[+b.dataset.i].url);fotos.splice(+b.dataset.i,1);pintaF()})};
+  const recebe=async fs=>{for(const f of fs){const b=await reduz(f);fotos.push({id:uid(),blob:b,url:URL.createObjectURL(b),feita:false})}pintaF()};
+  $('#xft').onclick=()=>$('#xfc').click();$('#xfg').onclick=()=>$('#xfm').click();
+  $('#xfc').onchange=async e=>{await recebe([...e.target.files]);e.target.value=''};$('#xfm').onchange=async e=>{await recebe([...e.target.files]);e.target.value=''};
+  $('#xg').onclick=async()=>{const ks=Object.keys(R);if(!ks.length){aviso('Marca pelo menos uma montagem.',true);return}
+    const g=GESTOR(),agora=new Date().toISOString(),d=$('#xd').value||t.data,nota=$('#xn').value.trim();
+    const linhas=ks.map(k=>{const i=k.indexOf('|'),p=k.slice(0,i),el=k.slice(i+1),e=E.find(x=>x.p===p&&x.k===el)||{},f=R[k]/100;
+      return {id:uid(),obra_id:ob.id,tarefa_id:t.id,data:d,estrutura:p,elemento:el,rotulo:e.c||el,descricao:e.d||'',q_proj:e.q||1,pct:R[k],nota:nota||null,mat:(e.m||[]).map(([c,u,q])=>[c,u,+(q*f).toFixed(4)]),registado_por:S.eu.id,registado_em:agora,estado:g?'validado':'por_validar',validado_por:g?S.eu.id:null,validado_em:g?agora:null}});
+    const it={id:uid(),tipo:'exec',obra_id:ob.id,data:d,linhas,fotos:fotos.map(f=>({id:f.id,blob:f.blob,feita:false})),passo:0,criado:Date.now()};
+    $('#xg').disabled=true;
+    try{await filaPut(it)}catch(e){aviso('Não foi possível guardar no telemóvel: '+erroTxt(e),true);$('#xg').disabled=false;return}
+    S.fila=await filaAll();pinta();aviso(g?'Executado registado.':'Executado registado. Fica por validar.');vai('plano',S.obra);sincroniza()};
+}
 async function vEsq(){
   const cats=CONV()?['esq_eletricos','esq_sinalizacao']:['esq_eletricos','esq_sinalizacao','pecas_projeto','preparacao'];
   $('#m').innerHTML=cab(CONV()?'Esquemas':'Esquemas e preparações',CONV()?'Esquemas elétricos e de sinalização.':'Esquemas elétricos, de sinalização, peças de projeto e preparação dos trabalhos.')+'<div id="el2">'+Mov.skel(3)+'</div>'; $('#vv').onclick=()=>vai('obra',S.obra);

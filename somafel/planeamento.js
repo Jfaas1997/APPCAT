@@ -63,7 +63,7 @@ async function ptEditor(o, rec, refaz) {
     + '#ptEd .nt{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--brand);border:1px solid #b39200;vertical-align:middle}#ptEd .nt.nto::after{content:"";display:block;width:4px;height:4px;margin:4px;border-radius:2px;background:#2B3038}'
     + '#ptEd .nt.ptSem{background:#9fb6c9;border-color:#6f8aa0;border-radius:50%}#ptEd .ptTn{font-size:10.5px;color:var(--muted);margin-left:4px}#ptEd .ptS-pti{background:var(--sheet);border:2px solid var(--brand)}#ptEd .ptS-env{background:#9aa3ad;border-color:#6b7480}#ptEd .ptS-ok{background:var(--ok);border-color:var(--ok)}#ptEd .ptS-alt{background:var(--amber);border-color:var(--amber)}#ptEd .ptS-cor{background:var(--red);border-color:var(--red)}'
     + '#ptEd .lg{display:flex;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);background:var(--sheet)}#ptEd .lg span{display:inline-flex;gap:5px;align-items:center}#ptEd .ac2 button{padding:2px 7px;font-size:12px}#ptEd tr.tot td{font-size:11px;color:var(--muted);text-align:center}#ptEd .vazio{padding:40px;text-align:center;color:var(--muted)}#ptEd .ptVw{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-left:8px}#ptEd .ptVw button{border:0;border-radius:0;padding:5px 10px}#ptEd .ptVw button.on{background:var(--ink);color:#fff}' + PT_MICRO_CSS + '</style>';
-  ov.innerHTML = css + '<div class="tb"><b>Plano de trabalhos</b><span class="ptVw"><button id="ptV1" class="on">Plano</button><button id="ptV2">Dia a dia por equipa</button></span><span class="hint" id="ptSt"></span><span class="sp"></span><span id="ptTbP" style="display:contents"><label>De <input type="date" id="ptI" value="' + esc(D.ini) + '"></label><label>até <input type="date" id="ptF" value="' + esc(D.fim) + '"></label>'
+  ov.innerHTML = css + '<div class="tb"><b>Plano de trabalhos</b><span class="ptVw"><button id="ptV1" class="on">Plano</button><button id="ptV2">Dia a dia por equipa</button><button id="ptV3">Executado</button></span><span class="hint" id="ptSt"></span><span class="sp"></span><span id="ptTbP" style="display:contents"><label>De <input type="date" id="ptI" value="' + esc(D.ini) + '"></label><label>até <input type="date" id="ptF" value="' + esc(D.fim) + '"></label>'
     + '<button id="ptAdd">+ Linha</button><button id="ptPti">Preencher o PTI…</button><button id="ptPr">Imprimir (A3)</button></span><button class="pri" id="ptOk">Guardar</button><button id="ptX">Fechar</button></div>'
     + '<div class="lg" id="ptLg"><span>Clica num dia para marcar ou tirar o trabalho dessa linha nesse dia (ou noite). Duplo clique num dia marcado para mudar o horário ou a via só desse dia.</span><span class="sp"></span>'
     + '<span><i class="nt"></i> Marcada</span><span><i class="nt ptSem"></i> Sem interdição</span>' + ['pti', 'enviada', 'aprovada', 'alterada', 'cortada'].map(k => '<span><i class="nt ' + PT_STcls(k) + '"></i> ' + PT_ST[k][0] + '</span>').join('') + '</div><div class="ptW" id="ptW"></div>';
@@ -155,9 +155,10 @@ async function ptEditor(o, rec, refaz) {
     w.document.write(piDocHtml(html, true, 'Plano de trabalhos', true).replace('size:A4 landscape', 'size:A3 landscape')); w.document.close();
   }
   let vista = 'plano';
-  const mostraVista = v => { vista = v; $o('#ptV1').classList.toggle('on', v === 'plano'); $o('#ptV2').classList.toggle('on', v === 'micro'); $o('#ptTbP').style.display = v === 'plano' ? 'contents' : 'none'; $o('#ptLg').style.display = v === 'plano' ? '' : 'none'; if (v === 'plano') desenha(); else ptMicro(o, D, $o('#ptW'), () => sujo) };
+  const mostraVista = v => { vista = v; $o('#ptV1').classList.toggle('on', v === 'plano'); $o('#ptV2').classList.toggle('on', v === 'micro'); $o('#ptV3').classList.toggle('on', v === 'exec'); if (v === 'exec') { $o('#ptTbP').style.display = 'none'; $o('#ptLg').style.display = 'none'; ptExec(o, $o('#ptW')); return } $o('#ptTbP').style.display = v === 'plano' ? 'contents' : 'none'; $o('#ptLg').style.display = v === 'plano' ? '' : 'none'; if (v === 'plano') desenha(); else ptMicro(o, D, $o('#ptW'), () => sujo) };
   $o('#ptV1').onclick = () => mostraVista('plano');
   $o('#ptV2').onclick = async () => { if (sujo && !await guarda()) return; mostraVista('micro') };
+  $o('#ptV3').onclick = async () => { if (sujo && !await guarda()) return; mostraVista('exec') };
   desenha();
   $o('#ptI').onchange = e => { D.ini = e.target.value; mexe(); desenha() };
   $o('#ptF').onchange = e => { D.fim = e.target.value; mexe(); desenha() };
@@ -237,7 +238,8 @@ async function ptMicro(o, D, W) {
       c2.querySelector('#psOk').onclick = () => { mat.postes = N.filter(n => sel.has(n)); const pe = c.querySelector('[data-k="postes"]'); if (mat.postes.length) pe.value = mat.postes.length > 3 ? mat.postes[0] + ' a ' + mat.postes[mat.postes.length - 1] + ' (' + mat.postes.length + ')' : mat.postes.join(', '); w2.fecha(); desenhaMat() };
     }
     desenhaMat();
-    const lerCampos = () => ({ material: (mat.postes.length || mat.extra.length) ? Object.assign({}, mat, { itens: matItens().filter(x => x.q > 0).map(x => ({ cod: x.cod, dg: x.dg, u: x.u, q: x.q })) }) : null, equipa_ref: g('equipa_ref') || null, equipa_nome: eqNome(g('equipa_ref')) || null, turno: g('turno'), data: g('data'), hi: g('hi').trim() || null, hf: g('hf').trim() || null, titulo: g('titulo').trim(), rubrica: g('rubrica').trim() || null, postes: g('postes').trim() || null, qt: g('qt').trim() === '' ? null : Number(String(g('qt')).replace(',', '.')), un: g('un').trim() || null, notas: g('notas').trim() || null });
+    const matEls = () => { const fora = new Set(mat.fora); const o = []; mat.postes.forEach(p => ((MED.falta || {})[p] || []).forEach(e => { if (!fora.has(e.k)) o.push({ p, k: e.k, c: e.c, d: e.d, q: e.q, m: e.m }) })); return o };
+    const lerCampos = () => ({ material: (mat.postes.length || mat.extra.length) ? Object.assign({}, mat, { els: matEls(), itens: matItens().filter(x => x.q > 0).map(x => ({ cod: x.cod, dg: x.dg, u: x.u, q: x.q })) }) : null, equipa_ref: g('equipa_ref') || null, equipa_nome: eqNome(g('equipa_ref')) || null, turno: g('turno'), data: g('data'), hi: g('hi').trim() || null, hf: g('hf').trim() || null, titulo: g('titulo').trim(), rubrica: g('rubrica').trim() || null, postes: g('postes').trim() || null, qt: g('qt').trim() === '' ? null : Number(String(g('qt')).replace(',', '.')), un: g('un').trim() || null, notas: g('notas').trim() || null });
     c.querySelector('.n').onclick = w.fecha;
     c.querySelector('#tkOk').onclick = async () => { const x = lerCampos();
       if (!x.titulo) { aviso('Escreve o trabalho.', true); return } if (!ptOkData(x.data)) { aviso('Escolhe o dia.', true); return } if (x.qt != null && isNaN(x.qt)) { aviso('Quantidade inválida.', true); return }
@@ -283,4 +285,48 @@ async function ptMicro(o, D, W) {
     const w = window.open('', '_blank'); if (!w) { aviso('O navegador bloqueou a janela de impressão.', true); return } w.document.write(piDocHtml(html, true, 'Plano diário por equipa', true)); w.document.close();
   }
   await carrega(); desenhaM();
+}
+
+
+/* ---------- executado registado no telemóvel: validação e aprovação do material ----------
+   execucoes: uma linha por poste × montagem. Validar: administrador, diretor ou encarregado (o que estes registam já vem validado).
+   Material: só o administrador aprova; a Medição e os Materiais vão buscar o que foi validado/aprovado. */
+async function ptExec(o, W) {
+  W.innerHTML = '<div class="vazio">A carregar o executado…</div>';
+  const admin = S.eu && S.eu.papel === 'administrador';
+  let X = [], P = {};
+  const carrega = async () => { try { X = await ok(sb.from('execucoes').select('*').eq('obra_id', o.id).order('registado_em', { ascending: false }).limit(1500));
+      const ids = [...new Set(X.flatMap(x => [x.registado_por, x.validado_por]).filter(Boolean))]; if (ids.length) (await ok(sb.from('pessoas').select('id,nome').in('id', ids))).forEach(p => P[p.id] = p.nome) } catch (e) { X = []; W.innerHTML = '<div class="vazio">' + esc(erroTxt(e)) + '</div>'; return false } return true };
+  const nm = id => P[id] || '—', grupo = arr => { const g = new Map(); arr.forEach(x => { const k = x.data + '|' + (x.registado_por || '') + '|' + (x.tarefa_id || ''); if (!g.has(k)) g.set(k, []); g.get(k).push(x) }); return [...g.values()] };
+  async function fotoUrl(path) { const u = await sb.storage.from('fotos').createSignedUrl(path, 3600); return u.error ? '' : u.data.signedUrl }
+  async function desenha() {
+    const pv = X.filter(x => x.estado === 'por_validar'), pm = X.filter(x => x.estado === 'validado' && x.mat_estado === 'por_aprovar'), hist = X.filter(x => x.estado !== 'por_validar').slice(0, 60);
+    const linha = x => '<tr><td>' + esc(x.estrutura) + '</td><td><b>' + esc(x.rotulo || x.elemento) + '</b> <span class="hint">' + esc(x.descricao || '') + '</span></td><td>' + (+x.pct >= 100 ? 'Feito' : x.pct + ' %') + '</td>' + (x.estado === 'por_validar' ? '<td style="white-space:nowrap"><button class="sm" data-vx="' + x.id + '">Validar</button> <button class="sm" data-dx="' + x.id + '">Devolver</button></td>' : '<td>' + (x.estado === 'devolvido' ? '<span class="pill er">Devolvido</span>' : '<span class="pill on">Validado</span>') + '</td>') + '</tr>';
+    let h = '<div class="mc"><h3 style="margin:4px 0 8px">Por validar (' + pv.length + ')</h3>' + (pv.length ? grupo(pv).map(g => { const x0 = g[0], fs = [...new Set(g.flatMap(x => x.fotos || []))];
+        return '<div class="card" style="margin-bottom:10px;padding:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + piFmt(x0.data) + '</b><span class="hint">registado por ' + esc(nm(x0.registado_por)) + ' em ' + esc(new Date(x0.registado_em).toLocaleString('pt-PT')) + '</span><span class="sp" style="flex:1"></span><button class="pri" data-vg="' + g.map(x => x.id).join(',') + '">Validar todos (' + g.length + ')</button></div>'
+          + (x0.nota ? '<p class="hint" style="white-space:pre-wrap;margin:6px 0">' + esc(x0.nota) + '</p>' : '') + (fs.length ? '<div class="fx" data-fotos="' + esc(fs.join('|')) + '" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"></div>' : '')
+          + '<table style="font-size:12.5px"><tbody>' + g.map(linha).join('') + '</tbody></table></div>' }).join('') : '<p class="hint">Nada por validar.</p>');
+    h += '<h3 style="margin:18px 0 8px">Material por aprovar (' + pm.length + ' registos)</h3>' + (!pm.length ? '<p class="hint">Nada por aprovar.</p>' : !admin ? '<p class="hint">O material é aprovado pelo administrador.</p>' : grupo(pm).map(g => { const soma = new Map(); g.forEach(x => (x.mat || []).forEach(([c, u, q]) => { const k = c + '|' + u; soma.set(k, (soma.get(k) || 0) + (+q || 0)) }));
+        const ids = g.map(x => x.id).join(',');
+        return '<div class="card" style="margin-bottom:10px;padding:10px" data-mg="' + ids + '"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + piFmt(g[0].data) + '</b><span class="hint">' + esc([...new Set(g.map(x => x.estrutura))].join(', ')) + ' · ' + esc(nm(g[0].registado_por)) + '</span><span class="sp" style="flex:1"></span><button class="pri" data-am="' + ids + '">Aprovar o material</button></div>'
+          + '<table style="font-size:12.5px;margin-top:6px"><thead><tr><th>Código</th><th>Un</th><th style="text-align:right">Proposto</th><th style="width:100px">Aprovado</th><th>Motivo (se mudar)</th></tr></thead><tbody>' + [...soma.entries()].sort().map(([k, q]) => { const i = k.lastIndexOf('|'); return '<tr><td>' + esc(k.slice(0, i)) + '</td><td>' + esc(k.slice(i + 1)) + '</td><td style="text-align:right">' + (+q.toFixed(3)) + '</td><td><input data-mq="' + esc(k) + '" value="' + (+q.toFixed(3)) + '" style="width:90px"></td><td><input data-mm="' + esc(k) + '" placeholder="ex.: peça partida"></td></tr>' }).join('') + '</tbody></table></div>' }).join(''));
+    h += '<details style="margin-top:18px"><summary>Últimos validados e devolvidos (' + hist.length + ')</summary><table style="font-size:12.5px;margin-top:6px"><tbody>' + hist.map(x => '<tr><td>' + piFmt(x.data) + '</td>' + linha(x).slice(4) + '<td class="hint">' + (x.mat_estado === 'aprovado' ? 'material aprovado' : '') + (x.medicao_em ? ' · na Medição' : '') + '</td></tr>').join('') + '</tbody></table></details></div>';
+    W.innerHTML = h;
+    W.querySelectorAll('[data-fotos]').forEach(async d => { for (const p of d.dataset.fotos.split('|')) { const u = await fotoUrl(p); if (u) d.insertAdjacentHTML('beforeend', '<a href="' + u + '" target="_blank"><img src="' + u + '" style="height:72px;border-radius:6px"></a>') } });
+    const valida = async ids => { try { await ok(sb.from('execucoes').update({ estado: 'validado', validado_por: S.eu.id, validado_em: new Date().toISOString() }).in('id', ids)); aviso(ids.length + ' validado' + (ids.length === 1 ? '' : 's') + '.'); await carrega(); desenha() } catch (e) { aviso(erroTxt(e), true) } };
+    W.querySelectorAll('[data-vx]').forEach(b => b.onclick = () => valida([b.dataset.vx]));
+    W.querySelectorAll('[data-vg]').forEach(b => b.onclick = () => valida(b.dataset.vg.split(',')));
+    W.querySelectorAll('[data-dx]').forEach(b => b.onclick = async () => { const v = await formulario('Devolver o registo', [{ id: 'c', rotulo: 'Comentário para quem registou' }], 'Devolver'); if (!v) return;
+      try { await ok(sb.from('execucoes').update({ estado: 'devolvido', validado_por: S.eu.id, validado_em: new Date().toISOString(), comentario: v.c || null }).eq('id', b.dataset.dx)); await carrega(); desenha() } catch (e) { aviso(erroTxt(e), true) } });
+    W.querySelectorAll('[data-am]').forEach(b => b.onclick = async () => { const box = b.closest('[data-mg]'), ids = b.dataset.am.split(','), fator = {}, mot = {};
+      let mau = false; box.querySelectorAll('[data-mq]').forEach(i => { const v = Number(String(i.value).replace(',', '.')); if (isNaN(v) || v < 0) mau = true; fator[i.dataset.mq] = v }); if (mau) { aviso('Quantidade inválida.', true); return }
+      box.querySelectorAll('[data-mm]').forEach(i => { if (i.value.trim()) mot[i.dataset.mm] = i.value.trim() });
+      const prop = {}; ids.forEach(id => { const x = X.find(y => y.id === id); (x.mat || []).forEach(([c, u, q]) => { const k = c + '|' + u; prop[k] = (prop[k] || 0) + (+q || 0) }) });
+      for (const k in fator) if (Math.abs(fator[k] - (prop[k] || 0)) > 1e-9 && !mot[k]) { aviso('Escreve o motivo nas quantidades que mudaste.', true); return }
+      try { const agora = new Date().toISOString();
+        for (const id of ids) { const x = X.find(y => y.id === id); const ap = (x.mat || []).map(([c, u, q]) => { const k = c + '|' + u, r = prop[k] ? fator[k] / prop[k] : 1; return [c, u, +((+q || 0) * r).toFixed(4), mot[k] || ''] });
+          await ok(sb.from('execucoes').update({ mat_estado: 'aprovado', mat_aprovado: ap, mat_aprovado_por: S.eu.id, mat_aprovado_em: agora }).eq('id', id)) }
+        aviso('Material aprovado.'); await carrega(); desenha() } catch (e) { aviso(erroTxt(e), true) } });
+  }
+  if (await carrega()) desenha();
 }

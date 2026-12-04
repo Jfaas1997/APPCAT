@@ -284,7 +284,7 @@ setTimeout(function(){var e=document.getElementById('splash');if(e&&e.dataset.es
 <script>try{new MutationObserver(function(m,o){if(document.querySelector('#raiz #entrada')){var e=document.getElementById('splash');if(e&&e.dataset.estatico&&!e.dataset.adot){e.classList.add('fim');setTimeout(function(){e.remove()},450)}o.disconnect()}}).observe(document.getElementById('raiz'),{childList:true})}catch(e){}</script>
 <div id="avisos" aria-live="polite"></div>
 <script>window.__mvCentral=1</script><script src="design.js?v=20261105c"></script><script src="interdicoes.js?v=20261203b"></script>
-<script src="planeamento.js?v=20261204b"></script>
+<script src="planeamento.js?v=20261204c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://dnllrbgzkgrerkybtjjl.supabase.co';
@@ -1190,7 +1190,7 @@ async function vObra(id){
     o=await ok(sb.from('obras').select('*').eq('id',id).single());
     if(gestor()){
       ctr=await ok(sb.from('contratos').select('*, rubricas(valor)').eq('obra_id',id).order('criado_em'));
-      pes=await ok(sb.from('obra_pessoas').select('pessoa_id, pessoas(nome,papel)').eq('obra_id',id));
+      pes=await ok(sb.from('obra_pessoas').select('pessoa_id, permissoes, pessoas(nome,papel)').eq('obra_id',id));
       todas=await ok(sb.from('pessoas').select('id,nome,papel,ativo').order('nome'));
     }
   }catch(e){pg.innerHTML='<div class="vz"><div class="msg e">'+esc(erroTxt(e))+'</div></div>';return}
@@ -1210,7 +1210,7 @@ async function vObra(id){
        +(off.length?'<span class="chip" style="opacity:.55;text-decoration:line-through">'+esc(MODS.filter(([k])=>off.includes(k)).map(x=>x[1]).join(', '))+'</span>':'')+'</div></div>'}
     h+='<div class="sec" id="secPes">Pessoas com acesso a esta obra<span class="sp"></span>'+(admin()?'<button id="npe">+ Atribuir pessoa</button>':'')+'</div>';
     h+='<div class="card"><p class="hint" style="margin-top:0">Quem está nesta obra. Administradores, diretores de obra e encarregados conseguem abrir todas as obras; as equipas só veem as obras em que estiverem aqui.</p><div class="lista">'
-      +(pes.length?pes.map(p=>'<span class="chip">'+esc(p.pessoas?p.pessoas.nome:'?')+' <span class="hint">· '+PAPEL[p.pessoas?p.pessoas.papel:'equipa']+'</span>'+(admin()?'<button class="x" data-q="'+p.pessoa_id+'" title="Retirar">×</button>':'')+'</span>').join(''):'<span class="hint">Ninguém atribuído.</span>')
+      +(pes.length?pes.map(p=>'<span class="chip">'+esc(p.pessoas?p.pessoas.nome:'?')+' <span class="hint">· '+PAPEL[p.pessoas?p.pessoas.papel:'equipa']+'</span>'+((p.pessoas&&p.pessoas.papel==='equipa')?(admin()?'<button class="x" data-perm="'+p.pessoa_id+'" title="Pode registar o executado no telemóvel (fica por validar)" style="width:auto;padding:0 6px;font-size:11px;'+((p.permissoes||[]).includes('registar_executado')?'background:var(--brand);color:#2B3038':'')+'">'+((p.permissoes||[]).includes('registar_executado')?'✓ regista executado':'regista executado?')+'</button>':((p.permissoes||[]).includes('registar_executado')?' <span class="hint">· regista executado</span>':'')):'')+(admin()?'<button class="x" data-q="'+p.pessoa_id+'" title="Retirar">×</button>':'')+'</span>').join(''):'<span class="hint">Ninguém atribuído.</span>')
       +'</div></div>';
   }
   h+='<div id="mod">'+(gestor()?Mov.skel(4):'<div class="sec">Partes diárias</div><div class="card"><p class="hint" style="margin:0">As partes diárias fazem-se na app do telemóvel.</p></div>')+'</div></div>';
@@ -1234,6 +1234,8 @@ async function vObra(id){
     const v=await formulario('Atribuir pessoas à obra',[{tipo:'aviso',texto:'Diretores de obra e encarregados já conseguem abrir todas as obras; atribuí-los aqui serve para ficar registado quem está nesta obra. As equipas só veem as obras a que estiverem atribuídas.'},{id:'p',tipo:'checks',rotulo:'Pessoas',opcoes:op}],'Atribuir');if(!v||!v.p.length)return;
     try{await ok(sb.from('obra_pessoas').insert(v.p.map(pid=>({obra_id:id,pessoa_id:pid}))));aviso('Pessoas atribuídas.');vObra(id)}catch(e){aviso(erroTxt(e),true)}};
   pg.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{try{await ok(sb.from('obra_pessoas').delete().eq('obra_id',id).eq('pessoa_id',b.dataset.q));vObra(id)}catch(e){aviso(erroTxt(e),true)}});
+  pg.querySelectorAll('[data-perm]').forEach(b=>b.onclick=async()=>{const x=pes.find(p=>p.pessoa_id===b.dataset.perm),cur=(x&&x.permissoes)||[],tem=cur.includes('registar_executado');
+    try{await ok(sb.from('obra_pessoas').update({permissoes:tem?cur.filter(k=>k!=='registar_executado'):cur.concat('registar_executado')}).eq('obra_id',id).eq('pessoa_id',b.dataset.perm));aviso(tem?'Deixou de poder registar o executado.':'Pode registar o executado no telemóvel. Fica por validar.');vObra(id)}catch(e){aviso(erroTxt(e),true)}});
 }
 const PROJCATS=['pecas_projeto','preparacao','desenhos','documentos'],OSCATS=['pt','pti','ped','os','pdt','odt','esq_eletricos','esq_sinalizacao'];
 /* ===== Linha da obra por PK: constrói-se sozinha com os PK que vão entrando (PDT, esquemas, partes diárias) ===== */
