@@ -110,7 +110,7 @@ function entrada(msg) {
     + (msg ? '<div class="msg">' + esc(msg) + '</div>' : '')
     + '<label>Email<input type="email" name="email" autocomplete="username" required></label>'
     + '<label>Palavra-passe<input type="password" name="pw" autocomplete="current-password" required></label>'
-    + '<button class="pri" type="submit">Entrar</button><a href="../index.html">Esqueci-me da palavra-passe</a></form></div>';
+    + '<button class="pri" type="submit">Entrar</button><a href="../index.html?antiga=1">Esqueci-me da palavra-passe</a></form></div>';
   $('#fEnt').onsubmit = async ev => {
     ev.preventDefault(); const f = ev.target, b = f.querySelector('.pri'); b.disabled = true; b.textContent = 'A entrar…';
     const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
@@ -134,7 +134,7 @@ function casca() {
     + '<button class="ib" id="bTema" aria-label="Mudar o tema"></button>'
     + '<div id="eu"><button id="bEu" aria-label="A minha conta" aria-haspopup="true">' + esc(ini) + '</button><div class="pop" id="euPop" hidden><div class="q"><b>' + esc(S.eu.nome) + '</b><span>' + esc(PAPEL[S.eu.papel] || S.eu.papel) + '</span></div><div class="popSep"></div>'
     + '<a class="pItem" href="../obra.html" target="_blank" rel="noopener">' + ico('phone') + 'App de obra (telemóvel)</a>'
-    + '<a class="pItem" href="../index.html">' + ico('ext') + 'Abrir a versão atual</a>'
+    + '<a class="pItem" href="../index.html?antiga=1">' + ico('ext') + 'Abrir a versão antiga</a>'
     + '<button class="pItem" id="bSair">' + ico('sair') + 'Sair</button></div></div>'
     + '</header>'
     + '<nav id="lado" aria-label="Navegação"><div id="ladoTopo"><button id="bBib" aria-haspopup="dialog" title="Biblioteca: normas, desenhos e esquemas">' + ico('book') + '<span>Biblioteca</span></button>'

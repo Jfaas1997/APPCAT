@@ -3,6 +3,9 @@
 <head>
 <link rel="prefetch" href="xlsx.full.min.js" as="script">
 <meta charset="utf-8">
+<script>/* a Somafel Catenária abre agora na aplicação única (v2/). A versão antiga continua em index.html?antiga=1. Ligações de convite e de recuperação da palavra-passe ficam aqui. */
+(function(){try{var q=location.search,h=location.hash;if(/[?&]antiga=1/.test(q))sessionStorage.setItem('antiga','1');
+if(window.parent===window&&!/[?&](antiga|casca)=1/.test(q)&&!/[?&]r=\d/.test(q)&&sessionStorage.getItem('antiga')!=='1'&&!/type=|access_token|error/.test(h))location.replace('v2/')}catch(e){}})();</script>
 <link rel="preload" as="image" href="logo-somafel.png" fetchpriority="high">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Somafel Catenária</title>
