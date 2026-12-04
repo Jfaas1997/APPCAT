@@ -146,7 +146,7 @@ body.mvAbre #side{animation:mvEsq .55s cubic-bezier(.2,.8,.2,1) both}body.mvAbre
 .pd .psub{color:#9AA1AC;font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pd .psub b{color:#E8EAED;font-family:var(--mono);font-weight:500}
 .pd button.pbt{background:#181C22;color:#E8EAED;border:1px solid #2A303A}.pd button.pbt:hover{border-color:#E8EAED}
 :root[data-foco] header{display:none}
-:root[data-uma] #side{display:none}:root[data-uma] #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "main" "foot"}
+:root[data-casca] .dcBar,:root[data-casca] #side,:root[data-casca] #rodape,:root[data-casca] header .quem,:root[data-casca] #bAjuda{display:none!important}:root[data-casca] #app{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"head" "main" "foot"!important}:root[data-uma] #side{display:none}:root[data-uma] #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "main" "foot"}
 .smini{display:none;justify-content:center;margin:4px 0 6px}:root[data-foco] .smini{display:flex}.smini .ccchip{font-size:11px;padding:1px 5px}
 html[data-obra] #side .tab[data-v="obras"],html[data-obra] #sObras,html[data-obra] #sMini{display:none}
 #side #sVolta{border-left-color:transparent;color:var(--brand);font-weight:500;border-bottom:1px solid rgba(255,255,255,.12);border-radius:0;margin-bottom:6px}
@@ -290,6 +290,8 @@ setTimeout(function(){var e=document.getElementById('splash');if(e&&e.dataset.es
 const SB_URL='https://dnllrbgzkgrerkybtjjl.supabase.co';
 const SB_KEY='sb_publishable_Hro5FepbHNEFu2_w5TbBNw_FaHywmj_';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+/* modo casca: a Central aberta dentro da aplicação única (v2/). Sem barra lateral nem rodapé, sem pré-carregar apps; abre as apps pela casca. */
+const CASCA=/[?&]casca=1/.test(location.search)&&window.parent!==window;if(CASCA){window.__prep=1;document.documentElement.setAttribute('data-casca','')}
 
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -998,6 +1000,7 @@ async function escolheModulos(o){
     largaApps(null);aviso('Funcionalidades guardadas.');rSide();vObra(o.id)}catch(e){aviso(erroTxt(e),true)}}
 async function vai(v,obraId){
   if(v==='obra')v='visao';
+  if(CASCA&&APPV[v]){parent.postMessage({tipo:'casca-app',v,obra:obraId||(S.obra&&S.obra.id)||null},location.origin);return}
   if(obraId&&(!S.obra||S.obra.id!==obraId)){try{S.obra=await ok(sb.from('obras').select('*').eq('id',obraId).single());largaApps(obraId)}catch(e){aviso(erroTxt(e),true);return}}
   if(OBRAV.includes(v)&&!S.obra&&!LIVRE.includes(v))v='obras';
   if((v==='docs'||v==='proj'||v==='linha')&&!gestor())v='visao';
@@ -1012,7 +1015,8 @@ async function vai(v,obraId){
   rSide();
   ({obras:vObras,visao:()=>vObra(S.obra.id),docs:vDocs,proj:vProj,linha:vLinha,pessoal:vPessoal,forn:vForn,equip:vEquip,pessoas:vPessoas,def:vDef,desenhos:()=>vCat(),normas:()=>vBib('normas'),esq:vEsquemas,livro:vLivro}[v]||(()=>vApp(S.obra||{id:'livre'},v)))();
   posiciona();
-  if(S.obra&&gestor()&&!app&&S.obra.id!=='livre'){const oid=S.obra.id;clearTimeout(window.__pw);window.__pw=setTimeout(()=>{if(S.obra&&S.obra.id===oid&&!APPV[S.vista]){frameApp(S.obra,'med');setTimeout(()=>{if(S.obra&&S.obra.id===oid)frameApp(S.obra,'rct')},2500)}},700)}
+  if(CASCA)try{parent.postMessage({tipo:'casca-vista',v,obra:S.obra?S.obra.id:null},location.origin)}catch(e){}
+  if(!CASCA&&S.obra&&gestor()&&!app&&S.obra.id!=='livre'){const oid=S.obra.id;clearTimeout(window.__pw);window.__pw=setTimeout(()=>{if(S.obra&&S.obra.id===oid&&!APPV[S.vista]){frameApp(S.obra,'med');setTimeout(()=>{if(S.obra&&S.obra.id===oid)frameApp(S.obra,'rct')},2500)}},700)}
 }
 function rSide(){const o=S.obra;$('#sObra').hidden=!o;$('#sVolta').hidden=!o;if(o)$('#sObraT').textContent='Obra '+o.centro_custo;
   document.querySelectorAll('#side [data-need]').forEach(b=>b.hidden=!o);
@@ -1050,6 +1054,7 @@ async function janelaApp(id){const o=S.obra;if(!o)return null;const app=MAPA[id]
   return null}
 window.__vl=d=>{try{return /[?&]obra=livre/.test(d.defaultView.location.search)}catch(e){return false}};
 window.__central={janelaApp,get S(){return{ativa:S.obra}}};
+window.__casca={pronto:()=>!!(S.eu&&document.getElementById('pg')),vai:(v,o,cat)=>{if(cat)DOCCAT=cat;return vai(v,o)},desenho:cod=>window.postMessage({tipo:'desenho',cod},location.origin),tema:t=>{document.documentElement.setAttribute('data-tema',t)}};
 function vApp(o,v){
   largaApps(o.id);S.fk=o.id+'|'+v;const f=frameApp(o,v);
   const pg=$('#pg');pg.classList.add('semPad');pg.innerHTML='<div class="appfr">'+(f.dataset.rd?'':'<div class="carr" data-k="'+S.fk+'"><div class="spF on" style="background-image:url('+fotoAoAcaso()+')"></div><img src="logo-somafel.png" alt=""><div class="spLema">'+LEMA+'</div><div class="sb"><i></i></div><span>A abrir '+esc(APPNOME[v])+'…</span></div>')+'</div>';
@@ -1972,7 +1977,7 @@ async function docsObra(o){
   const nA=c=>ESQCAT[c]?EAS.filter(x=>x.tipo===ESQCAT[c]).length:0,n=c=>todos.filter(x=>x.cat===c).length+nA(c)+(c==='pdt'?PDTS.length:0)+(c==='pt'?PIS.filter(x=>x.tipo==='pt').length:c==='pti'?PIS.filter(x=>x.tipo==='pti').length:c==='ped'?PIS.filter(x=>x.tipo==='pedido').length:0);
   const okq=x=>!q||(x.nome+' '+x.os+' '+(x.dia?fmtData(x.dia):'')+' '+DOCCURTO[x.cat]).toLowerCase().includes(q);
   const linha=(x,mc)=>'<tr><td>'+(x.dia?fmtData(x.dia):'—')+'</td>'+(mc?'<td><span class="hint">'+DOCCURTO[x.cat]+'</span></td>':'')+'<td class="mono">'+(x.os||'<span class="hint">—</span>')+'</td><td>'+esc(x.nome)+'</td><td class="n">'+tamTxt(x.tam)+'</td><td class="ac"><button data-da="'+esc(x.path)+'">Abrir</button><button class="perigo" data-dd="'+esc(x.path)+'">Apagar</button></td></tr>';
-  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">'+chave.map(c=>'<button data-dc="'+c+'" class="'+(DOCCAT===c?'pri':'')+'">'+DOCCURTO[c]+' <span style="opacity:.7">'+n(c)+'</span></button>').join('')+'</div>'
+  let h='<div class="dcBar" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">'+chave.map(c=>'<button data-dc="'+c+'" class="'+(DOCCAT===c?'pri':'')+'">'+DOCCURTO[c]+' <span style="opacity:.7">'+n(c)+'</span></button>').join('')+'</div>'
     +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><input type="search" id="dq" placeholder="Procurar em todos os documentos" value="'+esc(DOCQ)+'" style="min-width:260px;max-width:520px"></div>';
   if(porOS){const m={};todos.filter(x=>chave.includes(x.cat)).filter(okq).forEach(x=>{(m[x.os||'']=m[x.os||'']||[]).push(x)});
     const ks=Object.keys(m).sort((a,b)=>a===''?1:b===''?-1:(+b)-(+a));
