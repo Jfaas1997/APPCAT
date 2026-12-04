@@ -178,10 +178,20 @@ async function ptProducao(o) {
   try { const r = await ok(sb.from('dados_apps').select('dados').eq('obra_id', o.id).eq('app', 'producao')); const st = ((r[0] || {}).dados || {}).st || {};
     return { equipas: st.equipas || [], mo: st.mo || [], escala: st.escala || [] } } catch (e) { return { equipas: [], mo: [], escala: [] } }
 }
+async function ptMedicao(o) {
+  try { const r = await ok(sb.from('dados_apps').select('dados').eq('obra_id', o.id).eq('app', 'medicao')); const z = ((r[0] || {}).dados || {}).resumo || {};
+    return { nomes: z.nomes || [], falta: z.falta || null, pecas: z.pecas || {} } } catch (e) { return { nomes: [], falta: null, pecas: {} } }
+}
+/* material das montagens que faltam nos postes escolhidos (menos as que se tiraram), mais as peças acrescentadas à mão */
+function ptMatCalc(MED, mat) {
+  const fora = new Set(mat.fora || []), soma = new Map();
+  (mat.postes || []).forEach(p => ((MED.falta || {})[p] || []).forEach(e => { if (fora.has(e.k)) return; e.m.forEach(([cod, u, q]) => { const k = cod + '|' + u, x = soma.get(k) || { cod, u, dg: MED.pecas[cod] || (e.k[0] === 'P' ? 'Poste/viga' : ''), calc: 0 }; x.calc += q; soma.set(k, x) }) }));
+  return [...soma.values()].map(x => Object.assign(x, { calc: +x.calc.toFixed(3) })).sort((a, b) => a.cod.localeCompare(b.cod, 'pt', { numeric: true }));
+}
 async function ptMicro(o, D, W) {
   const M = ptMicro.st = ptMicro.st || { ini: ptSegunda(piIso(new Date())), n: 7 };
   W.innerHTML = '<div class="vazio">A carregar as equipas e as tarefas…</div>';
-  const P = await ptProducao(o), moN = Object.fromEntries(P.mo.map(m => [m.id, m.nome]));
+  const P = await ptProducao(o), MED = await ptMedicao(o), moN = Object.fromEntries(P.mo.map(m => [m.id, m.nome]));
   let T = [];
   const carrega = async () => { const fim = ptAdd(M.ini, M.n - 1); try { T = await ok(sb.from('plano_tarefas').select('*').eq('obra_id', o.id).gte('data', M.ini).lte('data', fim).order('data')) } catch (e) { T = []; aviso(erroTxt(e), true) } };
   const eqNome = id => (P.equipas.find(e => e.id === id) || {}).nome || '';
@@ -195,10 +205,39 @@ async function ptMicro(o, D, W) {
       + '<div class="mcF3">' + inp('data', 'Dia', t.data, 'date') + inp('hi', 'Início', t.hi, '', '23:10') + inp('hf', 'Fim', t.hf, '', '05:00') + '</div>'
       + inp('titulo', 'Trabalho', t.titulo) + '<div class="mcF2">' + inp('rubrica', 'Rubrica (opcional)', t.rubrica) + inp('postes', 'Postes ou PK', t.postes) + '</div>'
       + '<div class="mcF2">' + inp('qt', 'Quantidade prevista', t.qt) + inp('un', 'Unidade', t.un) + '</div>'
+      + '<h4 style="margin:14px 0 4px">Material para a execução</h4><div id="tkMat"></div>'
       + '<label>Notas para a equipa</label><textarea data-k="notas" rows="2">' + esc(t.notas || '') + '</textarea>'
       + '<div class="bt">' + (novo ? '' : '<button class="perigo" id="tkDel" style="margin-right:auto">Apagar</button><button id="tkDup">Duplicar para o dia seguinte</button>') + '<button class="n">Cancelar</button><button class="pri" id="tkOk">' + (novo ? 'Criar' : 'Guardar') + '</button></div>';
     const g = k => (c.querySelector('[data-k="' + k + '"]') || {}).value || '';
-    const lerCampos = () => ({ equipa_ref: g('equipa_ref') || null, equipa_nome: eqNome(g('equipa_ref')) || null, turno: g('turno'), data: g('data'), hi: g('hi').trim() || null, hf: g('hf').trim() || null, titulo: g('titulo').trim(), rubrica: g('rubrica').trim() || null, postes: g('postes').trim() || null, qt: g('qt').trim() === '' ? null : Number(String(g('qt')).replace(',', '.')), un: g('un').trim() || null, notas: g('notas').trim() || null });
+    const mat = JSON.parse(JSON.stringify(t.material || { postes: [], fora: [], ed: {}, extra: [] })); mat.ed = mat.ed || {}; mat.extra = mat.extra || []; mat.fora = mat.fora || []; mat.postes = mat.postes || [];
+    const matItens = () => ptMatCalc(MED, mat).map(x => Object.assign({}, x, { q: mat.ed[x.cod + '|' + x.u] != null ? mat.ed[x.cod + '|' + x.u] : x.calc })).concat(mat.extra.map(x => Object.assign({ man: true }, x)));
+    function desenhaMat() { const box = c.querySelector('#tkMat');
+      if (!MED.falta) { box.innerHTML = '<p class="hint">A lista de material vem da Medição desta obra. Abre a Medição e guarda-a uma vez para ficar disponível aqui. Entretanto podes acrescentar peças à mão.</p>' + extraHtml(); ligaExtra(); return }
+      const els = new Map(); mat.postes.forEach(p => ((MED.falta || {})[p] || []).forEach(e => { const x = els.get(e.k) || { k: e.k, t: e.t, c: e.c, d: e.d, q: 0, n: 0 }; x.q += e.q; x.n++; els.set(e.k, x) }));
+      const it = matItens();
+      box.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="tkPs">Escolher postes…</button><span class="hint">' + (mat.postes.length ? mat.postes.length + ' poste' + (mat.postes.length === 1 ? '' : 's') + ': ' + esc(mat.postes.slice(0, 12).join(', ') + (mat.postes.length > 12 ? '…' : '')) : 'Escolhe os postes da tarefa para ver as montagens que faltam e o material.') + '</span></div>'
+        + (els.size ? '<div class="hint" style="margin:8px 0 2px">Montagens e elementos que faltam nestes postes (tira os que não são para esta tarefa):</div><div style="max-height:170px;overflow:auto;border:1px solid var(--rule);border-radius:8px;padding:4px 8px">' + [...els.values()].sort((a, b) => a.c.localeCompare(b.c, 'pt', { numeric: true })).map(e => '<label class="chk" style="display:flex;gap:6px"><input type="checkbox" data-el="' + esc(e.k) + '"' + (mat.fora.includes(e.k) ? '' : ' checked') + '> <span><b>' + esc(e.c) + '</b> ' + esc(e.d || e.t) + ' · ' + (+e.q.toFixed(3)) + ' em ' + e.n + ' poste' + (e.n === 1 ? '' : 's') + '</span></label>').join('') + '</div>' : '')
+        + (it.length ? '<table style="margin-top:8px;font-size:12px"><thead><tr><th>Código</th><th>Designação</th><th>Un</th><th style="text-align:right">Calculado</th><th style="width:90px">A levar</th></tr></thead><tbody>' + it.map(x => '<tr><td>' + esc(x.cod) + '</td><td>' + esc(x.dg || '') + (x.man ? ' <span class="hint">(à mão)</span>' : '') + '</td><td>' + esc(x.u || '') + '</td><td style="text-align:right">' + (x.man ? '' : x.calc) + '</td><td>' + (x.man ? '<span>' + x.q + '</span> <button class="sm" data-xdel="' + esc(x.cod) + '">✕</button>' : '<input data-q="' + esc(x.cod + '|' + x.u) + '" value="' + x.q + '" style="width:80px">') + '</td></tr>').join('') + '</tbody></table>' : '')
+        + extraHtml();
+      box.querySelector('#tkPs').onclick = escolhePostes;
+      box.querySelectorAll('[data-el]').forEach(x => x.onchange = () => { const k = x.dataset.el; mat.fora = mat.fora.filter(y => y !== k); if (!x.checked) mat.fora.push(k); desenhaMat() });
+      box.querySelectorAll('[data-q]').forEach(x => x.onchange = () => { const v = Number(String(x.value).replace(',', '.')); if (isNaN(v)) { aviso('Quantidade inválida.', true); return } mat.ed[x.dataset.q] = v });
+      ligaExtra() }
+    const extraHtml = () => '<div style="display:flex;gap:6px;align-items:end;margin-top:8px"><div style="flex:1"><label>Peça à mão (código ou designação)</label><input id="tkXc" list="tkPecL"></div><div style="width:90px"><label>Qtd</label><input id="tkXq"></div><button id="tkXa">+ Peça</button></div><datalist id="tkPecL">' + Object.entries(MED.pecas || {}).slice(0, 3000).map(([k, d]) => '<option value="' + esc(k) + '">' + esc(d) + '</option>').join('') + '</datalist>';
+    function ligaExtra() { const box = c.querySelector('#tkMat'); box.querySelector('#tkXa').onclick = () => { const cod = box.querySelector('#tkXc').value.trim(), q = Number(String(box.querySelector('#tkXq').value).replace(',', '.')); if (!cod || !(q > 0)) { aviso('Escreve a peça e a quantidade.', true); return } mat.extra.push({ cod, dg: (MED.pecas || {})[cod] || '', u: 'un', q }); desenhaMat() };
+      box.querySelectorAll('[data-xdel]').forEach(b => b.onclick = () => { mat.extra = mat.extra.filter(x => x.cod !== b.dataset.xdel); desenhaMat() }) }
+    async function escolhePostes() {
+      const w2 = janela('Postes da tarefa', true), c2 = w2.corpo, N = MED.nomes.length ? MED.nomes : Object.keys(MED.falta || {}), sel = new Set(mat.postes);
+      c2.innerHTML = '<div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><div><label>De</label><select id="psDe">' + N.map(n => '<option>' + esc(n) + '</option>').join('') + '</select></div><div><label>Até</label><select id="psAte">' + N.map((n, i) => '<option' + (i === N.length - 1 ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div><button id="psInt">Marcar o intervalo</button><button id="psNen">Nenhum</button></div>'
+        + '<div id="psL" style="max-height:52vh;overflow:auto;margin-top:8px;columns:3"></div><div class="bt"><button class="n">Cancelar</button><button class="pri" id="psOk">Aplicar</button></div>';
+      const lista = () => { c2.querySelector('#psL').innerHTML = N.map(n => { const f = ((MED.falta || {})[n] || []).length; return '<label class="chk" style="display:block"><input type="checkbox" data-ps="' + esc(n) + '"' + (sel.has(n) ? ' checked' : '') + '> ' + esc(n) + ' <span class="hint">' + (f ? f + ' por fazer' : 'feito') + '</span></label>' }).join(''); c2.querySelectorAll('[data-ps]').forEach(x => x.onchange = () => { x.checked ? sel.add(x.dataset.ps) : sel.delete(x.dataset.ps) }) }; lista();
+      c2.querySelector('#psInt').onclick = () => { let a = N.indexOf(c2.querySelector('#psDe').value), b = N.indexOf(c2.querySelector('#psAte').value); if (a > b) [a, b] = [b, a]; N.slice(a, b + 1).forEach(n => sel.add(n)); lista() };
+      c2.querySelector('#psNen').onclick = () => { sel.clear(); lista() };
+      c2.querySelector('.n').onclick = w2.fecha;
+      c2.querySelector('#psOk').onclick = () => { mat.postes = N.filter(n => sel.has(n)); const pe = c.querySelector('[data-k="postes"]'); if (mat.postes.length) pe.value = mat.postes.length > 3 ? mat.postes[0] + ' a ' + mat.postes[mat.postes.length - 1] + ' (' + mat.postes.length + ')' : mat.postes.join(', '); w2.fecha(); desenhaMat() };
+    }
+    desenhaMat();
+    const lerCampos = () => ({ material: (mat.postes.length || mat.extra.length) ? Object.assign({}, mat, { itens: matItens().filter(x => x.q > 0).map(x => ({ cod: x.cod, dg: x.dg, u: x.u, q: x.q })) }) : null, equipa_ref: g('equipa_ref') || null, equipa_nome: eqNome(g('equipa_ref')) || null, turno: g('turno'), data: g('data'), hi: g('hi').trim() || null, hf: g('hf').trim() || null, titulo: g('titulo').trim(), rubrica: g('rubrica').trim() || null, postes: g('postes').trim() || null, qt: g('qt').trim() === '' ? null : Number(String(g('qt')).replace(',', '.')), un: g('un').trim() || null, notas: g('notas').trim() || null });
     c.querySelector('.n').onclick = w.fecha;
     c.querySelector('#tkOk').onclick = async () => { const x = lerCampos();
       if (!x.titulo) { aviso('Escreve o trabalho.', true); return } if (!ptOkData(x.data)) { aviso('Escolhe o dia.', true); return } if (x.qt != null && isNaN(x.qt)) { aviso('Quantidade inválida.', true); return }
@@ -214,7 +253,7 @@ async function ptMicro(o, D, W) {
     const dias = ptDias(M.ini, ptAdd(M.ini, M.n - 1)), hj = piIso(new Date()), E = ptEstados(), fds = d => { const x = piD(d).getDay(); return x === 0 || x === 6 };
     const eqs = P.equipas.map(e => ({ id: e.id, nome: e.nome, e })).concat(T.some(t => !t.equipa_ref || !P.equipas.some(e => e.id === t.equipa_ref)) ? [{ id: '', nome: 'Sem equipa' }] : []);
     const chip = t => { const m = t.linha_id ? E[t.linha_id + '|' + t.data] : null;
-      return '<button class="tk" data-tk="' + t.id + '">' + (t.turno !== 'sem' ? '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '" title="' + (m ? PT_ST[m.st][0] : 'Interdição ainda não está em nenhum PTI') + '"></i>' : '') + esc(t.titulo) + '<small>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : ''].filter(x => String(x || '').trim()).join(' · ')) + '</small></button>' };
+      return '<button class="tk" data-tk="' + t.id + '">' + (t.turno !== 'sem' ? '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '" title="' + (m ? PT_ST[m.st][0] : 'Interdição ainda não está em nenhum PTI') + '"></i>' : '') + esc(t.titulo) + '<small>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : '', t.material && t.material.itens && t.material.itens.length ? t.material.itens.length + ' peças' : ''].filter(x => String(x || '').trim()).join(' · ')) + '</small></button>' };
     let h = '<div class="mc"><div class="mcTb"><button id="mcAnt">◀</button><input type="date" id="mcIni" value="' + M.ini + '"><button id="mcSeg">▶</button><button id="mcHoje">Esta semana</button><select id="mcN"><option value="7"' + (M.n === 7 ? ' selected' : '') + '>7 dias</option><option value="14"' + (M.n === 14 ? ' selected' : '') + '>14 dias</option></select><span class="sp" style="flex:1"></span><button id="mcPr">Imprimir</button></div>'
       + (P.equipas.length ? '' : '<p class="hint">Não há equipas na Produção desta obra (MO e EQ › Escala). As tarefas ficam «sem equipa» até as criares lá.</p>')
       + '<table class="mcG"><thead><tr><th style="width:170px">Equipa</th>' + dias.map(d => { const x = piD(d); return '<th class="' + (fds(d) ? 'fds ' : '') + (d === hj ? 'hj' : '') + '">' + 'Dom,Seg,Ter,Qua,Qui,Sex,Sáb'.split(',')[x.getDay()] + ' ' + x.getDate() + '/' + (x.getMonth() + 1) + '</th>' }).join('') + '</tr></thead><tbody>'
@@ -240,7 +279,7 @@ async function ptMicro(o, D, W) {
   }
   function imprimeM(dias, eqs) {
     const html = '<div class="piF"><h1>Plano diário por equipa · ' + esc(o.nome || '') + ' · ' + piFmt(dias[0]) + ' a ' + piFmt(dias[dias.length - 1]) + '</h1><table style="table-layout:fixed"><thead><tr><th style="width:90px">Equipa</th>' + dias.map(d => '<th>' + piFmt(d) + '</th>').join('') + '</tr></thead><tbody>'
-      + eqs.map(q => '<tr><td><b>' + esc(q.nome) + '</b></td>' + dias.map(d => '<td style="vertical-align:top">' + T.filter(t => (q.id ? t.equipa_ref === q.id : !t.equipa_ref) && t.data === d).map(t => '<div style="margin-bottom:4px"><b>' + esc(t.titulo) + '</b><br>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : ''].filter(x => String(x || '').trim()).join(' · ')) + (t.notas ? '<br><i>' + esc(t.notas) + '</i>' : '') + '</div>').join('') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      + eqs.map(q => '<tr><td><b>' + esc(q.nome) + '</b></td>' + dias.map(d => '<td style="vertical-align:top">' + T.filter(t => (q.id ? t.equipa_ref === q.id : !t.equipa_ref) && t.data === d).map(t => '<div style="margin-bottom:4px"><b>' + esc(t.titulo) + '</b><br>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : ''].filter(x => String(x || '').trim()).join(' · ')) + (t.notas ? '<br><i>' + esc(t.notas) + '</i>' : '') + (t.material && t.material.itens && t.material.itens.length ? '<br><span style="font-size:8.5px">' + t.material.itens.map(x => esc(x.cod) + ' ' + esc((x.dg || '').slice(0, 28)) + ' ×' + x.q + (x.u && x.u !== 'un' ? ' ' + esc(x.u) : '')).join('<br>') + '</span>' : '') + '</div>').join('') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
     const w = window.open('', '_blank'); if (!w) { aviso('O navegador bloqueou a janela de impressão.', true); return } w.document.write(piDocHtml(html, true, 'Plano diário por equipa', true)); w.document.close();
   }
   await carrega(); desenhaM();

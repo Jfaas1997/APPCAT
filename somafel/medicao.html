@@ -6374,8 +6374,19 @@ async function nmConflito(f){
 async function nmResumoGrava(nome,obj){
   try{ if(!NM.dir)return; const d=await NM.dir.getDirectoryHandle('Dados',{create:true}), fh=await d.getFileHandle(nome,{create:true});
     obj.v=1; obj.cc=NM.ob&&NM.ob.cc; obj.gerado=new Date().toISOString(); await escreve(fh,JSON.stringify(obj)); try{ parent!==window&&parent.postMessage({tipo:'gravado',app:obj.app},'*') }catch(e){} }catch(e){} }
+/* o que falta montar em cada poste e o material de cada elemento (lido pelo planeamento da Central) */
+function nmFaltaPostes(){ const out={}, dic={};
+  try{ const Em=execMap('');
+    for(const p of st.postes||[]){ const e=Em.get(p.nome)||new Map(), L=[];
+      for(const [k,q] of elsPoste(p)){ const f=q-(e.get(k)||0); if(!(f>1e-9))continue; const r=rotEl(k), mat=[];
+        if(k[0]==='P') mat.push([r.cod,'un',+f.toFixed(4)]);
+        else { const md=matDe([{p:p.nome,k,q:f,v:VERS.ativa}]); for(const [kk,qq] of md.m){ const i=kk.lastIndexOf('|'),cod=kk.slice(0,i); mat.push([cod,kk.slice(i+1),+qq.toFixed(4)]); if(!(cod in dic))dic[cod]=infoPeca(cod).dg } }
+        L.push({k,t:r.tipo,c:r.cod,d:r.dg,q:+f.toFixed(4),m:mat}) }
+      if(L.length)out[p.nome]=L }
+  }catch(e){ return {} }
+  return {falta:out,pecas:dic} }
 function nmResumoMed(){ const ps=st.postes||[], ex=st.exec||[], s=new Set(ex.map(r=>r.p));
-  return {app:'medicao',postes:ps.length,executados:ps.filter(p=>s.has(p.nome)).length,linhasExec:ex.length,seg:ps.map(p=>s.has(p.nome)?'1':'0').join(''),nomes:ps.map(p=>p.nome)} }
+  return Object.assign({app:'medicao',postes:ps.length,executados:ps.filter(p=>s.has(p.nome)).length,linhasExec:ex.length,seg:ps.map(p=>s.has(p.nome)?'1':'0').join(''),nomes:ps.map(p=>p.nome)},nmFaltaPostes()) }
 const _guardar=guardar;
 guardar=async function(novo){
   if(NM.ob&&novo){ try{ descarrega(XLSX.write(construirLivro(),{bookType:'xlsx',type:'array'}),nomeFich().replace(/\.xlsx$/,'')+'_copia.xlsx') }catch(e){ nmDiz('Não consegui exportar: '+esc(e.message)) } return }
