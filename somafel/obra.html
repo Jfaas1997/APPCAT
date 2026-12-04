@@ -211,7 +211,8 @@ async function atualiza(){
     let tar=[]; if(ids.length&&!CONV()){ try{ const a=new Date(),b=new Date(); a.setDate(a.getDate()-7); b.setDate(b.getDate()+28);
       tar=await ok(sb.from('plano_tarefas').select('id,obra_id,data,turno,equipa_ref,equipa_nome,titulo,rubrica,postes,qt,un,hi,hf,notas,material').in('obra_id',ids).gte('data',diaDe(a)).lte('data',diaDe(b)).order('data').limit(3000)) }catch(e){ tar=(S.dados&&S.dados.tar)||[] } }
     let perm={}; if(!CONV()){ try{ const r=await sb.from('obra_pessoas').select('obra_id,permissoes').eq('pessoa_id',S.eu.id); if(!r.error)(r.data||[]).forEach(x=>perm[x.obra_id]=x.permissoes||[]) }catch(e){} }
-    S.dados={obras,est,os,per,partes,tar,perm,em:Date.now()};
+    let medF={}; if(!CONV()&&GESTOR()&&ids.length){ try{ const r=await sb.from('dados_apps').select('obra_id,dados->resumo->falta').eq('app','medicao').in('obra_id',ids); if(!r.error)(r.data||[]).forEach(x=>{ if(x.falta)medF[x.obra_id]=x.falta }) }catch(e){} }
+    S.dados={obras,est,os,per,partes,tar,perm,medF,em:Date.now()};
     await cachePut('dados',S.dados);
     if(S.vista==='home'||S.vista==='obra')vai(S.vista,S.obra);
   }catch(e){console.warn('atualiza',e)}
@@ -312,13 +313,13 @@ function vObra(){
     $('#vv').onclick=()=>vai('home');document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));return}
   let h='<button class="voltar" id="vv">← Obras</button>'
    +'<button class="pri big" id="np">+ Nova parte de hoje</button>'
-   +'<div class="mos"><button class="mo" id="mpt"><b>Partes diárias</b><small>'+todas.length+(todas.length===1?' parte':' partes')+'</small></button>'+[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','Esquemas e preparações','Elétricos, sinalização, projeto']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'<button class="mo" data-vv="proj"><b>Projeto</b><small>Desenhos e documentos da obra</small></button>'+['Certificados'].map(t=>'<div class="mo brev"><b>'+t+'</b><small>em breve</small></div>').join('')+'</div>'
+   +'<div class="mos"><button class="mo" id="mpt"><b>Partes diárias</b><small>'+todas.length+(todas.length===1?' parte':' partes')+'</small></button>'+(podeReg(ob.id)?'<button class="mo" id="mex"><b>Registar executado</b><small>Por poste e montagem</small></button>':'')+[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','Esquemas e preparações','Elétricos, sinalização, projeto']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'<button class="mo" data-vv="proj"><b>Projeto</b><small>Desenhos e documentos da obra</small></button>'+['Certificados'].map(t=>'<div class="mo brev"><b>'+t+'</b><small>em breve</small></div>').join('')+'</div>'
    +'<div class="sec" id="sPartes">As minhas partes</div>';
   h+=todas.length?'<div class="card" style="padding:4px 16px">'+todas.map(p=>{const e=ESTADO[p.estado]||[p.estado,''];
     return '<div class="lin"><div class="t"><b>'+fmtData(p.data)+'</b>'+(p.trabalho?' · trabalho '+esc(p.trabalho):'')+(p.nf?'<small>'+p.nf+' foto'+(p.nf===1?'':'s')+'</small>':'')+'</div><span class="pill '+e[1]+'">'+e[0]+'</span></div>'}).join('')+'</div>'
     :'<div class="card"><p class="hint" style="margin:0">Ainda não fizeste nenhuma parte nesta obra.</p></div>';
   $('#m').innerHTML=h;
-  $('#vv').onclick=()=>vai('home');$('#np').onclick=()=>vai('nova',ob.id);$('#mpt').onclick=()=>$('#sPartes').scrollIntoView({behavior:'smooth'});
+  $('#vv').onclick=()=>vai('home');$('#np').onclick=()=>vai('nova',ob.id);if($('#mex'))$('#mex').onclick=()=>{S.execTar=null;vai('exec',ob.id)};$('#mpt').onclick=()=>$('#sPartes').scrollIntoView({behavior:'smooth'});
   document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));
 }
 async function pintaDocs(obraId){
@@ -392,16 +393,32 @@ const podeReg=o=>GESTOR()||((S.dados.perm||{})[o]||[]).includes('registar_execut
 /* registo do executado por poste e montagem: o do encarregado (ou superior) fica logo validado; o dos outros fica por validar */
 function vExec(){
   const ob=S.dados.obras.find(x=>x.id===S.obra); if(!ob){vai('home');return}
-  const t=(S.dados.tar||[]).find(x=>x.id===S.execTar); if(!t||!t.material||!(t.material.els||[]).length){aviso('Esta tarefa não tem montagens associadas.',true);vai('plano',S.obra);return}
+  let t=S.execTar?(S.dados.tar||[]).find(x=>x.id===S.execTar):null;
+  if(S.execTar&&(!t||!t.material||!(t.material.els||[]).length)){aviso('Esta tarefa não tem montagens associadas.',true);vai('plano',S.obra);return}
+  if(!t){ /* sem tarefa: escolher o poste; as montagens vêm das tarefas da obra e, para o encarregado ou acima, da Medição */
+    const M=new Map(); (S.dados.tar||[]).filter(x=>x.obra_id===S.obra&&x.material).forEach(x=>(x.material.els||[]).forEach(e=>{M.set(e.p+'|'+e.k,e)}));
+    Object.entries((S.dados.medF||{})[S.obra]||{}).forEach(([p,L])=>L.forEach(e=>M.set(p+'|'+e.k,{p,k:e.k,c:e.c,d:e.d,q:e.q,m:e.m})));
+    const ps=[...new Set([...M.values()].map(e=>e.p))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+    if(!S.execPoste){
+      $('#tt').textContent='Executado · '+ob.centro_custo;
+      $('#m').innerHTML='<button class="voltar" id="vv">← '+esc(ob.nome)+'</button><h2>Registar executado</h2><p class="sub">Escolhe o poste.'+(GESTOR()?'':' Aparecem os postes das tarefas da obra.')+'</p>'
+        +(ps.length?'<input id="xps" placeholder="Procurar poste (ex.: 198-27)" autocapitalize="characters"><div class="card" id="xpl" style="margin-top:8px"></div>':'<div class="card"><p class="hint" style="margin:0">Não há postes com montagens por fazer. '+(GESTOR()?'Abre e guarda a Medição desta obra no PC.':'Pede ao encarregado uma tarefa com os postes.')+'</p></div>');
+      $('#vv').onclick=()=>vai('obra',S.obra);
+      const lista=f=>{const el=$('#xpl');if(!el)return;const v=ps.filter(p=>!f||p.toUpperCase().includes(f.toUpperCase())).slice(0,80);el.innerHTML=v.map(p=>'<div class="lin" data-xp="'+esc(p)+'" style="cursor:pointer"><div class="t"><b>'+esc(p)+'</b><small>'+[...M.values()].filter(e=>e.p===p).length+' por fazer</small></div><span class="pill">Escolher</span></div>').join('')||'<p class="hint" style="margin:0">Nenhum poste.</p>';
+        el.querySelectorAll('[data-xp]').forEach(b=>b.onclick=()=>{S.execPoste=b.dataset.xp;vExec()})};
+      lista('');if($('#xps'))$('#xps').oninput=e=>lista(e.target.value);return}
+    const pp=S.execPoste; S.execPoste=null;
+    t={id:null,titulo:'Poste '+pp,data:hojeISO(),material:{els:[...M.values()].filter(e=>e.p===pp)}};
+  }
   const E=t.material.els, postes=[...new Set(E.map(e=>e.p))], R={}, fotos=[];
   $('#tt').textContent='Executado · '+ob.centro_custo;
-  $('#m').innerHTML='<button class="voltar" id="vv">← Plano diário</button><h2>Registar executado</h2><p class="sub">'+esc(t.titulo)+' · '+fmtData(t.data)+(GESTOR()?'':'<br>Fica por validar pelo encarregado ou pelo diretor.')+'</p>'
+  $('#m').innerHTML='<button class="voltar" id="vv">← Plano diário</button><h2>Registar executado</h2><p class="sub">'+esc(t.titulo)+(t.id?' · '+fmtData(t.data):'')+(GESTOR()?'':'<br>Fica por validar pelo encarregado ou pelo diretor.')+'</p>'
     +'<label>Dia</label><input type="date" id="xd" value="'+t.data+'">'
     +postes.map(p=>'<div class="sec">Poste '+esc(p)+'</div><div class="card">'+E.filter(e=>e.p===p).map(e=>{const k=p+'|'+e.k;
       return '<div class="lin" style="flex-wrap:wrap"><div class="t"><b>'+esc(e.c)+'</b><small>'+esc(e.d||'')+(e.q!==1?' · ×'+e.q:'')+'</small></div><div style="display:flex;gap:4px"><button class="min" data-xk="'+esc(k)+'" data-v="100">Feito</button><button class="min" data-xk="'+esc(k)+'" data-v="p">Parcial</button></div><div data-xs="'+esc(k)+'" class="hint" style="width:100%"></div></div>'}).join('')+'</div>').join('')
     +'<div class="sec">Fotos</div><div class="duas"><button id="xft">📷 Tirar foto</button><button id="xfg">🖼 Galeria</button></div><div class="fotos" id="xfo"></div><input type="file" id="xfc" accept="image/*" capture="environment" hidden><input type="file" id="xfm" accept="image/*" multiple hidden>'
     +'<label>Nota</label><textarea id="xn"></textarea><div class="barra"><div class="in"><button class="pri" id="xg">Guardar e enviar</button></div></div>';
-  $('#vv').onclick=()=>vai('plano',S.obra);
+  $('#vv').onclick=()=>vai(t.id?'plano':'obra',S.obra);
   const marca=k=>{const el=document.querySelector('[data-xs="'+CSS.escape(k)+'"]');if(el)el.innerHTML=R[k]==null?'':(R[k]>=100?'✓ Feito':'Parcial: '+R[k]+' %')+' <button class="x" data-xl="'+esc(k)+'">×</button>';
     document.querySelectorAll('[data-xl]').forEach(b=>b.onclick=()=>{delete R[b.dataset.xl];marca(b.dataset.xl)})};
   document.querySelectorAll('[data-xk]').forEach(b=>b.onclick=()=>{const k=b.dataset.xk;let v=100;if(b.dataset.v==='p'){const r=prompt('Percentagem feita (1 a 99)','50');if(r==null)return;v=Math.round(parseFloat(String(r).replace(',','.')));if(!(v>0&&v<100)){aviso('Percentagem entre 1 e 99.',true);return}}R[k]=v;marca(k)});
@@ -412,11 +429,11 @@ function vExec(){
   $('#xg').onclick=async()=>{const ks=Object.keys(R);if(!ks.length){aviso('Marca pelo menos uma montagem.',true);return}
     const g=GESTOR(),agora=new Date().toISOString(),d=$('#xd').value||t.data,nota=$('#xn').value.trim();
     const linhas=ks.map(k=>{const i=k.indexOf('|'),p=k.slice(0,i),el=k.slice(i+1),e=E.find(x=>x.p===p&&x.k===el)||{},f=R[k]/100;
-      return {id:uid(),obra_id:ob.id,tarefa_id:t.id,data:d,estrutura:p,elemento:el,rotulo:e.c||el,descricao:e.d||'',q_proj:e.q||1,pct:R[k],nota:nota||null,mat:(e.m||[]).map(([c,u,q])=>[c,u,+(q*f).toFixed(4)]),registado_por:S.eu.id,registado_em:agora,estado:g?'validado':'por_validar',validado_por:g?S.eu.id:null,validado_em:g?agora:null}});
+      return {id:uid(),obra_id:ob.id,tarefa_id:t.id||null,data:d,estrutura:p,elemento:el,rotulo:e.c||el,descricao:e.d||'',q_proj:e.q||1,pct:R[k],nota:nota||null,mat:(e.m||[]).map(([c,u,q])=>[c,u,+(q*f).toFixed(4)]),registado_por:S.eu.id,registado_em:agora,estado:g?'validado':'por_validar',validado_por:g?S.eu.id:null,validado_em:g?agora:null}});
     const it={id:uid(),tipo:'exec',obra_id:ob.id,data:d,linhas,fotos:fotos.map(f=>({id:f.id,blob:f.blob,feita:false})),passo:0,criado:Date.now()};
     $('#xg').disabled=true;
     try{await filaPut(it)}catch(e){aviso('Não foi possível guardar no telemóvel: '+erroTxt(e),true);$('#xg').disabled=false;return}
-    S.fila=await filaAll();pinta();aviso(g?'Executado registado.':'Executado registado. Fica por validar.');vai('plano',S.obra);sincroniza()};
+    S.fila=await filaAll();pinta();aviso(g?'Executado registado.':'Executado registado. Fica por validar.');vai(t.id?'plano':'obra',S.obra);sincroniza()};
 }
 async function vEsq(){
   const cats=CONV()?['esq_eletricos','esq_sinalizacao']:['esq_eletricos','esq_sinalizacao','pecas_projeto','preparacao'];
