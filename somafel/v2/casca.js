@@ -176,6 +176,7 @@ function casca() {
     + '<div id="obraSel"><button id="bObra" aria-haspopup="listbox" aria-expanded="false"><span class="k"><small>Obra</small><b id="oNome"></b></span><span class="cc" id="oCC"></span>' + ico('down') + '</button><div class="pop" id="obrasPop" role="listbox" hidden></div></div>'
     + '<button id="procura" aria-label="Pesquisa global">' + ico('search') + '<span>Procurar ecrã, obra, poste, pessoa…</span><kbd>Ctrl K</kbd></button>'
     + '<span id="gravado">' + ico('check') + 'Guardado</span>'
+    + '<button class="ib" id="bBibTop" aria-label="Biblioteca: normas, desenhos e esquemas" title="Biblioteca: normas, desenhos e esquemas" aria-haspopup="dialog">' + ico('book') + '</button>'
     + '<div style="position:relative"><button class="ib" id="bAv" aria-label="Avisos" aria-haspopup="true">' + ico('bell') + '<span class="n" id="nAv" hidden></span></button><div class="pop" id="avisosPop" hidden></div></div>'
     + '<button class="ib" id="bTema" aria-label="Mudar o tema"></button>'
     + '<div id="eu"><button id="bEu" aria-label="A minha conta" aria-haspopup="true">' + esc(ini) + '</button><div class="pop" id="euPop" hidden><div class="q"><b>' + esc(S.eu.nome) + '</b><span>' + esc(PAPEL[S.eu.papel] || S.eu.papel) + '</span></div><div class="popSep"></div>'
@@ -185,7 +186,7 @@ function casca() {
     + '</header>'
     + '<nav id="lado" aria-label="Navegação"><div id="ladoTopo"><button id="bBib" aria-haspopup="dialog" title="Biblioteca: normas, desenhos e esquemas">' + ico('book') + '<span>Biblioteca</span></button>'
     + '<button id="bLado" aria-label="Recolher ou expandir o menu (Ctrl+B)" title="Recolher / expandir (Ctrl+B)">' + ico('chev') + '</button></div>'
-    + '<div id="menu"></div><div class="pop" id="bibPop" role="dialog" aria-label="Biblioteca" hidden></div></nav>'
+    + '<div id="menu"></div></nav><div class="pop" id="bibPop" role="dialog" aria-label="Biblioteca" hidden></div>'
     + '<main id="area"></main></div>';
   $('#bMenu').onclick = () => R.toggleAttribute('data-gaveta');
   $('#marca').onclick = () => { if (S.obra) { S.mod = null; abreItem(menuObra(S.obra)[0][1][0]) } else abreItem(menuOrg()[0][1][0]) };
@@ -196,7 +197,8 @@ function casca() {
   $('#bSair').onclick = async () => { await sb.auth.signOut(); location.reload() };
   $('#bTema').onclick = () => tema(temaAtual() === 'escuro' ? 'claro' : 'escuro');
   $('#bLado').onclick = lado;
-  $('#bBib').onclick = e => { e.stopPropagation(); pop('#bibPop', rBib) };
+  $('#bBib').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'lado') };
+  $('#bBibTop').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'topo') };
   document.addEventListener('click', e => { $$('.pop').forEach(p => { if (!p.hidden && !p.contains(e.target)) p.hidden = true }); $$('[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')); rBibBtn() });
   rTema(); rTop();
   frCentral(); /* aquece a Central logo no arranque */
@@ -273,7 +275,15 @@ function voltar() {
   const gs = S.obra ? menuObra(S.obra) : menuOrg();
   abreItem(gs[0][1][0]);
 }
-function rBibBtn() { const p = $('#bibPop'), b = $('#bBib'); if (b) b.classList.toggle('on', !!(p && !p.hidden)) }
+function abreBibPop(b, de) {
+  const p = $('#bibPop');
+  pop('#bibPop', rBib);
+  if (p.hidden) return;
+  const r = b.getBoundingClientRect(), W = 320;
+  if (de === 'topo') { p.style.top = (r.bottom + 8) + 'px'; p.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.right - W)) + 'px' }
+  else { const l = $('#lado').getBoundingClientRect(); p.style.top = r.top + 'px'; p.style.left = (l.right + 8) + 'px' }
+}
+function rBibBtn() { const p = $('#bibPop'), on = !!(p && !p.hidden); const b = $('#bBib'); if (b) b.classList.toggle('on', on); const t = $('#bBibTop'); if (t) t.classList.toggle('on', on) }
 function rBib(p) {
   p.innerHTML = '<header><b>Biblioteca</b><button class="ib" id="bibX" aria-label="Fechar" style="width:34px;height:34px;border:0">' + ico('x') + '</button></header>'
     + BIB.map(([k, n, d, ic]) => '<button class="bItem" data-b="' + k + '"><span class="q">' + ico(ic) + '</span><span><b>' + esc(n) + '</b><span>' + esc(d) + '</span></span></button>').join('')

@@ -62,6 +62,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 kbd{font-family:var(--mono);font-size:11px;color:var(--mu);border:1px solid var(--bd2);border-radius:4px;padding:1px 5px;background:var(--sf)}
 .ib{position:relative;width:42px;height:42px;flex:none;border:1px solid var(--bd);background:var(--sf);border-radius:8px;display:flex;align-items:center;justify-content:center}
 .ib:hover{border-color:var(--bd2);background:var(--bg)}
+.ib.on{border-color:var(--brand);background:var(--amb);color:var(--amt)}
 .ib .n{position:absolute;top:-6px;right:-6px;background:var(--brand);color:#12161C;font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px}
 #gravado{font-size:12.5px;color:var(--okt);display:flex;align-items:center;gap:6px;opacity:0;transition:opacity .4s}
 #gravado.on{opacity:1}
@@ -110,7 +111,7 @@ kbd{font-family:var(--mono);font-size:11px;color:var(--mu);border:1px solid var(
 :root[data-lado="c"] .voltar,:root[data-lado="c"] .mTit{justify-content:center;padding-left:0;padding-right:0}
 
 /* biblioteca */
-#bibPop{position:absolute;top:8px;left:calc(100% + 8px);width:320px;z-index:60;background:var(--sf);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px;animation:aparece .18s var(--ease)}
+#bibPop{position:fixed;top:calc(var(--th) + 8px);left:calc(var(--lw) + 8px);width:320px;z-index:60;background:var(--sf);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px;animation:aparece .18s var(--ease)}
 #bibPop header{display:flex;justify-content:space-between;align-items:center}
 #bibPop header b{font-size:15px}
 .bItem{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);text-align:left;width:100%}
@@ -167,7 +168,7 @@ iframe.fr.ver{visibility:visible}
  #procura{flex:0 0 42px;justify-content:center;padding:0}#procura span,#procura kbd{display:none}
  #bObra .cc{display:none}#bObra .k b{max-width:130px}
  #gravado{display:none}
- #bibPop{position:fixed;left:12px;right:12px;width:auto;top:calc(var(--th) + 8px)}
+ #bibPop{position:fixed;left:12px!important;right:12px;width:auto;top:calc(var(--th) + 8px)!important}
  #bibJan{inset:8px}
  #obrasPop{position:fixed;left:8px;right:8px;width:auto;top:calc(var(--th) + 4px)}
  #avisosPop{position:fixed;left:8px;right:8px;width:auto;top:calc(var(--th) + 4px)}
