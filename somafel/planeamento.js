@@ -62,10 +62,10 @@ async function ptEditor(o, rec, refaz) {
     + '#ptEd .ptG td.d{cursor:pointer}#ptEd .ptG td.d.bar{background:linear-gradient(transparent 11px,var(--rule) 11px,var(--rule) 19px,transparent 19px)}#ptEd .ptG td.d:hover{outline:1px solid var(--muted);outline-offset:-1px}'
     + '#ptEd .nt{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--brand);border:1px solid #b39200;vertical-align:middle}#ptEd .nt.nto::after{content:"";display:block;width:4px;height:4px;margin:4px;border-radius:2px;background:#2B3038}'
     + '#ptEd .nt.ptSem{background:#9fb6c9;border-color:#6f8aa0;border-radius:50%}#ptEd .ptTn{font-size:10.5px;color:var(--muted);margin-left:4px}#ptEd .ptS-pti{background:var(--sheet);border:2px solid var(--brand)}#ptEd .ptS-env{background:#9aa3ad;border-color:#6b7480}#ptEd .ptS-ok{background:var(--ok);border-color:var(--ok)}#ptEd .ptS-alt{background:var(--amber);border-color:var(--amber)}#ptEd .ptS-cor{background:var(--red);border-color:var(--red)}'
-    + '#ptEd .lg{display:flex;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);background:var(--sheet)}#ptEd .lg span{display:inline-flex;gap:5px;align-items:center}#ptEd .ac2 button{padding:2px 7px;font-size:12px}#ptEd tr.tot td{font-size:11px;color:var(--muted);text-align:center}#ptEd .vazio{padding:40px;text-align:center;color:var(--muted)}</style>';
-  ov.innerHTML = css + '<div class="tb"><b>Plano de trabalhos</b><span class="hint" id="ptSt"></span><span class="sp"></span><label>De <input type="date" id="ptI" value="' + esc(D.ini) + '"></label><label>até <input type="date" id="ptF" value="' + esc(D.fim) + '"></label>'
-    + '<button id="ptAdd">+ Linha</button><button id="ptPti">Preencher o PTI…</button><button id="ptPr">Imprimir (A3)</button><button class="pri" id="ptOk">Guardar</button><button id="ptX">Fechar</button></div>'
-    + '<div class="lg"><span>Clica num dia para marcar ou tirar o trabalho dessa linha nesse dia (ou noite). Duplo clique num dia marcado para mudar o horário ou a via só desse dia.</span><span class="sp"></span>'
+    + '#ptEd .lg{display:flex;gap:12px;flex-wrap:wrap;padding:6px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);background:var(--sheet)}#ptEd .lg span{display:inline-flex;gap:5px;align-items:center}#ptEd .ac2 button{padding:2px 7px;font-size:12px}#ptEd tr.tot td{font-size:11px;color:var(--muted);text-align:center}#ptEd .vazio{padding:40px;text-align:center;color:var(--muted)}#ptEd .ptVw{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-left:8px}#ptEd .ptVw button{border:0;border-radius:0;padding:5px 10px}#ptEd .ptVw button.on{background:var(--ink);color:#fff}' + PT_MICRO_CSS + '</style>';
+  ov.innerHTML = css + '<div class="tb"><b>Plano de trabalhos</b><span class="ptVw"><button id="ptV1" class="on">Plano</button><button id="ptV2">Dia a dia por equipa</button></span><span class="hint" id="ptSt"></span><span class="sp"></span><span id="ptTbP" style="display:contents"><label>De <input type="date" id="ptI" value="' + esc(D.ini) + '"></label><label>até <input type="date" id="ptF" value="' + esc(D.fim) + '"></label>'
+    + '<button id="ptAdd">+ Linha</button><button id="ptPti">Preencher o PTI…</button><button id="ptPr">Imprimir (A3)</button></span><button class="pri" id="ptOk">Guardar</button><button id="ptX">Fechar</button></div>'
+    + '<div class="lg" id="ptLg"><span>Clica num dia para marcar ou tirar o trabalho dessa linha nesse dia (ou noite). Duplo clique num dia marcado para mudar o horário ou a via só desse dia.</span><span class="sp"></span>'
     + '<span><i class="nt"></i> Marcada</span><span><i class="nt ptSem"></i> Sem interdição</span>' + ['pti', 'enviada', 'aprovada', 'alterada', 'cortada'].map(k => '<span><i class="nt ' + PT_STcls(k) + '"></i> ' + PT_ST[k][0] + '</span>').join('') + '</div><div class="ptW" id="ptW"></div>';
   function PT_STcls(k) { return PT_ST[k][1] }
   const $o = s => ov.querySelector(s), st = t => { $o('#ptSt').textContent = t };
@@ -154,10 +154,94 @@ async function ptEditor(o, rec, refaz) {
     const w = window.open('', '_blank'); if (!w) { aviso('O navegador bloqueou a janela de impressão.', true); return }
     w.document.write(piDocHtml(html, true, 'Plano de trabalhos', true).replace('size:A4 landscape', 'size:A3 landscape')); w.document.close();
   }
+  let vista = 'plano';
+  const mostraVista = v => { vista = v; $o('#ptV1').classList.toggle('on', v === 'plano'); $o('#ptV2').classList.toggle('on', v === 'micro'); $o('#ptTbP').style.display = v === 'plano' ? 'contents' : 'none'; $o('#ptLg').style.display = v === 'plano' ? '' : 'none'; if (v === 'plano') desenha(); else ptMicro(o, D, $o('#ptW'), () => sujo) };
+  $o('#ptV1').onclick = () => mostraVista('plano');
+  $o('#ptV2').onclick = async () => { if (sujo && !await guarda()) return; mostraVista('micro') };
   desenha();
   $o('#ptI').onchange = e => { D.ini = e.target.value; mexe(); desenha() };
   $o('#ptF').onchange = e => { D.fim = e.target.value; mexe(); desenha() };
   $o('#ptAdd').onclick = () => editaLinha(null);
   $o('#ptPti').onclick = preencher; $o('#ptPr').onclick = imprime; $o('#ptOk').onclick = guarda;
   $o('#ptX').onclick = async () => { if (sujo) { const r = await confirmar('Há alterações por guardar. Guardar antes de fechar? (Cancelar volta ao plano.)', 'Guardar e fechar'); if (!r || !await guarda()) return } ov.remove(); refaz && refaz() };
+}
+
+/* ---------- dia a dia por equipa (micro) ----------
+   Tarefas em plano_tarefas (uma linha por equipa × dia × trabalho). As equipas, as pessoas e a escala vêm da Produção (dados_apps 'producao', só leitura). */
+const PT_MICRO_CSS = '#ptEd .mc{padding:10px 14px}#ptEd .mcTb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}#ptEd .mcTb input[type=date],#ptEd .mcTb select{width:auto}'
+  + '#ptEd table.mcG{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;font-size:12.5px}#ptEd .mcG th,#ptEd .mcG td{border:1px solid var(--rule);border-width:0 0 1px 1px;vertical-align:top;padding:5px}#ptEd .mcG th{background:var(--sheet);font-size:11.5px;color:var(--muted);font-weight:600;position:sticky;top:0;z-index:2}#ptEd .mcG th.hj{color:var(--ink);box-shadow:inset 0 -3px 0 var(--brand)}'
+  + '#ptEd .mcG td.eq{background:var(--sheet);width:170px}#ptEd .mcG td.fds,#ptEd .mcG th.fds{background:var(--soft)}#ptEd .mcG tr.pl td{background:color-mix(in srgb,var(--brand) 7%,var(--paper))}'
+  + '#ptEd .tk{display:block;width:100%;text-align:left;border:1px solid var(--rule);background:var(--sheet);border-radius:8px;padding:4px 6px;margin:0 0 4px;font-size:12px;line-height:1.3;cursor:pointer}#ptEd .tk:hover{border-color:var(--muted)}#ptEd .tk small{display:block;color:var(--muted);font-size:11px}#ptEd .tk .nt{width:9px;height:9px;border-radius:3px;margin-right:4px}'
+  + '#ptEd .tk.lp{background:transparent;border-style:dashed}#ptEd .tk.ja{opacity:.55}#ptEd .add{border:1px dashed var(--rule);background:transparent;border-radius:8px;width:100%;padding:2px;color:var(--muted);font-size:12px}#ptEd .eqN{font-weight:600}#ptEd .eqS{font-size:11px;color:var(--muted)}#ptEd .pes{font-size:10.5px;color:var(--muted);margin-bottom:3px}';
+const ptSegunda = iso => { const d = piD(iso), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return piIso(d) };
+async function ptProducao(o) {
+  try { const r = await ok(sb.from('dados_apps').select('dados').eq('obra_id', o.id).eq('app', 'producao')); const st = ((r[0] || {}).dados || {}).st || {};
+    return { equipas: st.equipas || [], mo: st.mo || [], escala: st.escala || [] } } catch (e) { return { equipas: [], mo: [], escala: [] } }
+}
+async function ptMicro(o, D, W) {
+  const M = ptMicro.st = ptMicro.st || { ini: ptSegunda(piIso(new Date())), n: 7 };
+  W.innerHTML = '<div class="vazio">A carregar as equipas e as tarefas…</div>';
+  const P = await ptProducao(o), moN = Object.fromEntries(P.mo.map(m => [m.id, m.nome]));
+  let T = [];
+  const carrega = async () => { const fim = ptAdd(M.ini, M.n - 1); try { T = await ok(sb.from('plano_tarefas').select('*').eq('obra_id', o.id).gte('data', M.ini).lte('data', fim).order('data')) } catch (e) { T = []; aviso(erroTxt(e), true) } };
+  const eqNome = id => (P.equipas.find(e => e.id === id) || {}).nome || '';
+  const defHoras = (l, d) => { const n = (l.noites || {})[d] || {}, I = l.int || {}; return { hi: n.hi || I.hi || '', hf: n.hf || I.hf || '' } };
+  async function formTarefa(t, novo) {
+    const w = janela(novo ? 'Nova tarefa' : 'Tarefa', true), c = w.corpo;
+    const inp = (k, rot, v, tp, ph) => '<div><label>' + rot + '</label><input data-k="' + k + '" value="' + esc(v == null ? '' : v) + '"' + (tp ? ' type="' + tp + '"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></div>';
+    c.innerHTML = '<style>.mcF2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.mcF3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}</style>'
+      + '<div class="mcF2"><div><label>Equipa</label><select data-k="equipa_ref"><option value="">— sem equipa —</option>' + P.equipas.map(e => '<option value="' + esc(e.id) + '"' + (e.id === t.equipa_ref ? ' selected' : '') + '>' + esc(e.nome) + (e.turno ? ' (' + esc(e.turno) + ')' : '') + '</option>').join('') + '</select></div>'
+      + '<div><label>Turno</label><select data-k="turno">' + PT_TURNOS.map(([k, x]) => '<option value="' + k + '"' + (k === (t.turno || 'noite') ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div></div>'
+      + '<div class="mcF3">' + inp('data', 'Dia', t.data, 'date') + inp('hi', 'Início', t.hi, '', '23:10') + inp('hf', 'Fim', t.hf, '', '05:00') + '</div>'
+      + inp('titulo', 'Trabalho', t.titulo) + '<div class="mcF2">' + inp('rubrica', 'Rubrica (opcional)', t.rubrica) + inp('postes', 'Postes ou PK', t.postes) + '</div>'
+      + '<div class="mcF2">' + inp('qt', 'Quantidade prevista', t.qt) + inp('un', 'Unidade', t.un) + '</div>'
+      + '<label>Notas para a equipa</label><textarea data-k="notas" rows="2">' + esc(t.notas || '') + '</textarea>'
+      + '<div class="bt">' + (novo ? '' : '<button class="perigo" id="tkDel" style="margin-right:auto">Apagar</button><button id="tkDup">Duplicar para o dia seguinte</button>') + '<button class="n">Cancelar</button><button class="pri" id="tkOk">' + (novo ? 'Criar' : 'Guardar') + '</button></div>';
+    const g = k => (c.querySelector('[data-k="' + k + '"]') || {}).value || '';
+    const lerCampos = () => ({ equipa_ref: g('equipa_ref') || null, equipa_nome: eqNome(g('equipa_ref')) || null, turno: g('turno'), data: g('data'), hi: g('hi').trim() || null, hf: g('hf').trim() || null, titulo: g('titulo').trim(), rubrica: g('rubrica').trim() || null, postes: g('postes').trim() || null, qt: g('qt').trim() === '' ? null : Number(String(g('qt')).replace(',', '.')), un: g('un').trim() || null, notas: g('notas').trim() || null });
+    c.querySelector('.n').onclick = w.fecha;
+    c.querySelector('#tkOk').onclick = async () => { const x = lerCampos();
+      if (!x.titulo) { aviso('Escreve o trabalho.', true); return } if (!ptOkData(x.data)) { aviso('Escolhe o dia.', true); return } if (x.qt != null && isNaN(x.qt)) { aviso('Quantidade inválida.', true); return }
+      try { x.atualizado_em = new Date().toISOString();
+        if (novo) await ok(sb.from('plano_tarefas').insert(Object.assign({ obra_id: o.id, linha_id: t.linha_id || null }, x))); else await ok(sb.from('plano_tarefas').update(x).eq('id', t.id));
+        w.fecha(); await carrega(); desenhaM() } catch (e) { aviso(erroTxt(e), true) } };
+    if (!novo) {
+      c.querySelector('#tkDel').onclick = async () => { if (!await confirmar('Apagar a tarefa «' + t.titulo + '» de ' + piFmt(t.data) + '?', 'Apagar')) return; try { await ok(sb.from('plano_tarefas').delete().eq('id', t.id)); w.fecha(); await carrega(); desenhaM() } catch (e) { aviso(erroTxt(e), true) } };
+      c.querySelector('#tkDup').onclick = async () => { const x = lerCampos(); x.data = ptAdd(x.data, 1); try { await ok(sb.from('plano_tarefas').insert(Object.assign({ obra_id: o.id, linha_id: t.linha_id || null }, x))); w.fecha(); await carrega(); desenhaM(); aviso('Tarefa copiada para ' + piFmt(x.data) + '.') } catch (e) { aviso(erroTxt(e), true) } };
+    }
+  }
+  function desenhaM() {
+    const dias = ptDias(M.ini, ptAdd(M.ini, M.n - 1)), hj = piIso(new Date()), E = ptEstados(), fds = d => { const x = piD(d).getDay(); return x === 0 || x === 6 };
+    const eqs = P.equipas.map(e => ({ id: e.id, nome: e.nome, e })).concat(T.some(t => !t.equipa_ref || !P.equipas.some(e => e.id === t.equipa_ref)) ? [{ id: '', nome: 'Sem equipa' }] : []);
+    const chip = t => { const m = t.linha_id ? E[t.linha_id + '|' + t.data] : null;
+      return '<button class="tk" data-tk="' + t.id + '">' + (t.turno !== 'sem' ? '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '" title="' + (m ? PT_ST[m.st][0] : 'Interdição ainda não está em nenhum PTI') + '"></i>' : '') + esc(t.titulo) + '<small>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : ''].filter(x => String(x || '').trim()).join(' · ')) + '</small></button>' };
+    let h = '<div class="mc"><div class="mcTb"><button id="mcAnt">◀</button><input type="date" id="mcIni" value="' + M.ini + '"><button id="mcSeg">▶</button><button id="mcHoje">Esta semana</button><select id="mcN"><option value="7"' + (M.n === 7 ? ' selected' : '') + '>7 dias</option><option value="14"' + (M.n === 14 ? ' selected' : '') + '>14 dias</option></select><span class="sp" style="flex:1"></span><button id="mcPr">Imprimir</button></div>'
+      + (P.equipas.length ? '' : '<p class="hint">Não há equipas na Produção desta obra (MO e EQ › Escala). As tarefas ficam «sem equipa» até as criares lá.</p>')
+      + '<table class="mcG"><thead><tr><th style="width:170px">Equipa</th>' + dias.map(d => { const x = piD(d); return '<th class="' + (fds(d) ? 'fds ' : '') + (d === hj ? 'hj' : '') + '">' + 'Dom,Seg,Ter,Qua,Qui,Sex,Sáb'.split(',')[x.getDay()] + ' ' + x.getDate() + '/' + (x.getMonth() + 1) + '</th>' }).join('') + '</tr></thead><tbody>'
+      + '<tr class="pl"><td class="eq"><div class="eqN">Do plano</div><div class="eqS">trabalhos marcados no plano para esse dia; clica para criar a tarefa</div></td>' + dias.map(d => '<td class="' + (fds(d) ? 'fds' : '') + '">' + (D.linhas || []).filter(l => (l.noites || {})[d]).map(l => { const n = T.filter(t => t.linha_id === l.id && t.data === d).length, m = E[l.id + '|' + d];
+          return '<button class="tk lp' + (n ? ' ja' : '') + '" data-lp="' + l.id + '" data-d="' + d + '">' + (ptSemInt(l) ? '' : '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '"></i>') + esc(ptNome(l)) + '<small>' + esc([l.frente, (l.turno === 'dia' ? 'dia' : ptSemInt(l) ? 'sem interdição' : 'noite')].filter(Boolean).join(' · ')) + (n ? ' · ✓ ' + n + ' tarefa' + (n === 1 ? '' : 's') : '') + '</small></button>' }).join('') + '</td>').join('') + '</tr>'
+      + eqs.map(q => '<tr><td class="eq"><div class="eqN">' + esc(q.nome) + '</div>' + (q.e ? '<div class="eqS">' + esc([q.e.turno, q.e.lider ? 'líder: ' + (moN[q.e.lider] || '') : '', (q.e.pessoas || []).length + ' pessoas'].filter(Boolean).join(' · ')) + '</div>' : '') + '</td>'
+        + dias.map(d => { const ts = T.filter(t => (q.id ? t.equipa_ref === q.id : (!t.equipa_ref || !P.equipas.some(e => e.id === t.equipa_ref))) && t.data === d), esc2 = q.id ? new Set(P.escala.filter(x => x.equipaId === q.id && x.data === d).map(x => x.moId)).size : 0;
+          return '<td class="' + (fds(d) ? 'fds' : '') + '">' + (esc2 ? '<div class="pes">' + esc2 + ' na escala</div>' : '') + ts.map(chip).join('') + (q.id ? '<button class="add" data-add="' + esc(q.id) + '" data-d="' + d + '">+</button>' : '') + '</td>' }).join('') + '</tr>').join('')
+      + '</tbody></table></div>';
+    W.innerHTML = h;
+    const q = s => W.querySelector(s);
+    q('#mcAnt').onclick = async () => { M.ini = ptAdd(M.ini, -7); await carrega(); desenhaM() };
+    q('#mcSeg').onclick = async () => { M.ini = ptAdd(M.ini, 7); await carrega(); desenhaM() };
+    q('#mcHoje').onclick = async () => { M.ini = ptSegunda(piIso(new Date())); await carrega(); desenhaM() };
+    q('#mcIni').onchange = async e => { if (!ptOkData(e.target.value)) return; M.ini = ptSegunda(e.target.value); await carrega(); desenhaM() };
+    q('#mcN').onchange = async e => { M.n = +e.target.value; await carrega(); desenhaM() };
+    q('#mcPr').onclick = () => imprimeM(dias, eqs);
+    W.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => formTarefa(T.find(t => t.id === b.dataset.tk), false));
+    W.querySelectorAll('[data-add]').forEach(b => b.onclick = () => formTarefa({ equipa_ref: b.dataset.add, data: b.dataset.d, turno: (P.equipas.find(e => e.id === b.dataset.add) || {}).turno === 'dia' ? 'dia' : 'noite', titulo: '' }, true));
+    W.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { const l = D.linhas.find(x => x.id === b.dataset.lp), d = b.dataset.d, tu = l.turno || 'noite', hs = defHoras(l, d);
+      const eq = P.equipas.find(e => (e.turno || 'noite') === (tu === 'sem' ? 'dia' : tu)) || P.equipas[0] || {};
+      formTarefa({ linha_id: l.id, equipa_ref: eq.id || '', data: d, turno: tu, hi: hs.hi, hf: hs.hf, titulo: l.tr || ptNome(l), rubrica: l.rub || '', postes: l.postes || '', un: l.un || '' }, true) });
+  }
+  function imprimeM(dias, eqs) {
+    const html = '<div class="piF"><h1>Plano diário por equipa · ' + esc(o.nome || '') + ' · ' + piFmt(dias[0]) + ' a ' + piFmt(dias[dias.length - 1]) + '</h1><table style="table-layout:fixed"><thead><tr><th style="width:90px">Equipa</th>' + dias.map(d => '<th>' + piFmt(d) + '</th>').join('') + '</tr></thead><tbody>'
+      + eqs.map(q => '<tr><td><b>' + esc(q.nome) + '</b></td>' + dias.map(d => '<td style="vertical-align:top">' + T.filter(t => (q.id ? t.equipa_ref === q.id : !t.equipa_ref) && t.data === d).map(t => '<div style="margin-bottom:4px"><b>' + esc(t.titulo) + '</b><br>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : ''].filter(x => String(x || '').trim()).join(' · ')) + (t.notas ? '<br><i>' + esc(t.notas) + '</i>' : '') + '</div>').join('') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    const w = window.open('', '_blank'); if (!w) { aviso('O navegador bloqueou a janela de impressão.', true); return } w.document.write(piDocHtml(html, true, 'Plano diário por equipa', true)); w.document.close();
+  }
+  await carrega(); desenhaM();
 }
