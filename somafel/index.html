@@ -798,15 +798,26 @@ function catCsv(){const B=CAT.base;let rows,nome;
   else{rows=[['Cod Peca','Cod Antigo','Nomenclatura','Designação','Família','Cod Desenho','Ref no desenho']].concat(B.p.map(r=>[r[0],r[1],r[2],r[3],CAT_FAM[String(r[0]).slice(0,2)]||'',r[5],r[4]]));nome='Catalogo_de_pecas.csv'}
   const txt='﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-function cargaBase(){
+function cargaBase(fim){
   const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
     try{aviso('A ler a base…');await carregaXlsx();const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});const b=catLerBase(wb);
       if(!b.d.length||!b.m.length||!b.p.length){aviso('Esta base não tem as folhas Desenhos, Pecas e Montagens com dados.',true);return}
-      if(!await confirmar('Base lida: '+b.d.length+' desenhos, '+b.p.length+' peças, '+b.m.length+' linhas de montagem. Substitui a base IP da organização. Continuar?','Carregar'))return;
+      if(!await confirmar('Base lida: '+b.d.length+' desenhos, '+b.p.length+' peças, '+b.m.length+' linhas de montagem. Substitui a base IP da organização (todas as obras). As alterações à base de cada obra mantêm-se. Continuar?','Carregar'))return;
       aviso('A carregar…');
       const up=await sb.storage.from('documentos').upload('_org/'+S.eu.organizacao_id+'/base_dados/Base_de_dados_catenaria.xlsx',f,{upsert:true,contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(up.error)throw up.error;
-      CAT.base=null;aviso('Base IP carregada.');vCat()}catch(e){aviso(erroTxt(e),true)}};inp.click()}
+      CAT.base=null;aviso('Base IP carregada.');(fim||vCat)()}catch(e){aviso(erroTxt(e),true)}};inp.click()}
+/* base RCT da organização: o Excel das montagens e os dois JSON de referência (pelos nomes) */
+function cargaRct(fim){
+  const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.xlsx,.json';
+  inp.onchange=async()=>{const fs=[...inp.files];if(!fs.length)return;
+    const okN=['Montagens_RCT.xlsx','Montagens_RCT_desenhos.json','Desenhos_RCT.json'],nx=fs.filter(f=>/^montagens_rct.*\.xlsx$/i.test(f.name)&&!/desenhos/i.test(f.name)),ign=[];
+    if(nx.length>1){aviso('Escolha só um Excel de montagens RCT (escolheu '+nx.length+').',true);return}
+    const bons=fs.filter(f=>{if(nx[0]===f){f.nomeSrv='Montagens_RCT.xlsx';return true}if(okN.indexOf(f.name)<0){ign.push(f.name);return false}f.nomeSrv=f.name;return true});
+    if(!bons.length){aviso('Escolha o Excel das montagens (Montagens_RCT….xlsx) e, se tiver, '+okN.slice(1).join(' e ')+'.',true);return}
+    if(!await confirmar('Vou carregar: '+bons.map(f=>f.name).join(', ')+'. Substitui a base RCT da organização (todas as obras). As alterações às montagens de cada obra mantêm-se.'+(ign.length?' Ignorados: '+ign.join(', ')+'.':''),'Carregar'))return;
+    try{for(const f of bons){aviso('A carregar '+f.name+'…');const up=await sb.storage.from('documentos').upload('_org/'+S.eu.organizacao_id+'/base_rct/'+f.nomeSrv,f,{upsert:true,contentType:/json$/i.test(f.name)?'application/json':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(up.error)throw up.error}
+      aviso('Base RCT carregada.');if(fim)fim()}catch(e){aviso(erroTxt(e),true)}};inp.click()}
 function cargaDes(pasta){
   const inp=document.createElement('input');inp.type='file';inp.multiple=true;if(pasta)inp.webkitdirectory=true;else inp.accept='application/pdf,.pdf';
   inp.onchange=async()=>{const fs=[...inp.files].filter(f=>/\.pdf$/i.test(f.name));if(!fs.length){aviso('Não há PDF para carregar.',true);return}
@@ -882,8 +893,8 @@ function somClick(t){
   return false}
 function catRender(){
   const pg=$('#pg');if(!pg)return;const B=CAT.base,q=cNorm(CAT.q.trim());
-  const adm=admin()?'<button class="sm" id="cDes">Carregar desenhos…</button><button class="sm" id="cDesP">Carregar pasta…</button><button class="sm" id="cBase">'+(B?'Substituir base IP…':'Carregar base IP…')+'</button>':'';
-  if(!B){pg.innerHTML='<div class="cat"><div class="hint" style="padding:14px 16px;margin:0 0 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--soft)"><b>Sem base de dados.</b> A base IP (Base_de_dados_catenaria.xlsx) é carregada uma vez pelo administrador, e a Medição usa a mesma.<br><br>'+(admin()?'<button class="pri sm" id="cBase">Carregar base IP…</button> ':'')+'</div><div class="cbar"><div class="cpasta">'+adm.replace(/<button class="sm" id="cBase">.*?<\/button>/,'')+'</div></div></div>';ligaCat();return}
+  const adm=admin()?'<button class="sm" id="cDes">Carregar desenhos…</button><button class="sm" id="cDesP">Carregar pasta…</button>':'';
+  if(!B){pg.innerHTML='<div class="cat"><div class="hint" style="padding:14px 16px;margin:0 0 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--soft)"><b>Sem base de dados.</b> A base IP (Base_de_dados_catenaria.xlsx) é carregada uma vez pelo administrador, e a Medição usa a mesma.<br><br>'+(admin()?'Carregue-a em <b>Definições › Bases de dados</b>. ':'')+'</div><div class="cbar"><div class="cpasta">'+adm.replace(/<button class="sm" id="cBase">.*?<\/button>/,'')+'</div></div></div>';ligaCat();return}
   let h='<div class="cat"><div class="cbar"><div class="ctabs" role="tablist"><button data-ct="des" class="'+(CAT.tab==='des'?'on':'')+'">Índice de desenhos <span>'+B.d.length+'</span></button><button data-ct="pec" class="'+(CAT.tab==='pec'?'on':'')+'">Catálogo de peças <span>'+B.p.length+'</span></button><button data-ct="rct" class="'+(CAT.tab==='rct'?'on':'')+'">Montagens RCT'+(CAT.rct&&CAT.rct.m?' <span>'+CAT.rct.m.length+'</span>':'')+'</button><button data-ct="som" class="'+(CAT.tab==='som'?'on':'')+'">Desenhos Somafel'+(SOM.d?' <span>'+SOM.d.length+'</span>':'')+'</button></div>'
    +'<button id="cCsv" class="sm">'+(CAT.tab==='des'?'Exportar o índice':CAT.tab==='rct'?'Exportar montagens RCT':'Exportar o catálogo')+'</button><div class="cpasta"><span class="cdot ok"></span>'+CAT.n+' ficheiros no servidor '+adm+'</div></div>';
   if(CAT.tab==='som'){h=h.replace(/<button id="cCsv"[^>]*>[^<]*<\/button>/,'').replace(/<div class="cpasta">[\s\S]*?<\/div>/,'');h+=SOM.d?somGrid():'<div class="ccount">A abrir os desenhos Somafel…</div>';const sc0=$('#cDet')?$('#cDet').scrollTop:0;pg.innerHTML=h;ligaCat();somLiga();if($('#cDet'))$('#cDet').scrollTop=sc0;if(!SOM.d)somAbre();return}
@@ -1848,8 +1859,9 @@ async function vDef(){
    +'<div class="sec">Bloqueado para encarregados</div><div class="card"><p class="hint" style="margin-top:0">Os encarregados veem tudo, mas não podem <b>editar</b> o que estiver marcado aqui. O administrador edita sempre.</p>'
    +fixos.concat(extra).map(x=>linha(x[0],x[1])).join('')
    +'<form id="fm" style="display:flex;gap:8px;margin-top:14px"><input name="m" placeholder="Acrescentar um mapa de controlo (nome)" required><button class="pri">Acrescentar</button></form></div>'
+   +'<div class="sec">Bases de dados</div><div class="card" id="defBases"><p class="hint" style="margin:0">A ver as bases…</p></div>'
    +'<div class="sec">Cópia de segurança</div><div class="card"><p class="hint" style="margin-top:0">Descarrega <b>tudo</b> o que a organização tem: todas as tabelas (Excel e JSON), mais as fotos e os documentos numa pasta à tua escolha. Convém fazer isto de vez em quando e guardar num disco teu. É também o que levas se mudares de empresa (por acordo).</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="ex1">Exportar tudo para uma pasta…</button><button id="ex2">Só os dados (Excel + JSON)</button></div><div id="exs" class="hint" style="margin-top:8px"></div></div></div>';
-  $('#ex1').onclick=()=>exportaTudo(true);$('#ex2').onclick=()=>exportaTudo(false);
+  $('#ex1').onclick=()=>exportaTudo(true);$('#ex2').onclick=()=>exportaTudo(false);defBases();
   $('#gn').onclick=async()=>{try{await ok(sb.from('organizacoes').update({nome:$('#on').value.trim()}).eq('id',S.eu.organizacao_id));aviso('Nome guardado.')}catch(e){aviso(erroTxt(e),true)}};
   pg.querySelectorAll('[data-b]').forEach(c=>c.onchange=async()=>{const k=c.dataset.b;
     try{
@@ -1861,6 +1873,22 @@ async function vDef(){
     const chave='mapa:'+nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
     try{await ok(sb.from('bloqueios').insert({organizacao_id:S.eu.organizacao_id,chave,descricao:'Mapa de controlo: '+nome}));aviso('Acrescentado e bloqueado.');vDef()}catch(e){aviso(erroTxt(e),true)}};
 }
+
+/* Definições › Bases de dados: a base IP e a base RCT são da organização e só o administrador as substitui.
+   As alterações à base feitas nas Medições são de cada obra (guardadas com a medição da obra). */
+async function defBases(){
+  const el=$('#defBases');if(!el)return;const org=S.eu.organizacao_id;
+  try{
+    const [a,b]=await Promise.all([sb.storage.from('documentos').list('_org/'+org+'/base_dados',{limit:50,sortBy:{column:'updated_at',order:'desc'}}),sb.storage.from('documentos').list('_org/'+org+'/base_rct',{limit:50,sortBy:{column:'updated_at',order:'desc'}})]);
+    const ip=(a.data||[]).filter(x=>x.id&&/\.xlsx$/i.test(x.name))[0],rct=(b.data||[]).filter(x=>x.id);
+    const dt=x=>new Date(x.updated_at||x.created_at).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    const ln=(t,sub,id,bt)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--rule)"><div><b>'+t+'</b><div class="hint" style="margin:2px 0 0">'+sub+'</div></div><button id="'+id+'">'+bt+'</button></div>';
+    el.innerHTML='<p class="hint" style="margin-top:0">As bases são da organização e servem todas as obras. Só o administrador as substitui. As alterações à base feitas nas Medições (montagens, desenhos e peças novas ou alteradas) são <b>de cada obra</b> e ficam guardadas com a medição dessa obra: substituir uma base aqui não as apaga.</p>'
+      +ln('Base IP','Medições CAT, Catálogo e desenhos, Materiais · '+(ip?esc(ip.name)+' · carregada a '+dt(ip):'ainda não carregada'),'dbIP',ip?'Substituir base IP…':'Carregar base IP…')
+      +ln('Base RCT','Medição RCT · '+(rct.length?rct.map(x=>esc(x.name)).join(', ')+' · atualizada a '+dt(rct[0]):'ainda não carregada'),'dbRCT',rct.length?'Substituir base RCT…':'Carregar base RCT…');
+    $('#dbIP').onclick=()=>cargaBase(()=>{CAT.base=null;defBases()});
+    $('#dbRCT').onclick=()=>cargaRct(defBases);
+  }catch(e){el.innerHTML='<p class="hint" style="margin:0">Não consegui ver as bases: '+esc(erroTxt(e))+'</p>'}}
 
 /* ---------- estruturas, OS e partes diárias (gestores) ---------- */
 const fmtDH=t=>new Date(t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});

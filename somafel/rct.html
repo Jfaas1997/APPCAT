@@ -955,7 +955,6 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
       <button data-n="json">Abrir um ficheiro .json…</button>
       <button data-n="saveas">Guardar uma cópia .json…</button>
       <button data-n="copias">Restaurar uma cópia…</button>
-      <button data-n="baseRct" id="nBaseRct" hidden>Carregar base RCT…</button>
       <button data-n="fechar" id="nFechar" hidden style="display:none">.</button>
     </div></span>
     <button id="bAjuda" aria-label="Ajuda">?</button>
@@ -2006,7 +2005,7 @@ async function onCarregaBase(){
   try{
     var l=await sb.storage.from('documentos').list(DIRB(),{limit:50}), nomes={}; (l.data||[]).forEach(function(x){ if(x.id)nomes[x.name]=x });
     var x=nomes['Montagens_RCT.xlsx'];
-    if(!x){ onAviso('Sem base de montagens RCT. O administrador carrega-a em Obra ▾ › Carregar base RCT…'); return }
+    if(!x){ onAviso('Sem base de montagens RCT. O administrador carrega-a em Definições › Bases de dados.'); return }
     var t=Date.parse(x.updated_at||x.created_at);
     var rs=await Promise.all([onFich('Montagens_RCT.xlsx',x), nomes['Montagens_RCT_desenhos.json']?onFich('Montagens_RCT_desenhos.json',nomes['Montagens_RCT_desenhos.json']):null, nomes['Desenhos_RCT.json']?onFich('Desenhos_RCT.json',nomes['Desenhos_RCT.json']):null]);
     window.postMessage({cmd:'montagensRct',nome:'Montagens_RCT.xlsx',t:t,buf:rs[0].slice(0),lista:[]},'*');
@@ -2069,7 +2068,7 @@ async function onArranque(){
   NM.ob={id:ob.id,cc:ob.centro_custo,nome:ob.nome,contratos:(cq.data||[]).map(function(c){ return {id:c.id,nome:c.nome,cliente:c.cliente||'',valor:c.valor} })};
   var bq=await sb.from('bloqueios').select('chave'), bl=(bq.data||[]).map(function(b){ return b.chave });
   ON.soLeitura=!(ON.papel==='administrador'||ON.papel==='diretor'||(ON.papel==='encarregado'&&bl.indexOf('app:rct')<0));
-  await onCarregaBase(); await onCarregaEd();
+  await onCarregaBase(); /* dez 2026: as alterações às montagens são desta obra (ST.montEd, guardadas com a medição) */
   var d=await onServidor(), rasc=await idbGet('rascunho:'+NM.ob.cc);
   ON.versao=d?d.versao:null; ON.carregando=true;
   try{ aplica(d&&d.dados&&d.dados.st||null); LAST=snap(); DIRTY=false }finally{ ON.carregando=false }
@@ -2085,7 +2084,7 @@ async function onArrancaLivre(){
   onEcra('<div class="box"><h2>A abrir…</h2><p class="n">A carregar as montagens.</p></div>');
   var bq=await sb.from('bloqueios').select('chave'), bl=(bq.data||[]).map(function(b){ return b.chave });
   ON.soLeitura=!(ON.papel==='administrador'||ON.papel==='diretor'||(ON.papel==='encarregado'&&bl.indexOf('app:rct')<0));
-  await onCarregaBase(); await onCarregaEd();
+  await onCarregaBase(); /* dez 2026: as alterações às montagens são desta obra (ST.montEd, guardadas com a medição) */
   var rasc=await idbGet('rascunho:rapido');
   ON.carregando=true;
   try{ if(rasc&&rasc.json)aplica(JSON.parse(rasc.json)); else aplica(null); LAST=snap(); DIRTY=false }finally{ ON.carregando=false }
@@ -2115,13 +2114,13 @@ async function onPassaObra(){
   }catch(e){ await diz('Não consegui passar para a obra: '+esc(e.message)) } }
 
 /* ---- menu ---- */
-menu=function(on){ var m=$('#nmenu'); m.hidden=!on; $('#bObra').setAttribute('aria-expanded',on?'true':'false'); if(on){ $('#nInfo').textContent=NM.ob?('Obra '+NM.ob.cc+' · versão '+ON.versao):'Sem obra'; $('#nBaseRct').hidden=(ON.papel!=='administrador'); $('#nPassa').hidden=!(NM.livre&&!ON.soLeitura) } };
+menu=function(on){ var m=$('#nmenu'); m.hidden=!on; $('#bObra').setAttribute('aria-expanded',on?'true':'false'); if(on){ $('#nInfo').textContent=NM.ob?('Obra '+NM.ob.cc+' · versão '+ON.versao):'Sem obra'; $('#nPassa').hidden=!(NM.livre&&!ON.soLeitura) } };
 $('#nmenu').onclick=function(e){ var b=e.target.closest('button[data-n]'); if(!b)return; menu(false); var a=b.getAttribute('data-n');
-  if(a==='trocar')location.href=location.pathname; else if(a==='central')location.href='index.html'; else if(a==='copias')restauraCopia(); else if(a==='baseRct')onCarregaBaseAdmin(); else if(a==='passa')onPassaObra();
+  if(a==='trocar')location.href=location.pathname; else if(a==='central')location.href='index.html'; else if(a==='copias')restauraCopia(); else if(a==='passa')onPassaObra();
   else if(a==='json')$('#fJson').click(); else if(a==='saveas')descarrega(JSON.stringify(JSON.parse(conteudo()),null,1),'medicao_rct_'+chave()+'_'+nmCarimbo()+'.json','application/json') };
 $('#bAjuda').onclick=function(){ modal({titulo:'Ajuda · Medição de RCT',corpo:
   '<p><b>Dados online.</b> A medição de cada obra fica no servidor. Grava sozinha 12 segundos depois da última alteração. Sem rede, fica no rascunho deste aparelho e segue quando a rede voltar.</p>'
-  +'<p><b>Montagens.</b> A lista de montagens vem do ficheiro da organização (carregado pelo administrador em «Obra ▾ › Carregar base RCT…»). As alterações e montagens novas que criar partilham-se com os colegas.</p>'
+  +'<p><b>Montagens.</b> A lista de montagens vem da base RCT da organização (o administrador substitui-a em Definições › Bases de dados). As alterações e montagens novas que criar são <b>desta obra</b>: guardam-se com a medição e não mudam as outras obras.</p>'
   +'<p><b>Caixas e cabos.</b> Cria a caixa e junta-lhe montagens; ao executar, indica o tipo de cabo e os metros gastos. O cabo gasto a mais soma-se em «Cabo a reclamar».</p>'
   +'<p><b>Cópias.</b> O servidor guarda uma cópia de 2 em 2 horas, quando há alterações. Se outra pessoa guardar primeiro, a app avisa antes de gravar por cima.</p>'
   +'<table><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Guardar</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Barra lateral</td></tr></table>',botoes:[{t:'Fechar',v:true,p:true}]}) };

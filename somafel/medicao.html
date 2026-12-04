@@ -883,8 +883,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
       <button data-n="verifTodas" id="nVerifTodas">Verificar todas as consolas</button>
       <button data-n="copias">Restaurar uma cópia…</button>
       <button data-n="excel">Descarregar Excel</button>
-      <button data-n="baseIP" id="nBaseIP" hidden>Carregar base IP…</button>
-      <button data-n="altProp" id="nAltProp" hidden>Importar alterações próprias…</button>
+      <button data-n="altProp" id="nAltProp" hidden>Importar base desta obra…</button>
       <small id="nInfo"></small>
     </div>
     <input type="file" id="fOpen" accept=".xlsx,.xls" style="display:none">
@@ -4788,7 +4787,7 @@ function rResumo0(b){
   if(FL.length){const M=new Map();FL.forEach(x=>{const k=x.d+'|'+x.mo,o=M.get(k)||{d:x.d,mo:x.mo,q:0,e:[]};o.q+=x.q;if(!o.e.includes(x.p))o.e.push(x.p);M.set(k,o)});
     const ML=[...M.values()].sort((a,b)=>(a.d+a.mo).localeCompare(b.d+b.mo,'pt',{numeric:true})),nEs=new Set(FL.map(x=>x.p)).size;
     h+=`<div class="rsAv rsFal" role="status"><b>▲ ${ML.length} montage${ML.length>1?'ns':'m'} da medição não existe${ML.length>1?'m':''} na base de dados</b> (${nEs} estrutura${nEs>1?'s':''}). Ficaram registadas e não entram nas contas de material nem no executado. Quando a base as tiver (por exemplo ao importar as tuas alterações próprias em Obra ▾ › Importar alterações próprias…), passam sozinhas para a medição.`
-      +`<div class="rsFb">${typeof nmImportaAlteracoes==='function'?'<button class="sm" id="rsAlt">Importar alterações próprias…</button>':''}<button class="sm" id="rsFcsv">Exportar a lista</button></div>`
+      +`<div class="rsFb">${typeof nmImportaAlteracoes==='function'?'<button class="sm" id="rsAlt">Importar base desta obra…</button>':''}<button class="sm" id="rsFcsv">Exportar a lista</button></div>`
       +'<div class="xtw" style="margin-top:10px">'+tabX([['Desenho'],['Montagem'],['Quantidade',1],['Estruturas']],ML.map(x=>[`<span class="mono">${esc(x.d)}</span>`,`<span class="mono">${esc(x.mo||'—')}</span>`,fmt(x.q),esc(x.e.slice(0,8).join(', ')+(x.e.length>8?' e mais '+(x.e.length-8):''))]))+'</div></div>';
     rResumo._fl=ML}
   if(C)h+=`<div class="rsAv" role="status"><b>▲ ${C} elemento${C>1?'s':''} com mais executado do que o projeto.</b> Normalmente vem de uma revisão que retirou o que já estava montado. Vê em Execução › Conflitos.</div>`;
@@ -6176,9 +6175,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ltModal').hidd
   try{ g=await idbGet('basedados'); rf=await idbGet('baseref'); }catch(e){}
   try{ const fo=await idbGet('fornecedores');
        if(fo&&Array.isArray(fo.f)){FORN=fo; fSeq=1+FORN.f.reduce((m,x)=>Math.max(m,x.id),0); fSel=FORN.f[0]?FORN.f[0].id:null} }catch(e){}
+  if(!(typeof NM!=='undefined'&&NM.baseFeita)){ /* a base da obra (IP + alterações da obra) pode já ter chegado do servidor: não a trocar pela guardada neste aparelho */
   BASE=(g&&g.d&&g.p&&g.m)?g:JSON.parse(JSON.stringify(DB));
   REF =(rf&&rf.d&&rf.p&&rf.m)?rf:DB;
-  construirIndices();
+  construirIndices(); }
   loadLS(); garante();
   try{ const vv=await idbGet('versoes'); if(vv&&Array.isArray(vv.lista))VERS=vv; }catch(e){}
   try{ await normaRestaura() }catch(e){ console.error(e) }
@@ -7245,12 +7245,12 @@ nmUi=function(){ const ob=NM.ob; document.body.classList.toggle('obraAtiva',!!ob
   $('#loteSel').setAttribute('aria-label',ob?'Contrato em que estás a trabalhar':'Lote em que estás a trabalhar');
   const b=$('#bSave'); if(b)b.disabled=!!NM.soLeitura&&!NM.livre; nmInd() };
 nmMudou=function(){ if(NM.carregando)return; NM.alterado=true; clearTimeout(NM.draftT); NM.draftT=setTimeout(nmFlush,400); clearTimeout(NM.saveT); NM.saveT=setTimeout(nmAuto,NM_PAUSA_ON) };
-{ const _eh=estHash; estHash=function(){ let p=''; try{ p=JSON.stringify(pd) }catch(e){} return _eh()+'|'+p.length+':'+nmHash(p) } }
+{ const _eh=estHash; estHash=function(){ let p=''; try{ p=JSON.stringify(pd) }catch(e){} return _eh()+'|'+p.length+':'+nmHash(p)+'|b'+(NM.baseRev||0) } }
 { const _pg=pdGuarda; pdGuarda=function(){ _pg(); nmMudou() } }
 nmCopia=async function(){};
 normaRestaura=async function(){};
 function nmPayload(){ let r=null; try{ r=nmResumoMed(); r.v=1; r.cc=NM.ob.cc; r.gerado=new Date().toISOString() }catch(e){}
-  return {esq:2,st:JSON.parse(JSON.stringify(st)),VERS:JSON.parse(JSON.stringify(VERS)),pd:JSON.parse(JSON.stringify(pd)),resumo:r} }
+  return {esq:2,st:JSON.parse(JSON.stringify(st)),VERS:JSON.parse(JSON.stringify(VERS)),pd:JSON.parse(JSON.stringify(pd)),bd:nmBdAtual(),resumo:r} }
 async function nmGravaOnline(forca,h){
   const p=nmPayload(); let q;
   if(NM.versao==null){
@@ -7295,6 +7295,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 /* ---- aplicar os dados da obra vindos do servidor ---- */
 function nmAplicaServidor(d){
+  try{ if(d&&('bd' in d)&&REF&&REF.d&&REF.d.length&&nmStampD(d.bd)!==nmStampD(nmBdAtual())){
+    NM.bd=d.bd||null; BASE=nmDeltaAplica(JSON.parse(JSON.stringify(REF)),d.bd||null); construirIndices(); try{ idbSet('basedados',BASE) }catch(e){} } }catch(e){ console.error(e) }
   NM.carregando=true;
   try{
     if(d&&d.st){ st=d.st; VERS=(d.VERS&&Array.isArray(d.VERS.lista))?d.VERS:{ativa:null,lista:[]}; if(d.pd&&d.pd.P){ pd=d.pd; pdMigra(); try{ rPend() }catch(e){} } }
@@ -7343,8 +7345,10 @@ window.nmSincroniza=async function(ip,nome,t,dl){
   }catch(e){ return {r:'erro',msg:e.message} } };
 let NM_DELTA_V=null, NM_DELTA_T=null;
 nmNotificaBase=async function(){
-  try{ if((!NM.ob&&!NM.livre)||!NM.org||!nmIpStamp||NM.soLeitura||NM.carregando)return;
-    clearTimeout(NM_DELTA_T); NM_DELTA_T=setTimeout(nmGravaDelta,1500)
+  try{ if((!NM.ob&&!NM.livre)||!nmIpStamp||NM.soLeitura||NM.carregando)return;
+    NM.baseRev++;
+    if(NM.livre){ clearTimeout(NM_DELTA_T); NM_DELTA_T=setTimeout(()=>{ try{ idbSet('bdLivre',nmDeltaCalc()) }catch(e){} },800) }
+    nmMudou()
   }catch(e){ console.error(e) } };
 async function nmGravaDelta(){
   try{ const dl=nmDeltaCalc(); await idbSet('baseSync',nmIpStamp+'|'+nmStampD(dl));
@@ -7353,42 +7357,57 @@ async function nmGravaDelta(){
     if(v==null){ const r=await dorg('base_delta'); const m=nmDeltaUne(r?r.dados:null,dl); v=await dorgGrava('base_delta',m,r?r.versao:null); if(v!=null)toast('A base foi alterada por outra pessoa; juntei as alterações. Recarregue para as ver.',7000) }
     if(v!=null)NM_DELTA_V=v;
   }catch(e){ console.error(e); toast('Não consegui guardar as alterações à base: '+e.message,6000) } }
-async function nmCarregaBase(){
+/* ---- alterações à base POR OBRA (dez 2026): a base IP é da organização e nunca muda; as alterações de cada obra
+   (desenhos, peças e montagens novas ou alteradas, montagens retiradas) guardam-se dentro da medição da obra (campo «bd»).
+   Sem obra, ficam neste aparelho («bdLivre»). A base IP só é substituída pelo administrador, em Definições. */
+NM.baseRev=0; NM.bd=null;
+function nmBdAtual(){ try{ return baseOk()?nmDeltaCalc():(NM.bd||null) }catch(e){ return NM.bd||null } }
+async function nmCarregaBase(dl){
   let ip=null; try{ ip=await nmBaseIP() }catch(e){ console.error(e); NM.erroBase=e.message }
   if(!ip){ nmAvisoSemBase(); return false }
-  const d=await dorg('base_delta'); NM_DELTA_V=d?d.versao:null;
-  const r=await window.nmSincroniza(ip.ip,ip.nome,ip.t,d?d.dados:null);
-  if(r.r==='erro'){ nmDiz('Não consegui carregar a base de dados: '+esc(r.msg)); return false }
-  if(r.escreve){ try{ NM_DELTA_V=await dorgGrava('base_delta',r.escreve,NM_DELTA_V) }catch(e){} }
-  if(r.perdidas)toast(r.perdidas+' montagens da obra deixaram de existir na base e ficaram registadas como em falta (vê o Resumo).',8000);
+  NM.bd=dl||null;
+  const snap=instantaneo();
+  REF=JSON.parse(JSON.stringify(ip.ip)); BASE=nmDeltaAplica(JSON.parse(JSON.stringify(ip.ip)),dl||null); NM.baseFeita=true;
+  construirIndices(); try{ await idbSet('baseref',REF) }catch(e){}
+  const perdidas=reconverte(snap); try{ await idbSet('basedados',BASE) }catch(e){}
+  nmIpStamp=ip.nome+'|'+ip.t; despiece=null; try{ apply(); rBase() }catch(e){}
+  if(perdidas)toast(perdidas+' montagens da obra deixaram de existir na base e ficaram registadas como em falta (vê o Resumo).',8000);
   return baseOk() }
 nmAvisoSemBase=function(){
   try{ let a=document.getElementById('nmSemBase'); const vazio=!(BASE&&BASE.d&&BASE.d.length);
     if(!vazio){ if(a)a.remove(); return }
     if(!a){ a=document.createElement('div'); a.id='nmSemBase'; a.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:90;max-width:640px;background:var(--ink,#2B3038);color:var(--sheet,#fff);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.3)'; document.body.appendChild(a) }
-    a.innerHTML='<b>Sem base de dados.</b> O administrador tem de carregar a base IP: <b>Obra ▾ › Carregar base IP…</b>' }catch(e){} };
-async function nmCarregaBaseIP(){
-  if(NM.papel!=='administrador'){ nmDiz('Só o administrador carrega a base IP.'); return }
-  const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx';
-  inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return;
-    try{ toast('A ler a base…',3000); const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}), {base}=lerBase([wb]);
-      if(!base.d.length||!base.m.length){ nmDiz('A base lida está vazia.'); return }
-      if(!(await nmSim('Base lida: '+base.d.length+' desenhos, '+base.p.length+' peças, '+base.m.length+' linhas de montagem. Substitui a base IP da organização. Continuar?','Carregar')))return;
-      const nome='Base_de_dados_catenaria.xlsx';
-      const up=await DOCS().upload(NM_BASE_DIR()+'/'+nome,f,{upsert:true,contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); if(up.error)throw up.error;
-      try{ await idbSet('ipcache',null) }catch(e){}
-      await nmCarregaBase(); toast('Base IP carregada.',4000)
-    }catch(e){ nmDiz('Não consegui carregar a base: '+esc(e.message)) } };
-  inp.click() }
-async function nmImportaAlteracoes(){
-  if((!NM.ob&&!NM.livre)||NM.soLeitura){ nmDiz('Sem permissão.'); return }
-  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
-  inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return;
-    try{ const j=JSON.parse(await f.text()); if(!j||j.tipo!=='base-alteracoes')throw new Error('não é um ficheiro de alterações próprias');
-      const dl={d:j.d||[],p:j.p||[],m:j.m||[],rem:j.rem||[]}, r=await dorg('base_delta'), m=nmDeltaUne(r?r.dados:null,dl);
-      NM_DELTA_V=await dorgGrava('base_delta',m,r?r.versao:null); await nmCarregaBase(); toast('Alterações próprias importadas.',4000)
-    }catch(e){ nmDiz('Não consegui importar: '+esc(e.message)) } };
-  inp.click() }
+    a.innerHTML='<b>Sem base de dados.</b> O administrador tem de carregar a base IP em <b>Definições › Bases de dados</b>.' }catch(e){} };
+async function nmCarregaBaseIP(){ nmDiz('A base IP é substituída pelo administrador em <b>Definições › Bases de dados</b>.') }
+/* Importar base: o Excel traz a base COM as alterações. Compara-se com a base IP e a diferença fica como alterações desta obra. */
+function nmImportaAlteracoes(){ if((!NM.ob&&!NM.livre)||NM.soLeitura){ nmDiz('Sem permissão.'); return } $('#fBase').click() }
+async function nmImportaBaseObra(fs){
+  if(!REF||!REF.d||!REF.d.length){ nmDiz('Ainda não há base IP. O administrador carrega-a em Definições › Bases de dados.'); return }
+  const onde=NM.ob?'a obra '+esc(NM.ob.cc)+' · '+esc(NM.ob.nome):'esta medição sem obra';
+  try{
+    const wbs=[]; for(const f of fs) wbs.push(XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}));
+    const {base}=lerBase(wbs);
+    if(!base.d.length||!base.m.length){ toast('A base lida está vazia.'); return }
+    const snap=instantaneo(), antes=BASE;
+    BASE=base; construirIndices(); const dl=nmDeltaCalc();
+    const nA=(dl.d||[]).length+(dl.p||[]).length+(dl.m||[]).length+(dl.rem||[]).length;
+    BASE=antes; construirIndices();
+    const ok=await nmSim('Base lida: '+base.d.length+' desenhos, '+base.p.length+' peças, '+base.m.length+' linhas de montagem.<br>Face à base IP tem <b>'+(dl.m||[]).length+' montagens</b>, '+(dl.d||[]).length+' desenhos e '+(dl.p||[]).length+' peças novas ou alteradas'+((dl.rem||[]).length?' e '+dl.rem.length+' montagens retiradas':'')+'.<br>Estas alterações passam a ser as de '+onde+' (substituem as que tinha). A base IP e as outras obras não mudam. Continuar?','Importar');
+    if(!ok)return;
+    BASE=nmDeltaAplica(JSON.parse(JSON.stringify(REF)),dl); construirIndices();
+    const perdidas=reconverte(snap); NM.bd=dl; await idbSet('basedados',BASE);
+    despiece=null; apply(); rBase(); nmNotificaBase();
+    toast('Base importada para '+(NM.ob?'a obra '+NM.ob.cc:'esta medição')+': '+nA+' alterações face à base IP.'+(perdidas?' '+perdidas+' montagens da medição não existem nesta base (vê o Resumo).':''),9000);
+  }catch(e){ nmDiz('Não consegui ler a base: '+esc(e.message)) } }
+$('#fBase').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; if(!fs.length)return; await nmImportaBaseObra(fs) };
+/* Repor: volta à base IP, sem as alterações desta obra */
+reporBase=async function(){
+  if(!REF||!REF.d||!REF.d.length)return;
+  if(!(await nmSim('Repor a base IP nesta '+(NM.ob?'obra':'medição')+'? As alterações à base feitas aqui perdem-se (as outras obras não mudam).','Repor')))return;
+  const snap=instantaneo(); BASE=JSON.parse(JSON.stringify(REF)); construirIndices(); const perdidas=reconverte(snap); NM.bd=null;
+  await idbSet('basedados',BASE); despiece=null; apply(); rBase(); nmNotificaBase();
+  toast('Base IP reposta.'+(perdidas?' '+perdidas+' montagens ficaram em falta (vê o Resumo).':''),6000) };
+$('#bRepBase').onclick=()=>reporBase(); $('#bRepBase').title='Voltar à base IP, sem as alterações desta obra';
 
 /* ---- fornecedores (da organização) ---- */
 let NM_FORN_V=null, NM_FORN_T=null;
@@ -7430,8 +7449,10 @@ async function nmArranque(){
   const bq=await sb.from('bloqueios').select('chave'), bl=(bq.data||[]).map(b=>b.chave);
   NM.soLeitura=!(NM.papel==='administrador'||NM.papel==='diretor'||(NM.papel==='encarregado'&&bl.indexOf('app:medicao')<0));
   await nmCarregaForn();
-  const okBase=await nmCarregaBase();
   const d=await nmServidor(), rasc=await idbGet('rascunho:'+nmChave());
+  let bd=d&&d.dados?d.dados.bd:undefined;
+  if(d&&d.dados&&bd===undefined){ try{ const r=await dorg('base_delta'); bd=r?r.dados:null }catch(e){ bd=null } } /* medição antiga, de antes das alterações por obra */
+  const okBase=await nmCarregaBase(bd||null);
   NM.versao=d?d.versao:null; NM.lastMod=NM.versao;
   nmAplicaServidor(d&&d.dados);
   if(!NM.soLeitura&&rasc&&rasc.dirty&&rasc.st&&(rasc.base===NM.versao||(!rasc.base&&NM.versao==null))){
@@ -7456,7 +7477,7 @@ async function nmArrancaLivre(){
   nmEcra('<div class="box"><h2>A abrir…</h2><p class="n">A carregar a base de dados.</p></div>');
   const bq=await sb.from('bloqueios').select('chave'), bl=(bq.data||[]).map(b=>b.chave);
   NM.soLeitura=!(NM.papel==='administrador'||NM.papel==='diretor'||(NM.papel==='encarregado'&&bl.indexOf('app:medicao')<0));
-  await nmCarregaForn(); await nmCarregaBase();
+  await nmCarregaForn(); let bdL=null; try{ bdL=await idbGet('bdLivre') }catch(e){} await nmCarregaBase(bdL);
   const rasc=await idbGet('rascunho:rapido');
   if(rasc&&rasc.st){ NM.carregando=true;
     try{ st=rasc.st; if(rasc.VERS&&Array.isArray(rasc.VERS.lista))VERS=rasc.VERS; garante(); nmRestauraEstado(); nmReaplica(); $('#agrup').value=st.agrup||'troco'; rAll() }finally{ NM.carregando=false }
@@ -7487,16 +7508,16 @@ async function nmPassaObra(){
   }catch(e){ await nmDiz('Não consegui passar para a obra: '+esc(e.message)) } }
 
 /* ---- menu, botões ---- */
-nmMenu=function(on){ const m=$('#nmenu'); m.hidden=!on; $('#bObra').setAttribute('aria-expanded',on?'true':'false'); if(on){ $('#nInfo').textContent=NM.ob?('Obra '+NM.ob.cc+' · versão '+NM.versao):'Sem obra'; const a=NM.papel==='administrador'; $('#nBaseIP').hidden=!a; $('#nAltProp').hidden=NM.soLeitura; $('#nPassa').hidden=!(NM.livre&&!NM.soLeitura) } };
+nmMenu=function(on){ const m=$('#nmenu'); m.hidden=!on; $('#bObra').setAttribute('aria-expanded',on?'true':'false'); if(on){ $('#nInfo').textContent=NM.ob?('Obra '+NM.ob.cc+' · versão '+NM.versao):'Sem obra'; $('#nAltProp').hidden=NM.soLeitura; $('#nPassa').hidden=!(NM.livre&&!NM.soLeitura) } };
 $('#nmenu').addEventListener('click',e=>{ const b=e.target.closest('button[data-n]'); if(!b)return; const a=b.getAttribute('data-n');
-  if(a==='trocar')location.href=location.pathname; else if(a==='central')location.href='index.html'; else if(a==='excel')guardar(true); else if(a==='baseIP')nmCarregaBaseIP(); else if(a==='altProp')nmImportaAlteracoes(); else if(a==='passa')nmPassaObra() });
+  if(a==='trocar')location.href=location.pathname; else if(a==='central')location.href='index.html'; else if(a==='excel')guardar(true); else if(a==='altProp')nmImportaAlteracoes(); else if(a==='passa')nmPassaObra() });
 $('#nmenu').onclick=e=>{ const b=e.target.closest('button[data-n]'); if(!b)return; nmMenu(false); const a=b.getAttribute('data-n');
   if(a==='copias')nmRestauraCopia(); else if(a==='contratos'){ abreLotes() } };
 $('#bOpen').onclick=async()=>{ if(NM.soLeitura){ toast('Não tem permissão para alterar esta app.'); return } if(st.postes.length&&!(await nmSim('Importar um Excel substitui a medição aberta desta obra. Continuar?','Importar')))return; $('#fOpen').click() };
 $('#bNovo').hidden=true;
 nmAjuda=function(){ nmModal({titulo:'Ajuda · Medições CAT',corpo:
   '<p><b>Dados online.</b> A medição de cada obra fica no servidor. Grava sozinha 12 segundos depois da última alteração. Sem rede, as alterações ficam neste aparelho e seguem quando a rede voltar.</p>'
-  +'<p><b>Base de dados IP.</b> Vem do servidor (a base IP nunca é alterada). As montagens, desenhos e peças que acrescentar ou alterar guardam-se à parte e partilham-se com os colegas.</p>'
+  +'<p><b>Base de dados.</b> A base IP vem do servidor e nunca é alterada; só o administrador a substitui, em Definições. As montagens, desenhos e peças que acrescentar ou alterar são <b>desta obra</b>: guardam-se com a medição e não mudam as outras obras. «Base de dados › Importar» lê uma base com alterações (Excel) e guarda a diferença como alterações desta obra.</p>'
   +'<p><b>Cópias.</b> O servidor guarda uma cópia de 2 em 2 horas, quando há alterações («Obra ▾ › Restaurar uma cópia»). O botão «…» descarrega um Excel.</p>'
   +'<p><b>Duas pessoas ao mesmo tempo.</b> Se outra pessoa guardar primeiro, a app avisa antes de gravar por cima.</p>'
   +'<table><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Guardar</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Desfazer</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Barra lateral</td></tr></table>',botoes:[{t:'Fechar',v:true,p:true}]}) };
