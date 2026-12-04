@@ -1,4 +1,4 @@
--- Registo do executado no telemóvel (por poste e montagem), validação e aprovação do material.
+-- Registo do executado no telemóvel (por poste e montagem) e validação. O material sai do stock pelo auto (Materiais › Da Medição da obra).
 alter table public.obra_pessoas add column if not exists permissoes text[] not null default '{}';
 create policy op_update on public.obra_pessoas for update to authenticated
   using ((select privado.e_admin()) and privado.org_da_obra(obra_id) = (select privado.minha_org()))
@@ -30,12 +30,7 @@ create table public.execucoes (
   validado_por uuid references public.pessoas(id) on delete set null,
   validado_em timestamptz,
   comentario text,
-  mat_estado text not null default 'por_aprovar' check (mat_estado in ('por_aprovar','aprovado')),
-  mat_aprovado jsonb,
-  mat_aprovado_por uuid references public.pessoas(id) on delete set null,
-  mat_aprovado_em timestamptz,
-  medicao_em timestamptz,
-  materiais_em timestamptz
+  medicao_em timestamptz
 );
 create index execucoes_obra on public.execucoes (obra_id, estado);
 alter table public.execucoes enable row level security;
