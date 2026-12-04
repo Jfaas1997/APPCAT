@@ -208,7 +208,9 @@ async function atualiza(){
       if(os.length)per=await ok(sb.from('os_periodos').select('os_id,inicio,fim,trabalhos').in('os_id',os.map(x=>x.id)).order('inicio'));
     }
     const partes=CONV()?[]:await ok(sb.from('partes_diarias').select('id,obra_id,data,estado,trabalho,os_id').eq('autor_id',S.eu.id).order('data',{ascending:false}).limit(100));
-    S.dados={obras,est,os,per,partes,em:Date.now()};
+    let tar=[]; if(ids.length&&!CONV()){ try{ const a=new Date(),b=new Date(); a.setDate(a.getDate()-7); b.setDate(b.getDate()+28);
+      tar=await ok(sb.from('plano_tarefas').select('id,obra_id,data,turno,equipa_ref,equipa_nome,titulo,rubrica,postes,qt,un,hi,hf,notas,material').in('obra_id',ids).gte('data',diaDe(a)).lte('data',diaDe(b)).order('data').limit(3000)) }catch(e){ tar=(S.dados&&S.dados.tar)||[] } }
+    S.dados={obras,est,os,per,partes,tar,em:Date.now()};
     await cachePut('dados',S.dados);
     if(S.vista==='home'||S.vista==='obra')vai(S.vista,S.obra);
   }catch(e){console.warn('atualiza',e)}
@@ -359,10 +361,24 @@ async function vPlano(){
   const mv=n=>{const x=new Date(S.planoDia+'T12:00:00');x.setDate(x.getDate()+n);S.planoDia=diaDe(x);vPlano()};
   $('#pa').onclick=()=>mv(-1);$('#pp').onclick=()=>mv(1);$('#pd').onchange=e=>{if(e.target.value){S.planoDia=e.target.value;vPlano()}};
   const docs=(await listaDocs(S.obra)).filter(x=>x.cat==='pdt'&&diaDoc(x.nome)===d), el=$('#pl'); if(!el)return;
-  el.innerHTML='<div class="card">'+(pers.length?pers.map(p=>'<div class="lin"><div class="t"><b>'+hm(p.inicio)+' → '+hm(p.fim)+'</b><small>OS '+esc(p.os.numero)+(p.trabalhos?' · trabalho '+esc(String(p.trabalhos).replace(/[()]/g,'')):'')+'</small></div><button class="min" data-pt="'+p.os.id+'">Fazer parte</button></div>').join(''):'<p class="hint" style="margin:0">Sem interdições neste dia.</p>')+'</div>'
+  const TA=(S.dados.tar||[]).filter(t=>t.obra_id===S.obra), eqs=[...new Map(TA.filter(t=>t.equipa_ref).map(t=>[t.equipa_ref,t.equipa_nome||'Equipa'])).entries()];
+  const kEq='minhaEquipa:'+S.obra; let meq=''; try{meq=localStorage.getItem(kEq)||''}catch(e){}
+  if(meq&&!eqs.some(([k])=>k===meq))meq='';
+  const td=TA.filter(t=>t.data===d&&(!meq||t.equipa_ref===meq)).sort((a,b)=>String(a.equipa_nome||'').localeCompare(String(b.equipa_nome||''))||String(a.hi||'').localeCompare(String(b.hi||'')));
+  const turnoTxt={noite:'noite',dia:'dia',sem:'dia · sem interdição'};
+  const tarHtml=(TA.length?'<div class="sec">Tarefas</div>'+(eqs.length?'<div class="add" style="margin-bottom:8px"><select id="meq"><option value="">Todas as equipas</option>'+eqs.map(([k,n])=>'<option value="'+esc(k)+'"'+(k===meq?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>':'')
+    +(td.length?td.map(t=>{const it=(t.material&&t.material.itens)||[];
+      return '<div class="card"><div class="lin"><div class="t"><b>'+esc(t.titulo)+'</b><small>'+esc([t.equipa_nome,turnoTxt[t.turno]||t.turno,(t.hi||'')+(t.hf?' → '+t.hf:''),t.postes,t.qt!=null?t.qt+' '+(t.un||''):''].filter(x=>String(x||'').trim()).join(' · '))+'</small></div></div>'
+        +(t.notas?'<p class="hint" style="margin:6px 0 0;white-space:pre-wrap">'+esc(t.notas)+'</p>':'')
+        +(it.length?'<details style="margin-top:6px"><summary>Material ('+it.length+')</summary>'+it.map(x=>'<div class="lin"><div class="t">'+esc(x.dg||x.cod)+'<small class="mono">'+esc(x.cod)+'</small></div><b class="mono">'+x.q+(x.u&&x.u!=='un'?' '+esc(x.u):'')+'</b></div>').join('')+'</details>':'')
+        +(CONV()?'':'<div style="margin-top:8px"><button class="min" data-tf="'+t.id+'">Fazer parte desta tarefa</button></div>')+'</div>'}).join(''):'<div class="card"><p class="hint" style="margin:0">Sem tarefas'+(meq?' desta equipa':'')+' neste dia.</p></div>')
+    :'')+'<div class="sec">Interdições</div>';
+  el.innerHTML=tarHtml+'<div class="card">'+(pers.length?pers.map(p=>'<div class="lin"><div class="t"><b>'+hm(p.inicio)+' → '+hm(p.fim)+'</b><small>OS '+esc(p.os.numero)+(p.trabalhos?' · trabalho '+esc(String(p.trabalhos).replace(/[()]/g,'')):'')+'</small></div><button class="min" data-pt="'+p.os.id+'">Fazer parte</button></div>').join(''):'<p class="hint" style="margin:0">Sem interdições neste dia.</p>')+'</div>'
     +(docs.length?'<div class="sec">Plano diário de trabalho</div><div class="card">'+docs.map((x,i)=>'<div class="lin" data-dc="'+i+'" style="cursor:pointer"><div class="t"><b>'+esc(x.nome)+'</b></div><span class="pill">Abrir</span></div>').join('')+'</div>':'');
   el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{S.osPre=b.dataset.pt;vai('nova',S.obra)});
-  el.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>abreDoc(docs[+b.dataset.dc]))}
+  el.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>abreDoc(docs[+b.dataset.dc]));
+  const se=$('#meq'); if(se)se.onchange=e=>{try{localStorage.setItem(kEq,e.target.value)}catch(x){} vPlano()};
+  el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tarPre=b.dataset.tf;vai('nova',S.obra)})}
 async function vEsq(){
   const cats=CONV()?['esq_eletricos','esq_sinalizacao']:['esq_eletricos','esq_sinalizacao','pecas_projeto','preparacao'];
   $('#m').innerHTML=cab(CONV()?'Esquemas':'Esquemas e preparações',CONV()?'Esquemas elétricos e de sinalização.':'Esquemas elétricos, de sinalização, peças de projeto e preparação dos trabalhos.')+'<div id="el2">'+Mov.skel(3)+'</div>'; $('#vv').onclick=()=>vai('obra',S.obra);
@@ -491,7 +507,13 @@ function vNova(){
    +'<div class="barra"><div class="in"><button class="pri" id="gr">Guardar e enviar</button></div></div>';
   $('#vv').onclick=()=>{if(P.estr.length||P.linhas.length||P.fotos.length||$('#ob').value){if(!confirm('Descartar esta parte?'))return}vai('obra',ob.id)};
   $('#d').onchange=e=>P.data=e.target.value;
-  if(S.osPre){const o=osObra.find(x=>x.id===S.osPre);S.osPre=null;if(o){$('#os').value=o.id;$('#os').dispatchEvent(new Event('change'))}}
+  if(S.osPre){const o=osObra.find(x=>x.id===S.osPre);S.osPre=null;if(o){$('#os').value=o.id;setTimeout(()=>$('#os').dispatchEvent(new Event('change')),0)}}
+  if(S.tarPre){const t=(S.dados.tar||[]).find(x=>x.id===S.tarPre);S.tarPre=null;
+    if(t){P.data=t.data;$('#d').value=t.data;
+      const o=osObra.find(x=>perDe(x.id).some(p=>diaDe(p.inicio)===t.data));if(o){$('#os').value=o.id;setTimeout(()=>$('#os').dispatchEvent(new Event('change')),0)}
+      const codes=new Set(est.map(e=>String(e.codigo).toUpperCase()));((t.material&&t.material.postes)||[]).forEach(p=>{const v=String(p).toUpperCase();if(codes.has(v)&&!P.estr.includes(v))P.estr.push(v)});
+      $('#ob').value='Tarefa: '+t.titulo+(t.postes?' · '+t.postes:'')+(t.equipa_nome?' · '+t.equipa_nome:'');
+      setTimeout(()=>{try{pintaE()}catch(e){}},0)}}
   $('#os').onchange=e=>{P.os_id=e.target.value;const p=perDe(P.os_id);
     $('#per').innerHTML=p.length?'Períodos: '+p.map(x=>fmtHora(x.inicio)+' → '+new Date(x.fim).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+(x.trabalhos?' · trabalho '+esc(String(x.trabalhos).replace(/[()]/g,'')):'')).join(' | '):''};
   const pintaE=()=>{$('#ec').innerHTML=P.estr.map((e,i)=>'<span class="chip">'+esc(e)+'<button class="x" data-i="'+i+'">×</button></span>').join('');
