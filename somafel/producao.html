@@ -756,6 +756,46 @@ tr.capH td{background:var(--soft,rgba(127,127,127,.08));font-weight:650;font-siz
 .ptoGW tbody .stick,.ptoGW tbody .totc{z-index:auto}
 .ptoGW table.grelha{width:max-content}
 .ptoGW .stick{width:250px;min-width:250px;max-width:250px;overflow:hidden;text-overflow:ellipsis}
+/* Ponto por horários (modo «Horas») */
+.phPassos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin-bottom:8px}
+.phPassos>div{display:flex;gap:10px;align-items:flex-start;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45}
+.phPassos>div>b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--sheet);display:flex;align-items:center;justify-content:center;font-size:12px}
+.phBarra{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-start;margin-bottom:8px}
+.phGr{display:flex;flex-direction:column;gap:4px}.phLb{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.phChips{display:flex;flex-wrap:wrap;gap:5px}
+.phChip{font:inherit;font-size:12.5px;min-height:34px;padding:0 10px;border-radius:6px;border:2px solid transparent;background:var(--sheet);color:var(--ink);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.phChip.on{border-color:var(--ink)}.phChip b{font-family:var(--mono,monospace)}
+.phNovo{border:1px dashed var(--muted)!important;background:transparent}
+.phNovoBox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;padding:10px;border:1px solid var(--rule);border-radius:8px;background:var(--soft);margin-bottom:8px}
+.gHor .diaCol,.gHor .diaCel{width:34px;min-width:34px;max-width:34px}
+.gHor td.diaCel{height:26px;padding:0}
+.gHor .stick.phNm{z-index:3;white-space:normal;line-height:1.2;vertical-align:middle;font-weight:600;border-bottom:2px solid var(--ink)}
+.gHor td.sub{position:sticky;left:250px;z-index:2;box-sizing:border-box;background:var(--sheet);width:46px;min-width:46px;font-size:10px;font-weight:600;color:var(--muted);text-align:left;padding:0 5px;border-right:2px solid var(--rule)}
+.gHor th.phSubH{position:sticky;left:250px;z-index:4;background:var(--soft);width:46px;min-width:46px}
+.gHor .phUlt{border-bottom:2px solid var(--ink)!important}
+.gHor td.phH{cursor:pointer;font-weight:700;font-family:var(--mono,monospace);font-size:11.5px}
+.gHor td.phH.phNota{text-decoration:underline dotted}
+.gHor td.phH.phConf{box-shadow:inset 0 0 0 2px var(--amber)}
+.gHor td.phX{cursor:pointer;font-family:var(--mono,monospace);font-size:10.5px;font-weight:700;line-height:1.05}
+.gHor td.phX span{display:block}.gHor .phMais{color:var(--muted);opacity:.45;font-size:13px;font-weight:400}
+.gHor td.phX:hover .phMais{opacity:1}
+.gHor .pti{width:100%}
+.phCd{color:#9A5B00}.phCn{color:#1E4DB0}
+:root[data-tema="escuro"] .phCd{color:#F2B655}:root[data-tema="escuro"] .phCn{color:#8FB2F5}
+@media screen and (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .phCd{color:#F2B655}:root:not([data-tema="claro"]) .phCn{color:#8FB2F5}}
+.gHor .phT{padding:2px 6px;text-align:right;font-family:var(--mono,monospace);font-size:11.5px;white-space:nowrap;border-bottom:2px solid var(--ink)}
+.gHor thead .phT{font-family:inherit;font-size:10px;border-bottom:1px solid var(--rule)}
+.gHor .phAus{text-align:left;font-family:inherit;font-size:11px;white-space:normal;min-width:80px}
+.gHor .phObs{padding:3px;vertical-align:top;border-bottom:2px solid var(--ink)}
+.gHor .phObs textarea{font:inherit;font-size:11.5px;width:100%;min-width:180px;min-height:48px;box-sizing:border-box;border:1px solid var(--rule);border-radius:4px;padding:4px 6px;background:var(--sheet);color:var(--ink);resize:vertical}
+.phLeg{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:8px 2px;font-size:12px}
+.phLeg span{display:inline-flex;gap:6px;align-items:center}.phLeg i{font-style:normal;font-weight:700;font-family:var(--mono,monospace);min-width:20px;padding:1px 4px;border-radius:3px;text-align:center}
+.phDia{display:flex;flex-direction:column;gap:8px}.phDia button[data-pdx][aria-label]{width:36px;height:36px;font-size:18px}
+.phSec{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:6px}
+.phConta{background:var(--soft);border-radius:6px;padding:8px 10px;font-size:13px}
+.phEx{border:1px solid var(--rule);border-radius:6px;padding:6px 8px}
+.phEx input[type=time],.phNovoBox input[type=time]{min-width:110px}
+.phRes{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--rule);padding-top:10px;margin-top:6px;font-size:13px}
 .ptoGW th.diaCol,.ptoGW td.diaCel{width:26px;min-width:26px;max-width:26px}
 .ptoGW .totc{width:84px;min-width:84px}
 .artRO{margin:0 0 10px;padding:9px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--soft);font-size:12.5px}
@@ -1052,7 +1092,7 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
       <b id="ptoMesLbl" class="mono" style="min-width:190px;text-align:center"></b>
       <button id="bPtoProx">→</button>
       <button id="bPtoPer" title="Escolher entre que dias conta o ponto (normalmente do dia 16 ao dia 15 do mês seguinte)">Período…</button>
-      <span class="modos" id="ptoModos"><button data-pm="p">Presença</button><button data-pm="e">Horas extra</button><button data-pm="t">Deslocação</button><button data-pm="k">Km</button><button data-pm="d">Detalhe</button></span>
+      <span class="modos" id="ptoModos"><button data-pm="h" title="Novo: horário do dia (D, N…), horas extra com entrada e saída, diurnas e noturnas">Horas</button><button data-pm="p">Presença</button><button data-pm="e">Horas extra</button><button data-pm="t">Deslocação</button><button data-pm="k">Km</button><button data-pm="d">Detalhe</button></span>
       <span class="sp"></span>
       <label style="font-weight:400;font-size:12px">Ligar cliques à PD de <select id="ptoTipo"></select></label>
       <button id="bPtoLote">Preenchimento em lote…</button>
@@ -1149,6 +1189,7 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 </div>
 <div id="print"></div>
 <div id="toast"></div>
+<div id="ptoDiaModal" class="modalOverlay" hidden><div class="modalBox" id="ptoDiaBox" style="max-width:660px"></div></div>
 <div id="eqpModal" class="modalOverlay" hidden><div class="modalBox" id="eqpModalBox"></div></div>
 <div id="selModal" class="modalOverlay" hidden><div class="modalBox" id="selModalBox"></div></div>
 <div id="rubSel" class="modalOverlay" hidden><div class="modalBox" id="rubSelBox" style="max-width:900px"></div></div>
@@ -1307,7 +1348,7 @@ document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest
   if(t.closest('#bPtoPer')){ perAberto=!perAberto; render(); return } });
 var ptoTipoLigar=''; /* a que tipo de trabalho os cliques rápidos na grelha ligam a PD, se algum */
 var ptoDetalhe=null; /* {moId,data} da célula de pessoal com o painel de detalhe aberto */
-var ptoModo='p'; /* p = presença, e = horas extra, t = deslocação, d = detalhe */
+var ptoModo='h'; /* h = horas (horários, diurnas/noturnas), p = presença, e = horas extra, t = deslocação, d = detalhe */
 var mapReg=null; /* código do artigo com o mini-formulário de registo aberto, no Mapa de produção */
 var adicAberto=null; /* índice do artigo com o histórico de adicionais aberto, nos Artigos do contrato */
 var pastaListagem=null; /* nomes dos .xlsx encontrados na pasta de trabalho, para trocar de obra depressa */
@@ -3653,6 +3694,228 @@ function imprimePonto(op,soHtml){
 function grpPto(k,nome,n,cols,topo){
   return '<tr class="'+(topo?'grp0':'grp')+'"><td class="grpS" colspan="'+cols+'"><button class="grpTg'+(ptoFech[k]?' fech':'')+'" data-ptg="'+esc(k)+'" title="Abrir / fechar"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button> '+esc(nome)+' <span class="hint" style="font-weight:400">· '+n+'</span></td></tr>';
 }
+/* ---------- PONTO POR HORÁRIOS (modo «Horas»): horário do dia (D, N, …), horas extra com entrada e saída,
+   e a separação automática em horas diurnas e noturnas (janela noturna 22:00–07:00, como na lei) ---------- */
+var AUS2={F:'Fé',C:'Cp',D:'Ds',T:'Tr',B:'Bx'};
+var ptoHorVista='tudo', ptoPincel='N', ptoHorNovo=null, ptoDiaW=null;
+var HOR_CORES=[215,45,268,160,330,28,190,95];
+function horPadrao(){ return [{k:'N',e:'22:00',s:'06:00',p:0},{k:'D',e:'08:30',s:'17:30',p:1}] }
+function horLista(){ if(!ST.horarios||!ST.horarios.length)ST.horarios=horPadrao(); return ST.horarios }
+function horPor(k){ var L=horLista(); for(var i=0;i<L.length;i++)if(L[i].k===k)return L[i]; return null }
+function hMin(t){ var m=/^(\d{1,2}):?(\d{2})$/.exec(String(t||'').trim()); if(!m)return null; var h=+m[1], mi=+m[2]; return (h>23||mi>59)?null:h*60+mi }
+function hParte(e,s){ var a=hMin(e), b=hMin(s); if(a==null||b==null)return null; if(b<=a)b+=1440;
+  var n=0; [[0,420],[1320,1860],[2760,2880]].forEach(function(x){ n+=Math.max(0,Math.min(b,x[1])-Math.max(a,x[0])) });
+  return {d:(b-a-n)/60,n:n/60,a:a,b:b} }
+function horNormal(h){ if(!h)return null; var q=hParte(h.e,h.s); if(!q)return null; var pa=num(h.p); if(q.d>=q.n)q.d=Math.max(0,q.d-pa); else q.n=Math.max(0,q.n-pa); return q }
+function horTurno(h){ var q=hParte(h.e,h.s); return q&&q.n>q.d?'noite':'dia' }
+function horTxt(h){ return h.e+'–'+h.s+(num(h.p)?' ('+fmtH(h.p)+' h de pausa)':'') }
+function horCor(k){ var i=horLista().map(function(h){return h.k}).indexOf(k); if(k==='N')return 'hsla(215,70%,55%,.30)'; if(k==='D')return 'hsla(45,95%,55%,.38)'; return 'hsla('+HOR_CORES[(i<0?0:i)%HOR_CORES.length]+',55%,55%,.32)' }
+/* o horário de um ponto: o escolhido; nos pontos antigos (sem horário), N para a noite e D para o dia */
+function horDe(pt){ if(!pt||pt.hor==='-')return null; return horPor(pt.hor)||horPor(pt.turno==='noite'?'N':'D') }
+function horCod(pt){ if(!pt)return ''; if(pt.hor==='-')return ''; var h=horDe(pt); return h?h.k:(pt.turno==='noite'?'N':'D') }
+function ptHoras(pt){
+  var r={nd:0,nn:0,ed:0,en:0}; if(!pt)return r;
+  var q=horNormal(horDe(pt)); if(q){ r.nd=q.d; r.nn=q.n }
+  if(Array.isArray(pt.exH)) pt.exH.forEach(function(z){ var w=hParte(z.e,z.s); if(w){ r.ed+=w.d; r.en+=w.n } });
+  else if(num(pt.extra)){ if(pt.turno==='noite')r.en+=num(pt.extra); else r.ed+=num(pt.extra) }
+  return r }
+function ptTurnoAuto(pt){ var h=horDe(pt); if(h)return horTurno(h); var d=0,n=0; (pt.exH||[]).forEach(function(z){ var w=hParte(z.e,z.s); if(w){ d+=w.d; n+=w.n } }); return n>d?'noite':'dia' }
+function ptSyncExtra(pt){ if(!Array.isArray(pt.exH))return; var t=0; pt.exH.forEach(function(z){ var w=hParte(z.e,z.s); if(w)t+=w.d+w.n }); pt.extra=Math.round(t*100)/100 }
+function f2(v){ v=Math.round(num(v)*100)/100; return String(v).replace('.',',') }
+function fT(v){ v=Math.round(num(v)*100)/100; return v?String(v).replace('.',','):'—' }
+function ptoObsDe(moId){ var o=(ST.pontoObs||{})[ptoMesAtual]||{}; return o[moId]||'' }
+/* muda o turno do ponto (e a ligação à parte diária) quando o horário muda; devolve false se a PD estiver bloqueada */
+function ptAplicaTurno(pt){
+  var t=ptTurnoAuto(pt); if(t===pt.turno)return true;
+  if(ptoTipoLigar){ var pdN=pdDoDia(ptoTipoLigar,dataAlvoPD(pt.data,t)); if(pdBloq(pdN)){ avisoBloq(pdN); return false } if(pdN){ pt.pdId=pdN.id; aplicaDeslPt(pt) } }
+  pt.turno=t; return true }
+
+function horasHtml(dias,diretosMO){
+  var L=horLista(), tudo=ptoHorVista==='tudo';
+  var h='<div class="phPassos"><div><b>1</b><span><b>Horas normais:</b> escolhe o horário no pincel e clica nos dias, na linha <b>Horário</b>. As horas do turno vêm do horário.</span></div>'+
+    '<div><b>2</b><span><b>Horas extra:</b> clica no <b>+</b> do dia, na linha <b>Extra</b>, e escreve das… às… A app separa as diurnas e as noturnas (22:00–07:00).</span></div></div>';
+  h+='<div class="phBarra"><div class="phGr"><span class="phLb">Pincel · horários</span><div class="phChips">'+
+    L.map(function(x){ return '<button class="phChip'+(ptoPincel===x.k?' on':'')+'" data-hp="'+esc(x.k)+'" style="background:'+horCor(x.k)+'" title="Pintar '+esc(horTxt(x))+'"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(x.e+'–'+x.s)+'</span></button>' }).join('')+
+    '<button class="phChip phNovo" data-hnovo="1">+ Novo horário</button></div></div>'+
+    '<div class="phGr"><span class="phLb">Pincel · ausências</span><div class="phChips">'+
+    Object.keys(AUS_T).map(function(k){ return '<button class="phChip'+(ptoPincel==='a:'+k?' on':'')+'" data-hp="a:'+k+'" style="background:'+AUS_T[k].cor+'"><b>'+AUS2[k]+'</b> '+esc(AUS_T[k].nome)+'</button>' }).join('')+
+    '<button class="phChip'+(ptoPincel==='x'?' on':'')+'" data-hp="x">Apagar</button></div></div>'+
+    '<div class="phGr" style="margin-left:auto"><span class="phLb">Ver</span><span class="modos"><button data-hv="tudo"'+(tudo?' class="on"':'')+'>Tudo</button><button data-hv="hx"'+(!tudo?' class="on"':'')+'>Horário e extra</button></span></div></div>';
+  if(ptoHorNovo){
+    var w=hParte(ptoHorNovo.e,ptoHorNovo.s), cnt='';
+    if(w){ var q=horNormal({e:ptoHorNovo.e,s:ptoHorNovo.s,p:ptoHorNovo.p}); cnt='= '+f2(q.d+q.n)+' h por dia: '+f2(q.d)+' diurnas e '+f2(q.n)+' noturnas.' }
+    h+='<div class="phNovoBox"><b>Novo horário da obra</b>'+
+      fld('Código','<input id="phNk" maxlength="3" style="width:64px" value="'+esc(ptoHorNovo.k)+'">')+
+      fld('Entrada','<input id="phNe" type="time" value="'+esc(ptoHorNovo.e)+'">')+fld('Saída','<input id="phNs" type="time" value="'+esc(ptoHorNovo.s)+'">')+
+      fld('Pausa (h)','<input id="phNp" class="num" style="width:60px" value="'+esc(ptoHorNovo.p)+'">')+
+      '<button class="pri" data-hnovook="1">Criar</button><button data-hnovofecha="1">Cancelar</button><span class="hint">'+esc(cnt)+'</span>'+
+      (ptoHorNovo.erro?'<span style="color:var(--red)">'+esc(ptoHorNovo.erro)+'</span>':'')+'</div>';
+  }
+  var nCol=dias.length+11;
+  h+='<div class="gridWrap ptoGW"><table class="grelha gHor"><thead><tr><th class="stick">Pessoa</th><th class="phSubH"></th>';
+  var semAnt=null;
+  dias.forEach(function(dd){ var sem=semana(dd), fds=[0,6].indexOf(dtJ(dd).getDay())>=0, nova=semAnt!=null&&sem!==semAnt; semAnt=sem;
+    h+='<th class="diaCol'+(fds?' fds':'')+(nova?' semNova':'')+(dd===hoje()?' hojeC':'')+'" title="'+esc(diaSem(dd))+'">'+dd.slice(8)+'<br><span style="font-weight:400;opacity:.6">'+diaSem(dd).slice(0,1)+'</span></th>' });
+  h+='<th class="phT">Normais<br>diurnas</th><th class="phT">Normais<br>noturnas</th><th class="phT phCd">Extra<br>diurnas</th><th class="phT phCn">Extra<br>noturnas</th><th class="phT">Desl.<br>(h)</th><th class="phT">Km</th><th class="phT" style="text-align:left">Ausências</th><th class="phT" style="text-align:left;min-width:190px">Observações</th></tr></thead><tbody>';
+  var TG={nd:0,nn:0,ed:0,en:0,de:0,km:0}, porDia={}; detOrdem=[];
+  recGrupos(diretosMO,ST.catMO,function(m){return m.cat}).forEach(function(gm){
+    if(!gm.itens.length)return;
+    var kgm='ph|'+gm.nome;
+    h+=grpPto(kgm,gm.nome||'Sem categoria',gm.itens.length,nCol,false);
+    if(ptoFech[kgm])return;
+    gm.itens.sort(function(a,b){return naturalCmp(a.nome||'',b.nome||'')}).forEach(function(m){
+      detOrdem.push(m.id);
+      var t={nd:0,nn:0,ed:0,en:0,de:0,km:0}, na={}, rH='', rX='', rD='', rK='', semA=null;
+      dias.forEach(function(dd){
+        var sem=semana(dd), fds=[0,6].indexOf(dtJ(dd).getDay())>=0, nova=semA!=null&&sem!==semA; semA=sem;
+        var b='diaCel'+(fds?' fds':'')+(nova?' semNova':''), pt=pontoDe(m.id,dd), au=ausDe(m.id,dd), k=m.id+'|'+dd;
+        var r=ptHoras(pt); if(pt){ t.nd+=r.nd; t.nn+=r.nn; t.ed+=r.ed; t.en+=r.en; t.de+=num(pt.deslocacao); t.km+=num(pt.km); porDia[dd]=(porDia[dd]||0)+1 }
+        if(au)na[au.tipo]=(na[au.tipo]||0)+1;
+        var cod=horCod(pt), tt=diaSem(dd)+' '+dd.slice(8);
+        if(au&&!pt){ rH+='<td class="'+b+' phH" data-hcel="'+k+'" style="background:'+AUS_T[au.tipo].cor+'" title="'+esc(tt+' · '+AUS_T[au.tipo].nome+(au.cc?' · '+au.cc:''))+'">'+AUS2[au.tipo]+'</td>' }
+        else if(pt){ var hh=horDe(pt); rH+='<td class="'+b+' phH'+(pt.nota?' phNota':'')+(au?' phConf':'')+'" data-hcel="'+k+'" style="'+(cod?'background:'+horCor(cod):'')+'" title="'+esc(tt+(hh?' · '+hh.k+' '+horTxt(hh):' · sem horário normal')+(pt.nota?' · '+pt.nota:'')+(au?' · atenção: também tem ausência ('+AUS_T[au.tipo].nome+')':''))+'">'+esc(cod)+'</td>' }
+        else { var es=escDe(m.id,dd); rH+='<td class="'+b+' phH'+(es?' plan':'')+'" data-hcel="'+k+'" title="'+esc(tt+(es?' · plano: '+(es.turno==='noite'?'noite':'dia'):''))+'">'+(es?(es.turno==='noite'?'n':'d'):'')+'</td>' }
+        var temEx=pt&&(r.ed||r.en);
+        rX+='<td class="'+b+' phX'+(tudo?'':' phUlt')+'" data-xcel="'+k+'" title="'+esc(tt+(au&&!pt?' · '+AUS_T[au.tipo].nome:temEx?' · horas extra: '+((pt.exH||[]).map(function(z){return z.e+'–'+z.s}).join(', ')||fmtH(pt.extra)+' h'):' · pôr horas extra'))+'">'+
+          (au&&!pt?'':temEx?'<span class="phCd">'+(r.ed?f2(r.ed):'')+'</span><span class="phCn">'+(r.en?f2(r.en):'')+'</span>':'<span class="phMais">+</span>')+'</td>';
+        if(tudo){
+          rD+='<td class="'+b+(pt?(pt.turno==='noite'?' presN':' pres'):' vazio')+'">'+(pt?'<input class="pti" data-pi="'+k+'" data-pf="t" inputmode="decimal" value="'+esc(fmtH(pt.deslocacao))+'" title="Horas de deslocação">':'')+'</td>';
+          rK+='<td class="'+b+' phUlt'+(pt?(pt.turno==='noite'?' presN':' pres'):' vazio')+'">'+(pt?'<input class="pti" data-pi="'+k+'" data-pf="k" inputmode="decimal" value="'+esc(fmtH(pt.km))+'" title="Km">':'')+'</td>';
+        }
+      });
+      Object.keys(t).forEach(function(z){ TG[z]+=t[z] });
+      var rs=tudo?4:2, ausT=Object.keys(na).map(function(a){ return na[a]+' '+AUS_T[a].nome.toLowerCase() }).join(', ');
+      h+='<tr><td class="stick nm phNm" rowspan="'+rs+'" title="'+esc((m.cat||'')+' — '+(m.nome||''))+'">'+numColab(m)+esc(m.nome||m.cat)+'</td><td class="sub">Horário</td>'+rH+
+        '<td class="phT" rowspan="'+rs+'">'+fT(t.nd)+'</td><td class="phT" rowspan="'+rs+'">'+fT(t.nn)+'</td><td class="phT phCd" rowspan="'+rs+'">'+fT(t.ed)+'</td><td class="phT phCn" rowspan="'+rs+'">'+fT(t.en)+'</td>'+
+        '<td class="phT" rowspan="'+rs+'" id="phde_'+m.id+'">'+fT(t.de)+'</td><td class="phT" rowspan="'+rs+'" id="phkm_'+m.id+'">'+fT(t.km)+'</td>'+
+        '<td class="phT phAus" rowspan="'+rs+'">'+esc(ausT||'—')+'</td><td class="phObs" rowspan="'+rs+'"><textarea data-pobs="'+esc(m.id)+'" placeholder="Observações…" aria-label="Observações de '+esc(m.nome||m.cat)+'">'+esc(ptoObsDe(m.id))+'</textarea></td></tr>'+
+        '<tr><td class="sub'+(tudo?'':' phUlt')+'">Extra</td>'+rX+'</tr>'+
+        (tudo?'<tr><td class="sub">Desl.</td>'+rD+'</tr><tr><td class="sub phUlt">Km</td>'+rK+'</tr>':'');
+    });
+  });
+  h+='<tr class="rodape"><td class="stick">Pessoas por dia</td><td class="sub"></td>'+dias.map(function(dd){ return '<td>'+(porDia[dd]||'')+'</td>' }).join('')+
+    '<td class="phT"><b>'+fT(TG.nd)+'</b></td><td class="phT"><b>'+fT(TG.nn)+'</b></td><td class="phT phCd"><b>'+fT(TG.ed)+'</b></td><td class="phT phCn"><b>'+fT(TG.en)+'</b></td><td class="phT"><b>'+fT(TG.de)+'</b></td><td class="phT"><b>'+fT(TG.km)+'</b></td><td></td><td></td></tr></tbody></table></div>';
+  h+='<div class="phLeg">'+L.map(function(x){ return '<span><i style="background:'+horCor(x.k)+'">'+esc(x.k)+'</i>'+esc(horTxt(x))+'</span>' }).join('')+
+    Object.keys(AUS_T).map(function(k){ return '<span><i style="background:'+AUS_T[k].cor+'">'+AUS2[k]+'</i>'+esc(AUS_T[k].nome)+'</span>' }).join('')+
+    '<span>Linha Extra: <b class="phCd">4</b> diurnas por cima, <b class="phCn">2</b> noturnas por baixo</span><span class="hint" style="margin-left:auto">As ausências são as mesmas do Mapa de presenças.</span></div>';
+  return h;
+}
+function atualizaTotHor(moId){
+  var t=0,k=0; ptoDatas().forEach(function(dd){ var pt=pontoDe(moId,dd); if(pt){ t+=num(pt.deslocacao); k+=num(pt.km) } });
+  var a=document.getElementById('phde_'+moId), b=document.getElementById('phkm_'+moId); if(a)a.textContent=fT(t); if(b)b.textContent=fT(k);
+}
+/* pinta um dia com o pincel (horário, ausência ou apagar) */
+function phPinta(moId,data){
+  var pt=pontoDe(moId,data), au=ausDe(moId,data), pin=ptoPincel;
+  if(pt&&pdBloqId(pt.pdId)){ avisoBloq(porId(ST.pd,pt.pdId)); return }
+  if(pin==='x'){ if(pt)ST.ponto=ST.ponto.filter(function(x){return x.id!==pt.id}); if(au)ausTira(moId,data); return }
+  if(pin.indexOf('a:')===0){
+    var tp=pin.slice(2);
+    if(au&&au.tipo===tp&&!pt){ ausTira(moId,data); return }
+    if(pt){ if((pt.exH&&pt.exH.length)||num(pt.extra)){ if(!confirm('Este dia tem horas extra. Marcar '+AUS_T[tp].nome.toLowerCase()+' tira o ponto deste dia. Continuar?'))return } ST.ponto=ST.ponto.filter(function(x){return x.id!==pt.id}) }
+    ausPoe(moId,data,tp,au&&au.cc||''); return }
+  var hor=horPor(pin); if(!hor)return;
+  if(au)ausTira(moId,data);
+  if(pt){
+    if(horCod(pt)===pin){ if((pt.exH&&pt.exH.length)){ pt.hor='-'; ptAplicaTurno(pt) } else ST.ponto=ST.ponto.filter(function(x){return x.id!==pt.id}); return }
+    var antes={hor:pt.hor,turno:pt.turno,pdId:pt.pdId}; pt.hor=pin; if(!ptAplicaTurno(pt)){ pt.hor=antes.hor } return }
+  var tN=horTurno(hor), es=escDe(moId,data), pdN=ptoTipoLigar?pdDoDia(ptoTipoLigar,dataAlvoPD(data,tN)):null; if(pdBloq(pdN)){ avisoBloq(pdN); return }
+  var np={id:uid(),moId:moId,data:data,turno:tN,hor:pin,exH:[],extra:0,deslocacao:0,nota:'',pdId:pdN?pdN.id:'',localId:es?es.localId:''};
+  ST.ponto.push(np); aplicaDeslPt(np);
+}
+function phClique(e){
+  if(ptoModo!=='h')return false;
+  var t=e.target, x;
+  if((x=t.closest('[data-hp]'))){ ptoPincel=x.dataset.hp; renderPtoMes(); return true }
+  if((x=t.closest('[data-hv]'))){ ptoHorVista=x.dataset.hv; renderPtoMes(); return true }
+  if(t.closest('[data-hnovo]')){ var ks=horLista().map(function(h){return h.k}), sug='N2', i=2; while(ks.indexOf(sug)>=0)sug='N'+(++i); ptoHorNovo={k:sug,e:'',s:'',p:'0',erro:''}; renderPtoMes(); return true }
+  if(t.closest('[data-hnovofecha]')){ ptoHorNovo=null; renderPtoMes(); return true }
+  if(t.closest('[data-hnovook]')){ var n=ptoHorNovo; n.k=String($('#phNk').value||'').trim().toUpperCase(); n.e=$('#phNe').value; n.s=$('#phNs').value; n.p=$('#phNp').value;
+    if(!n.k){ n.erro='Escolhe um código (ex.: N2).'; renderPtoMes(); return true }
+    if(horPor(n.k)){ n.erro='Já há um horário '+n.k+'.'; renderPtoMes(); return true }
+    if(AUS2[n.k]||['FÉ','CP','DS','TR','BX'].indexOf(n.k)>=0){ n.erro='Esse código é de uma ausência. Escolhe outro.'; renderPtoMes(); return true }
+    if(hMin(n.e)==null||hMin(n.s)==null){ n.erro='Escolhe a entrada e a saída.'; renderPtoMes(); return true }
+    var ig=horLista().filter(function(h){ return h.e===n.e&&h.s===n.s&&num(h.p)===num(n.p) })[0]; if(ig){ n.erro='Já existe: é o horário '+ig.k+'.'; renderPtoMes(); return true }
+    horLista().push({k:n.k,e:n.e,s:n.s,p:num(n.p)}); ptoPincel=n.k; ptoHorNovo=null; render(); toast('Horário '+n.k+' criado: '+n.e+'–'+n.s+'.'); return true }
+  if((x=t.closest('[data-hcel]'))){ var p=x.dataset.hcel.split('|'); phPinta(p[0],p[1]); render(); return true }
+  if((x=t.closest('[data-xcel]'))){ var p2=x.dataset.xcel.split('|'); phAbreDia(p2[0],p2[1]); return true }
+  return false;
+}
+function phChange(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.pobs!=null){ ST.pontoObs=ST.pontoObs||{}; var o=ST.pontoObs[ptoMesAtual]=ST.pontoObs[ptoMesAtual]||{}; if(t.value.trim())o[t.dataset.pobs]=t.value; else delete o[t.dataset.pobs]; return true }
+  if(ptoHorNovo&&t.id&&/^phN[kesp]$/.test(t.id)){ ptoHorNovo.k=$('#phNk').value; ptoHorNovo.e=$('#phNe').value; ptoHorNovo.s=$('#phNs').value; ptoHorNovo.p=$('#phNp').value; ptoHorNovo.erro=''; renderPtoMes(); return true }
+  return false;
+}
+/* janela do dia: horário, horas extra (das… às…), deslocação, km, parte diária, local e observações */
+function phAbreDia(moId,data){
+  var pt=pontoDe(moId,data), au=ausDe(moId,data);
+  if(au&&!pt){ toast(AUS_T[au.tipo].nome+' neste dia. Para pôr horas, pinta primeiro um horário (ou «Apagar»).'); return }
+  if(pt&&pdBloqId(pt.pdId)){ avisoBloq(porId(ST.pd,pt.pdId)); return }
+  var ex=pt?(Array.isArray(pt.exH)?pt.exH.map(function(z){return {e:z.e,s:z.s,n:z.n||''}}):(num(pt.extra)?[{e:'',s:'',n:'(antes: '+fmtH(pt.extra)+' h sem horas de entrada e saída)'}]:[])):[];
+  if(!ex.length)ex.push({e:'',s:'',n:''});
+  ptoDiaW={moId:moId,data:data,hor:pt?(pt.hor==='-'?'-':horCod(pt)):'-',ex:ex,de:pt?fmtH(pt.deslocacao):'',km:pt?fmtH(pt.km):'',nota:pt?pt.nota||'':'',pdId:pt?pt.pdId||'':'',localId:pt?pt.localId||'':(escDe(moId,data)||{}).localId||'',novo:!pt};
+  phDiaRender();
+}
+function phDiaLe(){
+  var w=ptoDiaW; if(!w)return;
+  $$('#ptoDiaBox [data-xe]').forEach(function(i){ w.ex[+i.dataset.xe].e=i.value });
+  $$('#ptoDiaBox [data-xs]').forEach(function(i){ w.ex[+i.dataset.xs].s=i.value });
+  $$('#ptoDiaBox [data-xn]').forEach(function(i){ w.ex[+i.dataset.xn].n=i.value });
+  var g=function(id){ var el=$('#'+id); return el?el.value:null };
+  if(g('pdDe')!=null)w.de=g('pdDe'); if(g('pdKm')!=null)w.km=g('pdKm'); if(g('pdNota')!=null)w.nota=g('pdNota'); if(g('pdPd')!=null)w.pdId=g('pdPd'); if(g('pdLoc')!=null)w.localId=g('pdLoc');
+}
+function phDiaRender(){
+  var w=ptoDiaW, ov=$('#ptoDiaModal'), box=$('#ptoDiaBox'); if(!w){ ov.hidden=true; return } ov.hidden=false;
+  var m=moPorId(w.moId), hh=w.hor==='-'?null:horPor(w.hor), q=horNormal(hh), nI=q?[q.a,q.b]:null;
+  var tN=hh?horTurno(hh):(function(){ var d=0,n=0; w.ex.forEach(function(z){ var p=hParte(z.e,z.s); if(p){ d+=p.d; n+=p.n } }); return n>d?'noite':'dia' })();
+  var pds=pdsNaData(dataAlvoPD(w.data,tN)), ed=0, en=0;
+  var hx='<div class="phDia"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3 style="margin:0">'+esc(m?(m.nome||m.cat):'')+'</h3><div class="hint">'+esc(diaSem(w.data))+', '+ptbr(w.data)+'</div></div><button data-pdx="1" aria-label="Fechar">×</button></div>';
+  hx+='<div class="phSec">Horário normal</div><div class="phChips">'+horLista().map(function(x){ return '<button class="phChip'+(w.hor===x.k?' on':'')+'" data-pdh="'+esc(x.k)+'" style="background:'+horCor(x.k)+'" title="'+esc(horTxt(x))+'"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(x.e+'–'+x.s)+'</span></button>' }).join('')+
+    '<button class="phChip'+(w.hor==='-'?' on':'')+'" data-pdh="-">Sem horário</button></div>';
+  hx+='<div class="phConta">'+(q?'Horário '+esc(hh.k)+' ('+esc(horTxt(hh))+') = <b>'+f2(q.d+q.n)+' h</b> normais: <span class="phCd">'+f2(q.d)+' diurnas</span> e <span class="phCn">'+f2(q.n)+' noturnas</span>.':'Sem turno normal neste dia (por exemplo um sábado). Só contam as horas extra.')+'</div>';
+  hx+='<div class="phSec">Horas extra</div>';
+  w.ex.forEach(function(z,j){ var p=hParte(z.e,z.s), sob=false; if(p){ ed+=p.d; en+=p.n; if(nI)sob=[-1440,0,1440].some(function(o){ return Math.min(nI[1],p.b+o)-Math.max(nI[0],p.a+o)>0 }) }
+    hx+='<div class="phEx"><div class="fields" style="align-items:end">'+fld('Das','<input type="time" data-xe="'+j+'" value="'+esc(z.e)+'">')+fld('Às','<input type="time" data-xs="'+j+'" value="'+esc(z.s)+'">')+
+      '<div class="f" style="flex:1 1 180px"><label>O que fez</label><input data-xn="'+j+'" value="'+esc(z.n)+'" placeholder="ex.: carregar cabo seco" style="width:100%"></div><button data-pdxt="'+j+'" title="Tirar estas horas extra">×</button></div>'+
+      '<div class="hint">'+(p?'= <b>'+f2(p.d+p.n)+' h extra</b>: <span class="phCd">'+f2(p.d)+' diurnas</span> · <span class="phCn">'+f2(p.n)+' noturnas</span>':'Escolhe as horas.')+(sob?' <b style="color:var(--red)">· Sobrepõe-se ao horário normal.</b>':'')+'</div></div>' });
+  hx+='<button data-pdxa="1" class="phNovo">+ Acrescentar horas extra</button>';
+  hx+='<div class="fields" style="margin-top:10px;align-items:end">'+fld('Deslocação (h, total)','<input id="pdDe" class="num" style="width:90px" value="'+esc(w.de)+'">')+fld('Km','<input id="pdKm" class="num" style="width:80px" value="'+esc(w.km)+'">')+
+    fld('Parte diária','<select id="pdPd"><option value="">— sem PD —</option>'+pds.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===w.pdId?' selected':'')+'>'+esc(tipoNome(p.tipo))+' '+esc(p.num)+'</option>'}).join('')+'</select>')+
+    ((ST.locais||[]).length?fld('Local','<select id="pdLoc"><option value="">— sem local —</option>'+(ST.locais||[]).map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===w.localId?' selected':'')+'>'+esc(l.nome||'')+'</option>'}).join('')+'</select>'):'')+'</div>';
+  hx+='<div class="f" style="margin-top:6px"><label>Observações do dia</label><input id="pdNota" value="'+esc(w.nota)+'" placeholder="ex.: trabalho para Casais PIR Botão" style="width:100%"></div>';
+  var nd=q?q.d:0, nn=q?q.n:0;
+  hx+='<div class="phRes"><span>Dia: <b>'+f2(nd+nn)+' h normais + '+f2(ed+en)+' h extra</b> ('+f2(nd+ed)+' diurnas, '+f2(nn+en)+' noturnas)</span><span><button data-pdx="1">Cancelar</button> <button class="pri" data-pdok="1">Guardar</button></span></div></div>';
+  box.innerHTML=hx;
+}
+function phDiaGuarda(){
+  var w=ptoDiaW; phDiaLe();
+  var exs=w.ex.filter(function(z){ return z.e||z.s });
+  if(exs.some(function(z){ return !hParte(z.e,z.s) })){ toast('Há horas extra sem entrada ou saída. Completa-as ou tira-as.'); return }
+  var pt=pontoDe(w.moId,w.data);
+  if(!pt&&w.hor==='-'&&!exs.length&&!num(w.de)&&!num(w.km)&&!w.nota){ ptoDiaW=null; phDiaRender(); return }
+  if(pt&&pdBloqId(pt.pdId)){ avisoBloq(porId(ST.pd,pt.pdId)); return }
+  if(w.pdId&&pdBloqId(w.pdId)){ avisoBloq(porId(ST.pd,w.pdId)); return }
+  if(!pt){ pt={id:uid(),moId:w.moId,data:w.data,turno:'dia',hor:w.hor,exH:[],extra:0,deslocacao:0,nota:'',pdId:'',localId:''}; ST.ponto.push(pt); ausTira(w.moId,w.data) }
+  var deAntes=num(pt.deslocacao), pdAntes=pt.pdId, locAntes=pt.localId||'';
+  pt.hor=w.hor; pt.exH=exs.map(function(z){ return {e:z.e,s:z.s,n:z.n||''} }); ptSyncExtra(pt);
+  pt.turno=ptTurnoAuto(pt); pt.pdId=w.pdId; pt.localId=w.localId||''; pt.km=num(w.km); pt.nota=w.nota;
+  if(num(w.de)!==deAntes){ pt.deslocacao=num(w.de); pt.deslManual=true } else if(pt.pdId!==pdAntes||pt.localId!==locAntes)aplicaDeslPt(pt);
+  ptoDiaW=null; phDiaRender(); render();
+}
+(function(){
+  var ov=document.getElementById('ptoDiaModal'); if(!ov)return;
+  ov.addEventListener('click',function(e){
+    var t=e.target, x;
+    if(t===ov||t.closest('[data-pdx]')){ ptoDiaW=null; phDiaRender(); return }
+    if((x=t.closest('[data-pdh]'))){ phDiaLe(); ptoDiaW.hor=x.dataset.pdh; phDiaRender(); return }
+    if(t.closest('[data-pdxa]')){ phDiaLe(); ptoDiaW.ex.push({e:'',s:'',n:''}); phDiaRender(); return }
+    if((x=t.closest('[data-pdxt]'))){ phDiaLe(); ptoDiaW.ex.splice(+x.dataset.pdxt,1); phDiaRender(); return }
+    if(t.closest('[data-pdok]')){ phDiaGuarda(); return }
+  });
+  ov.addEventListener('change',function(e){ if(e.target.matches('[data-xe],[data-xs]')){ phDiaLe(); phDiaRender() } });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ptoDiaW){ ptoDiaW=null; phDiaRender() } });
+})();
 function renderPtoMes(){
   var ano=0, mesN=0; var dias=ptoDatas();
   $('#ptoMesLbl').textContent=ptoPerLbl();
@@ -3676,6 +3939,7 @@ function renderPtoMes(){
   }
 
   var dicas={
+    h:'Novo: cada pessoa tem o horário do dia e as horas extra com entrada e saída; as horas diurnas e noturnas contam-se sozinhas. Os outros modos continuam a funcionar como antes.',
     p:'Clica numa célula para marcar dia, noite ou limpar.',
     e:'Escreve as horas extra em decimais (1,5). Enter ou ↓ passa à pessoa seguinte, Tab ao dia seguinte. Só quem esteve presente tem caixa.',
     t:'Escreve as horas de deslocação de cada pessoa. O que escreveres aqui fica como valor teu.',
@@ -3690,6 +3954,7 @@ function renderPtoMes(){
   var diretosMO=ST.mo.filter(function(m){return m.direto!==false});
   h+='<h3 class="sec">Pessoal</h3>';
   if(!diretosMO.length)h+='<div class="empty">Sem ninguém direto no Mapa de Pessoal e Equipamento.</div>';
+  else if(ptoModo==='h')h+=horasHtml(dias,diretosMO);
   else if(ptoModo==='d')h+=detalheHtml(dias,diretosMO,ano,mesN,cabecalho);
   else{
     h+='<div class="gridWrap ptoGW"><table class="grelha'+(modoNum?' gnum':'')+'"><thead>'+cabecalho(true)+'</thead><tbody>';
@@ -3789,6 +4054,7 @@ function renderPtoMes(){
   $('#ftPto').innerHTML=totPontos+' pontos registados em '+ptoPerLbl().toLowerCase()+(nDif?' · <b>'+nDif+'</b> diferentes do plano (≠)':'')+(nFalta?' · <b>'+nFalta+'</b> do plano ainda sem ponto':'');
 
   bind('#ptoBox','click',function(e){
+    if(phClique(e))return;
     var tg=e.target.closest('[data-ptg]'); if(tg){ ptoFech[tg.dataset.ptg]=!ptoFech[tg.dataset.ptg]; renderPtoMes(); return }
     var rb=e.target.closest('[data-rep]');
     if(rb){
@@ -3849,7 +4115,7 @@ function renderPtoMes(){
     if(campoI==='e')pt.extra=num(t.value);
     else if(campoI==='k')pt.km=num(t.value);
     else { pt.deslocacao=num(t.value); pt.deslManual=true }
-    atualizaTotaisPto(); if(ptoModo==='d')atualizaTotaisDet();
+    atualizaTotaisPto(); if(ptoModo==='d')atualizaTotaisDet(); if(ptoModo==='h')atualizaTotHor(pp[0]);
   });
 
   bind('#ptoBox','keydown',function(e){
@@ -3876,6 +4142,7 @@ function renderPtoMes(){
   });
 
   bind('#ptoBox','change',function(e){
+    if(phChange(e))return;
     var t=e.target; if(t.id==='detMais'&&t.value){ if(detMais.indexOf(t.value)<0)detMais.push(t.value); render() }
   });
 
