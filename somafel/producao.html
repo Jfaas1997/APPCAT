@@ -3697,7 +3697,7 @@ function grpPto(k,nome,n,cols,topo){
 /* ---------- PONTO POR HORÁRIOS (modo «Horas»): horário do dia (D, N, …), horas extra com entrada e saída,
    e a separação automática em horas diurnas e noturnas (janela noturna 22:00–07:00, como na lei) ---------- */
 var AUS2={F:'Fé',C:'Cp',D:'Ds',T:'Tr',B:'Bx'};
-var ptoHorVista='tudo', ptoPincel='N', ptoHorNovo=null, ptoDiaW=null;
+var ptoHorVista='tudo', ptoPincel='N', ptoHorNovo=null, ptoDiaW=null, ptoHorGerir=false;
 var HOR_CORES=[215,45,268,160,330,28,190,95];
 function horPadrao(){ return [{k:'N',e:'22:00',s:'06:00',p:0},{k:'D',e:'08:30',s:'17:30',p:1}] }
 function horLista(){ if(!ST.horarios||!ST.horarios.length)ST.horarios=horPadrao(); return ST.horarios }
@@ -3736,7 +3736,7 @@ function horasHtml(dias,diretosMO){
     '<div><b>2</b><span><b>Horas extra:</b> clica no <b>+</b> do dia, na linha <b>Extra</b>, e escreve das… às… A app separa as diurnas e as noturnas (22:00–07:00).</span></div></div>';
   h+='<div class="phBarra"><div class="phGr"><span class="phLb">Pincel · horários</span><div class="phChips">'+
     L.map(function(x){ return '<button class="phChip'+(ptoPincel===x.k?' on':'')+'" data-hp="'+esc(x.k)+'" style="background:'+horCor(x.k)+'" title="Pintar '+esc(horTxt(x))+'"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(x.e+'–'+x.s)+'</span></button>' }).join('')+
-    '<button class="phChip phNovo" data-hnovo="1">+ Novo horário</button></div></div>'+
+    '<button class="phChip phNovo" data-hnovo="1">+ Novo horário</button>'+(L.length>2?'<button class="phChip phNovo" data-hgerir="1">Apagar horários…</button>':'')+'</div></div>'+
     '<div class="phGr"><span class="phLb">Pincel · ausências</span><div class="phChips">'+
     Object.keys(AUS_T).map(function(k){ return '<button class="phChip'+(ptoPincel==='a:'+k?' on':'')+'" data-hp="a:'+k+'" style="background:'+AUS_T[k].cor+'"><b>'+AUS2[k]+'</b> '+esc(AUS_T[k].nome)+'</button>' }).join('')+
     '<button class="phChip'+(ptoPincel==='x'?' on':'')+'" data-hp="x">Apagar</button></div></div>'+
@@ -3750,6 +3750,15 @@ function horasHtml(dias,diretosMO){
       fld('Pausa (h)','<input id="phNp" class="num" style="width:60px" value="'+esc(ptoHorNovo.p)+'">')+
       '<button class="pri" data-hnovook="1">Criar</button><button data-hnovofecha="1">Cancelar</button><span class="hint">'+esc(cnt)+'</span>'+
       (ptoHorNovo.erro?'<span style="color:var(--red)">'+esc(ptoHorNovo.erro)+'</span>':'')+'</div>';
+  }
+  if(ptoHorGerir){
+    var usos={}; (ST.ponto||[]).forEach(function(pt){ var c=horCod(pt); if(c)usos[c]=(usos[c]||0)+1 });
+    h+='<div class="phNovoBox" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;align-items:center"><b>Apagar horários</b><button data-hgfecha="1">Fechar</button></div>'+
+      '<div class="hint">D e N são os horários base e não se apagam. Um horário que já está em dias de ponto só se apaga trocando-o primeiro por outro nesses dias.</div><table style="width:auto"><tbody>'+
+      L.map(function(x){ var u=usos[x.k]||0, base=(x.k==='D'||x.k==='N');
+        return '<tr><td><span class="phChip" style="background:'+horCor(x.k)+';min-height:28px"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(horTxt(x))+'</span></span></td><td class="hint">'+(u?u+(u===1?' dia':' dias')+' de ponto (todos os períodos)':'sem dias')+'</td><td>'+
+          (base?'<span class="hint">base</span>':u?'Trocar por <select data-hgtroca="'+esc(x.k)+'">'+L.filter(function(y){return y.k!==x.k}).map(function(y){ return '<option value="'+esc(y.k)+'">'+esc(y.k+' '+y.e+'–'+y.s)+'</option>' }).join('')+'</select> <button data-hgapaga="'+esc(x.k)+'">Trocar e apagar</button>':'<button data-hgapaga="'+esc(x.k)+'">Apagar</button>')+'</td></tr>' }).join('')+
+      '</tbody></table></div>';
   }
   var nCol=dias.length+11;
   h+='<div class="gridWrap ptoGW"><table class="grelha gHor"><thead><tr><th class="stick">Pessoa</th><th class="phSubH"></th>';
@@ -3829,6 +3838,18 @@ function phClique(e){
   if((x=t.closest('[data-hp]'))){ ptoPincel=x.dataset.hp; renderPtoMes(); return true }
   if((x=t.closest('[data-hv]'))){ ptoHorVista=x.dataset.hv; renderPtoMes(); return true }
   if(t.closest('[data-hnovo]')){ var ks=horLista().map(function(h){return h.k}), sug='N2', i=2; while(ks.indexOf(sug)>=0)sug='N'+(++i); ptoHorNovo={k:sug,e:'',s:'',p:'0',erro:''}; renderPtoMes(); return true }
+  if(t.closest('[data-hgerir]')){ ptoHorGerir=!ptoHorGerir; renderPtoMes(); return true }
+  if(t.closest('[data-hgfecha]')){ ptoHorGerir=false; renderPtoMes(); return true }
+  if((x=t.closest('[data-hgapaga]'))){ var kA=x.dataset.hgapaga; if(kA==='D'||kA==='N')return true;
+    var sel=document.querySelector('[data-hgtroca="'+kA+'"]'), para=sel?sel.value:'', afet=(ST.ponto||[]).filter(function(pt){ return pt.hor===kA });
+    var bloq=afet.filter(function(pt){ return pdBloqId(pt.pdId) });
+    if(afet.length&&!para)return true;
+    if(!confirm(afet.length?'Trocar o horário '+kA+' por '+para+' em '+afet.length+(afet.length===1?' dia':' dias')+' de ponto e apagar o '+kA+'? ↶ desfaz.':'Apagar o horário '+kA+'?'))return true;
+    var hP=horPor(para);
+    afet.forEach(function(pt){ pt.hor=para; if(hP)pt.turno=horTurno(hP) });
+    ST.horarios=horLista().filter(function(h){ return h.k!==kA }); if(ptoPincel===kA)ptoPincel='N';
+    if(ST.horarios.length<=2)ptoHorGerir=false;
+    render(); toast('Horário '+kA+' apagado'+(afet.length?'; '+afet.length+' dias passaram para '+para:'')+'.'+(bloq.length?' Atenção: '+bloq.length+' desses dias estão em partes diárias bloqueadas.':'')); return true }
   if(t.closest('[data-hnovofecha]')){ ptoHorNovo=null; renderPtoMes(); return true }
   if(t.closest('[data-hnovook]')){ var n=ptoHorNovo; n.k=String($('#phNk').value||'').trim().toUpperCase(); n.e=$('#phNe').value; n.s=$('#phNs').value; n.p=$('#phNp').value;
     if(!n.k){ n.erro='Escolhe um código (ex.: N2).'; renderPtoMes(); return true }

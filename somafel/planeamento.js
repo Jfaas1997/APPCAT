@@ -253,17 +253,17 @@ async function ptMicro(o, D, W) {
   }
   function desenhaM() {
     const dias = ptDias(M.ini, ptAdd(M.ini, M.n - 1)), hj = piIso(new Date()), E = ptEstados(), fds = d => { const x = piD(d).getDay(); return x === 0 || x === 6 };
-    const eqs = P.equipas.map(e => ({ id: e.id, nome: e.nome, e })).concat(T.some(t => !t.equipa_ref || !P.equipas.some(e => e.id === t.equipa_ref)) ? [{ id: '', nome: 'Sem equipa' }] : []);
+    const eqs = P.equipas.map(e => ({ id: e.id, nome: e.nome, e })).concat(!P.equipas.length || T.some(t => !t.equipa_ref || !P.equipas.some(e => e.id === t.equipa_ref)) ? [{ id: '', nome: 'Sem equipa' }] : []);
     const chip = t => { const m = t.linha_id ? E[t.linha_id + '|' + t.data] : null;
       return '<button class="tk" data-tk="' + t.id + '">' + (t.turno !== 'sem' ? '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '" title="' + (m ? PT_ST[m.st][0] : 'Interdição ainda não está em nenhum PTI') + '"></i>' : '') + esc(t.titulo) + '<small>' + esc([t.postes, (t.hi || '') + (t.hf ? '–' + t.hf : ''), t.qt != null ? t.qt + ' ' + (t.un || '') : '', t.material && t.material.itens && t.material.itens.length ? t.material.itens.length + ' peças' : ''].filter(x => String(x || '').trim()).join(' · ')) + '</small></button>' };
     let h = '<div class="mc"><div class="mcTb"><button id="mcAnt">◀</button><input type="date" id="mcIni" value="' + M.ini + '"><button id="mcSeg">▶</button><button id="mcHoje">Esta semana</button><select id="mcN"><option value="7"' + (M.n === 7 ? ' selected' : '') + '>7 dias</option><option value="14"' + (M.n === 14 ? ' selected' : '') + '>14 dias</option></select><span class="sp" style="flex:1"></span><button id="mcPr">Imprimir</button></div>'
       + (P.equipas.length ? '' : '<p class="hint">Não há equipas na Produção desta obra (MO e EQ › Escala). As tarefas ficam «sem equipa» até as criares lá.</p>')
       + '<table class="mcG"><thead><tr><th style="width:170px">Equipa</th>' + dias.map(d => { const x = piD(d); return '<th class="' + (fds(d) ? 'fds ' : '') + (d === hj ? 'hj' : '') + '">' + 'Dom,Seg,Ter,Qua,Qui,Sex,Sáb'.split(',')[x.getDay()] + ' ' + x.getDate() + '/' + (x.getMonth() + 1) + '</th>' }).join('') + '</tr></thead><tbody>'
-      + '<tr class="pl"><td class="eq"><div class="eqN">Do plano</div><div class="eqS">trabalhos marcados no plano para esse dia; clica para criar a tarefa</div></td>' + dias.map(d => '<td class="' + (fds(d) ? 'fds' : '') + '">' + (D.linhas || []).filter(l => (l.noites || {})[d]).map(l => { const n = T.filter(t => t.linha_id === l.id && t.data === d).length, m = E[l.id + '|' + d];
-          return '<button class="tk lp' + (n ? ' ja' : '') + '" data-lp="' + l.id + '" data-d="' + d + '">' + (ptSemInt(l) ? '' : '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '"></i>') + esc(ptNome(l)) + '<small>' + esc([l.frente, (l.turno === 'dia' ? 'dia' : ptSemInt(l) ? 'sem interdição' : 'noite')].filter(Boolean).join(' · ')) + (n ? ' · ✓ ' + n + ' tarefa' + (n === 1 ? '' : 's') : '') + '</small></button>' }).join('') + '</td>').join('') + '</tr>'
+      + ((D.linhas || []).length ? '<tr class="pl"><td class="eq"><div class="eqN">Do plano</div><div class="eqS">trabalhos marcados no plano para esse dia; clica para criar a tarefa</div></td>' + dias.map(d => '<td class="' + (fds(d) ? 'fds' : '') + '">' + (D.linhas || []).filter(l => (l.noites || {})[d]).map(l => { const n = T.filter(t => t.linha_id === l.id && t.data === d).length, m = E[l.id + '|' + d];
+          return '<button class="tk lp' + (n ? ' ja' : '') + '" data-lp="' + l.id + '" data-d="' + d + '">' + (ptSemInt(l) ? '' : '<i class="nt ' + (m ? PT_ST[m.st][1] : '') + '"></i>') + esc(ptNome(l)) + '<small>' + esc([l.frente, (l.turno === 'dia' ? 'dia' : ptSemInt(l) ? 'sem interdição' : 'noite')].filter(Boolean).join(' · ')) + (n ? ' · ✓ ' + n + ' tarefa' + (n === 1 ? '' : 's') : '') + '</small></button>' }).join('') + '</td>').join('') + '</tr>' : '')
       + eqs.map(q => '<tr><td class="eq"><div class="eqN">' + esc(q.nome) + '</div>' + (q.e ? '<div class="eqS">' + esc([q.e.turno, q.e.lider ? 'líder: ' + (moN[q.e.lider] || '') : '', (q.e.pessoas || []).length + ' pessoas'].filter(Boolean).join(' · ')) + '</div>' : '') + '</td>'
         + dias.map(d => { const ts = T.filter(t => (q.id ? t.equipa_ref === q.id : (!t.equipa_ref || !P.equipas.some(e => e.id === t.equipa_ref))) && t.data === d), esc2 = q.id ? new Set(P.escala.filter(x => x.equipaId === q.id && x.data === d).map(x => x.moId)).size : 0;
-          return '<td class="' + (fds(d) ? 'fds' : '') + '">' + (esc2 ? '<div class="pes">' + esc2 + ' na escala</div>' : '') + ts.map(chip).join('') + (q.id ? '<button class="add" data-add="' + esc(q.id) + '" data-d="' + d + '">+</button>' : '') + '</td>' }).join('') + '</tr>').join('')
+          return '<td class="' + (fds(d) ? 'fds' : '') + '">' + (esc2 ? '<div class="pes">' + esc2 + ' na escala</div>' : '') + ts.map(chip).join('') + (q.id || !P.equipas.length ? '<button class="add" data-add="' + esc(q.id) + '" data-d="' + d + '">+</button>' : '') + '</td>' }).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     W.innerHTML = h;
     const q = s => W.querySelector(s);
@@ -274,7 +274,7 @@ async function ptMicro(o, D, W) {
     q('#mcN').onchange = async e => { M.n = +e.target.value; await carrega(); desenhaM() };
     q('#mcPr').onclick = () => imprimeM(dias, eqs);
     W.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => formTarefa(T.find(t => t.id === b.dataset.tk), false));
-    W.querySelectorAll('[data-add]').forEach(b => b.onclick = () => formTarefa({ equipa_ref: b.dataset.add, data: b.dataset.d, turno: (P.equipas.find(e => e.id === b.dataset.add) || {}).turno === 'dia' ? 'dia' : 'noite', titulo: '' }, true));
+    W.querySelectorAll('[data-add]').forEach(b => b.onclick = () => formTarefa({ equipa_ref: b.dataset.add || null, data: b.dataset.d, turno: (P.equipas.find(e => e.id === b.dataset.add) || {}).turno === 'dia' ? 'dia' : 'noite', titulo: '' }, true));
     W.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { const l = D.linhas.find(x => x.id === b.dataset.lp), d = b.dataset.d, tu = l.turno || 'noite', hs = defHoras(l, d);
       const eq = P.equipas.find(e => (e.turno || 'noite') === (tu === 'sem' ? 'dia' : tu)) || P.equipas[0] || {};
       formTarefa({ linha_id: l.id, equipa_ref: eq.id || '', data: d, turno: tu, hi: hs.hi, hf: hs.hf, titulo: l.tr || ptNome(l), rubrica: l.rub || '', postes: l.postes || '', un: l.un || '' }, true) });
@@ -315,4 +315,17 @@ async function ptExec(o, W) {
       try { await ok(sb.from('execucoes').update({ estado: 'devolvido', validado_por: S.eu.id, validado_em: new Date().toISOString(), comentario: v.c || null }).eq('id', b.dataset.dx)); await carrega(); desenha() } catch (e) { aviso(erroTxt(e), true) } });
   }
   if (await carrega()) desenha();
+}
+
+
+/* ---------- plano diário sem plano de trabalhos (Planeamento › Plano diário) ----------
+   A mesma grelha dias × equipas do «Dia a dia por equipa»; se a obra tiver plano de trabalhos, aparece também a linha «Do plano». */
+function ptDiarioHtml() {
+  return '<div id="ptEd" style="position:relative;background:transparent"><style>#ptEd .vazio{padding:40px;text-align:center;color:var(--muted)}#ptEd .nt{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--brand);border:1px solid #b39200;vertical-align:middle}' + PT_MICRO_CSS + '</style><div id="ptW"></div></div>';
+}
+function ptDiarioLiga(el, o) {
+  const W = el.querySelector('#ptW'); if (!W) return;
+  const P = (typeof PIS !== 'undefined' ? PIS : []).find(x => x.tipo === 'pt'), D = P ? JSON.parse(JSON.stringify(P.dados || {})) : { linhas: [] };
+  D.linhas = D.linhas || [];
+  ptMicro(o, D, W);
 }
