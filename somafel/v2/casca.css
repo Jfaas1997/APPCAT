@@ -33,14 +33,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* estrutura */
 #app{display:grid;grid-template-columns:var(--lw) minmax(0,1fr);grid-template-rows:var(--th) minmax(0,1fr);grid-template-areas:"top top" "lado area";height:100vh;height:100dvh;transition:grid-template-columns .25s var(--ease)}
-:root[data-lado="c"]{--lw:64px}
 
 /* barra de cima */
 #top{grid-area:top;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--sf);border-bottom:1px solid var(--bd);min-width:0;z-index:30}
 #marca{display:flex;align-items:center;gap:10px;flex:none;background:none;border:0;padding:0}
 #marca img{height:34px;border-radius:4px;display:block}
 .sep{width:1px;height:28px;background:var(--bd);flex:none}
-#bMenu{display:none}
 #obraSel{position:relative;flex:none}
 #bObra{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 12px;background:var(--bg);border:1px solid var(--bd2);border-radius:8px;max-width:340px}
 #bObra .k{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}
@@ -89,9 +87,6 @@ kbd{font-family:var(--mono);font-size:11px;color:var(--mu);border:1px solid var(
 #bBib.on{border-color:var(--brand);background:rgba(249,209,21,.14);color:#fff}
 #bLado{width:36px;height:36px;border:0;background:transparent;color:var(--navtx);border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none}
 #bLado:hover{background:var(--nav2);color:#fff}
-:root[data-lado="c"] #bLado .ic{transform:rotate(180deg)}
-:root[data-lado="c"] #ladoTopo{flex-direction:column}
-:root[data-lado="c"] #bBib{flex:none;width:44px;justify-content:center;padding:0}
 #menu{display:flex;flex-direction:column;flex:1;min-height:0}
 .voltar{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border:0;border-bottom:1px solid rgba(255,255,255,.14);background:transparent;color:var(--brand);font-weight:500;font-size:13.5px;text-align:left;margin-bottom:8px;white-space:nowrap}
 .voltar:hover{background:var(--nav2)}
@@ -105,10 +100,6 @@ kbd{font-family:var(--mono);font-size:11px;color:var(--mu);border:1px solid var(
 .it .s{opacity:.55;width:14px;height:14px}
 .it .q{font-size:11px;font-weight:600;background:var(--brand);color:#12161C;border-radius:999px;padding:0 6px}
 #ladoPe{margin-top:auto;border-top:1px solid var(--nav3);padding-top:10px}
-:root[data-lado="c"] .it .t,:root[data-lado="c"] .it .s,:root[data-lado="c"] .gT,:root[data-lado="c"] .voltar span,:root[data-lado="c"] .mTit span,:root[data-lado="c"] #bBib span{display:none}
-:root[data-lado="c"] .it{justify-content:center;padding:7px 0}
-:root[data-lado="c"] .it .q{position:absolute;margin:-18px 0 0 22px}
-:root[data-lado="c"] .voltar,:root[data-lado="c"] .mTit{justify-content:center;padding-left:0;padding-right:0}
 
 /* biblioteca */
 #bibPop{position:fixed;top:calc(var(--th) + 8px);left:calc(var(--lw) + 8px);width:320px;z-index:60;background:var(--sf);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px;animation:aparece .18s var(--ease)}
@@ -153,6 +144,15 @@ iframe.fr.ver{visibility:visible}
 .rI.on .q{background:var(--sf)}
 #cmd .pe{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu)}
 
+/* barra escondida: o conteúdo usa a largura toda; a barra aparece por cima ao passar o rato à esquerda ou pelo ☰ */
+:root[data-lado="h"]{--lw:0px}
+#ladoZona{display:none}
+@media (min-width:821px){
+ :root[data-lado="h"] #lado{position:fixed;left:0;top:var(--th);bottom:0;width:248px;transform:translateX(-102%);transition:transform .2s var(--ease);box-shadow:none;z-index:40}
+ :root[data-lado="h"][data-espreita] #lado{transform:none;box-shadow:var(--sh)}
+ :root[data-lado="h"] #ladoZona{display:block;position:fixed;left:0;top:var(--th);bottom:0;width:6px;z-index:39}
+}
+
 /* avisos rápidos */
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:100;box-shadow:var(--sh);animation:aparece .2s}
 
@@ -163,8 +163,7 @@ iframe.fr.ver{visibility:visible}
  #marca,.sep{display:none}
  #lado{position:fixed;left:0;top:var(--th);bottom:0;width:280px;transform:translateX(-105%);transition:transform .25s var(--ease);box-shadow:var(--sh)}
  :root[data-gaveta] #lado{transform:none}
- :root[data-lado="c"]{--lw:248px}
- #bLado{display:none}
+  #bLado{display:none}
  #procura{flex:0 0 42px;justify-content:center;padding:0}#procura span,#procura kbd{display:none}
  #bObra .cc{display:none}#bObra .k b{max-width:130px}
  #gravado{display:none}

@@ -73,7 +73,7 @@ const I = {
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5', bell: 'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',
   sun: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z', chev: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', down: 'M6 9l6 6 6-6',
-  x: 'M6 6l12 12M18 6L6 18', menu: 'M3 6h18M3 12h18M3 18h18', sair: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', ext: 'M14 3h7v7M21 3l-9 9M19 14v6H4V5h6'
+  x: 'M6 6l12 12M18 6L6 18', pin: 'M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z', menu: 'M3 6h18M3 12h18M3 18h18', sair: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', ext: 'M14 3h7v7M21 3l-9 9M19 14v6H4V5h6'
 };
 const ico = (k, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (I[k] || I.list) + '"/></svg>';
 
@@ -171,7 +171,7 @@ function casca() {
   const ini = (S.eu.nome || '?').split(/\s+/).filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
   $('#raiz').innerHTML = '<div id="app">'
     + '<header id="top">'
-    + '<button class="ib" id="bMenu" aria-label="Abrir o menu">' + ico('menu') + '</button>'
+    + '<button class="ib" id="bMenu" aria-label="Mostrar ou esconder o menu (Ctrl+B)" title="Mostrar / esconder o menu (Ctrl+B)">' + ico('menu') + '</button>'
     + '<button id="marca" aria-label="Início"><img src="../logo-somafel.png" alt="SOMAFEL"></button><span class="sep"></span>'
     + '<div id="obraSel"><button id="bObra" aria-haspopup="listbox" aria-expanded="false"><span class="k"><small>Obra</small><b id="oNome"></b></span><span class="cc" id="oCC"></span>' + ico('down') + '</button><div class="pop" id="obrasPop" role="listbox" hidden></div></div>'
     + '<button id="procura" aria-label="Pesquisa global">' + ico('search') + '<span>Procurar ecrã, obra, poste, pessoa…</span><kbd>Ctrl K</kbd></button>'
@@ -185,10 +185,10 @@ function casca() {
     + '<button class="pItem" id="bSair">' + ico('sair') + 'Sair</button></div></div>'
     + '</header>'
     + '<nav id="lado" aria-label="Navegação"><div id="ladoTopo">'
-    + '<button id="bLado" aria-label="Recolher ou expandir o menu (Ctrl+B)" title="Recolher / expandir (Ctrl+B)">' + ico('chev') + '</button></div>'
-    + '<div id="menu"></div></nav><div class="pop" id="bibPop" role="dialog" aria-label="Biblioteca" hidden></div>'
+    + '<button id="bLado"></button></div>'
+    + '<div id="menu"></div></nav><div id="ladoZona" aria-hidden="true"></div><div class="pop" id="bibPop" role="dialog" aria-label="Biblioteca" hidden></div>'
     + '<main id="area"></main></div>';
-  $('#bMenu').onclick = () => R.toggleAttribute('data-gaveta');
+  $('#bMenu').onclick = () => { if (matchMedia('(max-width:820px)').matches) R.toggleAttribute('data-gaveta'); else lado() };
   $('#marca').onclick = () => { if (S.obra) { S.mod = null; abreItem(menuObra(S.obra)[0][1][0]) } else abreItem(menuOrg()[0][1][0]) };
   $('#bObra').onclick = e => { e.stopPropagation(); pop('#obrasPop', rObras) };
   $('#procura').onclick = abreCmd;
@@ -196,7 +196,15 @@ function casca() {
   $('#bEu').onclick = e => { e.stopPropagation(); pop('#euPop') };
   $('#bSair').onclick = async () => { await sb.auth.signOut(); location.reload() };
   $('#bTema').onclick = () => tema(temaAtual() === 'escuro' ? 'claro' : 'escuro');
-  $('#bLado').onclick = lado;
+  $('#bLado').onclick = () => lado(R.getAttribute('data-lado') === 'h' && R.hasAttribute('data-espreita') ? 'fixa' : null);
+  /* barra escondida: aparece por cima do conteúdo ao passar o rato junto à margem esquerda (com um pequeno atraso) */
+  let tE = 0, tS = 0;
+  const espreita = on => { clearTimeout(tE); clearTimeout(tS); if (on) R.setAttribute('data-espreita', ''); else R.removeAttribute('data-espreita') };
+  $('#ladoZona').onmouseenter = () => { clearTimeout(tS); tE = setTimeout(() => espreita(true), 300) };
+  $('#ladoZona').onmouseleave = () => clearTimeout(tE);
+  $('#lado').onmouseenter = () => clearTimeout(tS);
+  $('#lado').onmouseleave = () => { if (R.hasAttribute('data-espreita')) tS = setTimeout(() => { if (!$$('.pop').some(p => !p.hidden)) espreita(false) }, 250) };
+  rLadoBtn();
   if ($('#bBib')) $('#bBib').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'lado') };
   $('#bBibTop').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'topo') };
   document.addEventListener('click', e => { $$('.pop').forEach(p => { if (!p.hidden && !p.contains(e.target)) p.hidden = true }); $$('[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')); rBibBtn() });
@@ -210,7 +218,16 @@ function pop(sel, render) {
   rBibBtn();
 }
 function fechaPops() { $$('.pop').forEach(x => x.hidden = true); rBibBtn() }
-function lado() { const c = R.getAttribute('data-lado') === 'c'; if (c) R.removeAttribute('data-lado'); else R.setAttribute('data-lado', 'c'); try { localStorage.setItem('v2lado', c ? 'e' : 'c') } catch (e) { } }
+/* barra lateral: aberta (empurra o conteúdo) ou escondida (aparece por cima ao passar o rato à esquerda ou no ☰) */
+function lado(modo) {
+  const esc = R.getAttribute('data-lado') === 'h', fica = modo === 'fixa' ? false : modo === 'esconde' ? true : !esc;
+  if (fica) R.setAttribute('data-lado', 'h'); else R.removeAttribute('data-lado');
+  R.removeAttribute('data-espreita');
+  try { localStorage.setItem('v2lado', fica ? 'h' : 'e') } catch (e) { }
+  rLadoBtn() }
+function rLadoBtn() {
+  const b = $('#bLado'); if (!b) return; const esc = R.getAttribute('data-lado') === 'h';
+  b.innerHTML = ico(esc ? 'pin' : 'chev'); b.title = esc ? 'Fixar o menu aberto (Ctrl+B)' : 'Esconder o menu (Ctrl+B)'; b.setAttribute('aria-label', b.title) }
 function tema(t) { R.setAttribute('data-tema', t); try { localStorage.setItem('tema', t) } catch (e) { } Object.values(FR).forEach(f => temaEm(f)); rTema() }
 function temaEm(f) { try { f.contentDocument.documentElement.setAttribute('data-tema', temaAtual()) } catch (e) { } }
 function rTema() { const e = temaAtual() === 'escuro'; const b = $('#bTema'); b.innerHTML = ico(e ? 'sun' : 'moon'); b.title = e ? 'Mudar para modo claro' : 'Mudar para modo escuro'; b.setAttribute('aria-label', b.title) }
@@ -262,7 +279,7 @@ function rLado() {
   m.innerHTML = h;
   const vb = $('#bVolta'); if (vb) vb.onclick = voltar;
   $$('.it', m).forEach(b => b.onclick = () => {
-    R.removeAttribute('data-gaveta');
+    R.removeAttribute('data-gaveta'); R.removeAttribute('data-espreita');
     const k = b.dataset.k;
     if (k === '_todas') { mudaObra(null); return }
     const it = itens.find(x => x.k === k); if (!it) return;
