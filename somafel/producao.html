@@ -1083,6 +1083,7 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
     <div class="scroll"><div class="pad" id="recBox"></div></div>
   </div>
 
+  <style>:root[data-pto-so="eqp"] #ptoVistas [data-pv="mes"],:root[data-pto-so="eqp"] #ptoVistas [data-pv="aus"],:root[data-pto-so="ponto"] #ptoVistas [data-pv="esc"],:root[data-pto-so="ponto"] #ptoVistas [data-pv="onde"]{display:none}</style>
   <!-- PONTO -->
   <div class="view" id="vPto">
     <div class="bar">
@@ -2945,6 +2946,7 @@ function textoPontoPlano(r){
   return 'Ponto: '+r.n+' registos criados'+(r.l?', local preenchido em '+r.l:'')+'.'+(r.bl?' '+r.bl+' sem ligação a PD (parte diária bloqueada).':'');
 }
 function renderPto(){
+  var phT_=$('#phTit'); if(phT_&&document.documentElement.dataset.ptoSo)phT_.textContent=document.documentElement.dataset.ptoSo==='eqp'?'Equipas':'Ponto';
   var mes_=ptoVista==='mes';
   $$('#ptoMesCtl').forEach(function(x){ x.hidden=!mes_ });
   $$('#ptoVistas [data-pv]').forEach(function(b){ b.classList.toggle('on',b.dataset.pv===ptoVista) });

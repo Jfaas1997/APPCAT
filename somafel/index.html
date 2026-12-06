@@ -287,7 +287,7 @@ setTimeout(function(){var e=document.getElementById('splash');if(e&&e.dataset.es
 <script>try{new MutationObserver(function(m,o){if(document.querySelector('#raiz #entrada')){var e=document.getElementById('splash');if(e&&e.dataset.estatico&&!e.dataset.adot){e.classList.add('fim');setTimeout(function(){e.remove()},450)}o.disconnect()}}).observe(document.getElementById('raiz'),{childList:true})}catch(e){}</script>
 <div id="avisos" aria-live="polite"></div>
 <script>window.__mvCentral=1</script><script src="design.js?v=20261105c"></script><script src="interdicoes.js?v=20261203b"></script>
-<script src="planeamento.js?v=20261205a"></script>
+<script src="planeamento.js?v=20261205b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://dnllrbgzkgrerkybtjjl.supabase.co';
@@ -2109,7 +2109,7 @@ async function sinaisEsq(e,adm,fim){
        +L.map(x=>'<tr><td>'+inp(x,'sinal','78px')+'</td><td>'+inp(x,'linha','56px')+'</td><td>'+inp(x,'via','44px')+'</td><td>'+inp(x,'pk','84px','000+000')+'</td><td>'+inp(x,'obs','120px')+'</td>'
          +'<td><input type="checkbox" data-c="'+x.id+'"'+(x.confirmado?' checked':'')+(adm?'':' disabled')+'></td><td>'+(adm?'<button class="x" data-x="'+x.id+'">×</button>':'')+'</td></tr>').join('')+'</tbody></table>'
        :'<p class="hint">Ainda não há sinais lidos para este esquema.</p>')
-     +(adm?'<div class="bt" style="justify-content:flex-start;margin-top:10px"><button id="sN">+ Sinal</button><button id="sT">Confirmar todos</button></div>':'')+'</div></div>'
+     +(adm?'<div class="bt" style="justify-content:flex-start;margin-top:10px;flex-wrap:wrap"><button id="sN">+ Sinal</button><button id="sL" title="Lê os nomes dos sinais e o km mais próximo no desenho. Entram por confirmar.">Ler sinais do desenho</button><button id="sT">Confirmar todos</button></div><p class="hint" id="sLp" style="margin:6px 0 0">'+esc(lendo||'')+'</p>':'')+'</div></div>'
      +'<div class="bt"><button id="sF">Fechar</button></div>';
     $('#sF',w.corpo).onclick=()=>{w.fecha();fim&&fim()};
     if(!adm)return;
@@ -2119,11 +2119,77 @@ async function sinaisEsq(e,adm,fim){
     w.corpo.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{try{await ok(sb.from('esquema_sinais').delete().eq('id',b.dataset.x));await carrega();desenha()}catch(x){aviso(erroTxt(x),true)}});
     $('#sN',w.corpo).onclick=async()=>{const v=await formulario('Novo sinal',[{id:'s',rotulo:'Sinal',obrig:true,ph:'ex.: S12/M12'},{id:'l',rotulo:'Linha',ph:'ex.: Linha do Norte'},{id:'v',rotulo:'Via',ph:'A, D…'},{id:'p',rotulo:'PK',ph:'198+247'}],'Adicionar');if(!v)return;
       try{await ok(sb.from('esquema_sinais').insert({esquema_id:e.id,sinal:v.s,linha:v.l||null,via:v.v||null,pk:normPK(v.p)||null}));await carrega();desenha()}catch(x){aviso(erroTxt(x),true)}};
+    $('#sL',w.corpo).onclick=()=>ler();
     $('#sT',w.corpo).onclick=async()=>{if(!await confirmar('Confirmar todos os sinais deste esquema? Só o faças depois de os veres no desenho.','Confirmar todos'))return;
       try{await ok(sb.from('esquema_sinais').update({confirmado:true}).eq('esquema_id',e.id));await carrega();desenha()}catch(x){aviso(erroTxt(x),true)}};
   }
+  let lendo='';
+  async function ler(){
+    if(lendo&&!/^(Li|Não|Erro)/.test(lendo))return;
+    const msg=t=>{lendo=t;const el=$('#sLp',w.corpo);if(el)el.textContent=t};
+    try{msg('A abrir o desenho…');const r=await sb.storage.from('documentos').download(e.ficheiro);if(r.error)throw r.error;
+      const achados=await lerSinaisDesenho(await r.data.arrayBuffer(),msg);
+      const ja=new Set(L.map(x=>sinNorm(x.sinal)));const novos=achados.filter(a=>!ja.has(sinNorm(a.sinal)));
+      if(novos.length)await ok(sb.from('esquema_sinais').insert(novos.map(a=>({esquema_id:e.id,sinal:a.sinal,pk:a.pk||null,obs:a.obs||null,confirmado:false}))));
+      await carrega();msg(achados.length?'Li '+achados.length+' sinais ('+novos.length+' novos'+(achados.length-novos.length?', '+(achados.length-novos.length)+' já estavam':'')+'), '+achados.filter(a=>a.pk).length+' com km. Confirma-os no desenho; os que faltarem acrescenta-os com «+ Sinal».':'Não consegui ler sinais neste desenho. Acrescenta-os com «+ Sinal».');desenha()}
+    catch(x){msg('Erro ao ler: '+erroTxt(x))}}
   desenha();
+  /* esquema sem sinais: tenta ler logo (só quem pode editar) */
+  if(adm&&!L.length)ler();
 }
+
+/* ---------- leitura automática dos sinais e dos km de um esquema de sinalização ----------
+   Os esquemas da IP são desenhos vetoriais em que o texto costuma vir em curvas: usa-se a camada de texto
+   se existir; senão, leitura ótica (Tesseract) da página em 4 rotações (os km estão escritos na vertical).
+   O km de cada sinal é o rótulo de km mais próximo ao longo da via, na fila de rótulos da linha principal. */
+async function lerSinaisDesenho(buf,prog){
+  prog=prog||(()=>{});await carregaPdfJs();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise,res=new Map();
+  for(let pn=1;pn<=pdf.numPages;pn++){
+    const pg=await pdf.getPage(pn),v0=pg.getViewport({scale:1}),sc=Math.min(6,4600/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:sc});
+    let pal=[];
+    const tc=await pg.getTextContent(),its=tc.items.filter(i=>i.str.trim());
+    if(its.length>20){its.forEach(i=>{const [x,y]=v.convertToViewportPoint(i.transform[4],i.transform[5]);pal.push({t:i.str.trim(),x,y,c:99})})}
+    else{
+      prog('A preparar a leitura da página '+pn+' de '+pdf.numPages+'…');
+      const cv=document.createElement('canvas');cv.width=Math.round(v.width);cv.height=Math.round(v.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:cx,viewport:v}).promise;
+      await carregaJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',()=>window.Tesseract);
+      const W=cv.width,H=cv.height,wk=await Tesseract.createWorker('eng');await wk.setParameters({tessedit_pageseg_mode:'11'});
+      try{for(const rot of [0,90,180,270]){
+        prog('A ler a página '+pn+' de '+pdf.numPages+' ('+(1+[0,90,180,270].indexOf(rot))+' de 4)… pode demorar um minuto.');
+        const c2=document.createElement('canvas'),x2=c2.getContext('2d');if(rot%180){c2.width=H;c2.height=W}else{c2.width=W;c2.height=H}
+        if(rot===90){x2.translate(0,W);x2.rotate(-Math.PI/2)}else if(rot===180){x2.translate(W,H);x2.rotate(Math.PI)}else if(rot===270){x2.translate(H,0);x2.rotate(Math.PI/2)}
+        x2.drawImage(cv,0,0);
+        const {data}=await wk.recognize(c2);
+        (data.words||[]).forEach(wd=>{const a=(wd.bbox.x0+wd.bbox.x1)/2,b=(wd.bbox.y0+wd.bbox.y1)/2;
+          const [x,y]=rot===0?[a,b]:rot===180?[W-a,H-b]:rot===90?[W-b,a]:[b,H-a];pal.push({t:wd.text.trim(),x,y,c:wd.confidence})})}}
+      finally{await wk.terminate()}}
+    sinaisDePalavras(pal).forEach(s=>{const k=sinNorm(s.sinal),o=res.get(k);if(!o||(!o.pk&&s.pk))res.set(k,s)})}
+  return [...res.values()].sort((a,b)=>String(a.pk||'~').localeCompare(String(b.pk||'~'))||a.sinal.localeCompare(b.sinal,'pt',{numeric:true}))}
+/* parte pura (testável): palavras {t,x,y,c} -> [{sinal,pk,obs}] */
+function sinaisDePalavras(pal){
+  const pks=[],sig=[];
+  pal.forEach(p=>{const t=p.t.replace(/\|/g,'/');const m=t.match(/(\d{1,3})[.,](\d{3})/);
+    if(m&&t.length<=9){if(p.c>=40)pks.push({v:+(m[1]+'.'+m[2]),x:p.x,y:p.y});return}
+    /* o nome do sinal vem muitas vezes colado ao desenho do sinal («S11/M11H-O-…»): a leitura dá-lhe pouca confiança, mas o padrão é estrito */
+    for(const q of t.matchAll(/(?<![A-Z])([SMCI]\d{1,2}(?:\/[SM]\d{1,2})?)(?![0-9])/g))if(!/^[A-Z]0/.test(q[1])&&(p.c>=15||q[1].includes('/')||q.index===0))sig.push({s:q[1],x:p.x,y:p.y,c:p.c})});
+  if(!sig.length)return [];
+  const fit=ax=>{const per=ax==='x'?'y':'x',rows=new Map();pks.forEach(p=>{const k=Math.round(p[per]/60);(rows.get(k)||rows.set(k,[]).get(k)).push(p)});
+    const best=[...rows.values()].sort((a,b)=>b.length-a.length)[0]||[];if(best.length<3)return null;
+    const ma=best.reduce((a,p)=>a+p[ax],0)/best.length,mv=best.reduce((a,p)=>a+p.v,0)/best.length,den=best.reduce((a,p)=>a+(p[ax]-ma)**2,0)||1e-9,k=best.reduce((a,p)=>a+(p[ax]-ma)*(p.v-mv),0)/den;
+    /* volta a ajustar com todos os rótulos que batem com a primeira reta (filas por cima e por baixo da via) */
+    const lr=L=>{const m1=L.reduce((a,p)=>a+p[ax],0)/L.length,m2=L.reduce((a,p)=>a+p.v,0)/L.length,d=L.reduce((a,p)=>a+(p[ax]-m1)**2,0)||1e-9;return [m1,m2,L.reduce((a,p)=>a+(p[ax]-m1)*(p.v-m2),0)/d]};
+    let [m1,m2,k2]=[ma,mv,k];for(let it=0;it<2;it++){const L=pks.filter(p=>Math.abs(p.v-(m2+k2*(p[ax]-m1)))<0.15);if(L.length>=3)[m1,m2,k2]=lr(L)}
+    const res=best.map(p=>Math.abs(p.v-(m2+k2*(p[ax]-m1)))).sort((a,b)=>a-b);return {ax,k:k2,ma:m1,mv:m2,n:best.length,err:res[res.length>>1]}};
+  const fx=fit('x'),fy=fit('y'),F=!fx?fy:!fy?fx:(fx.n>fy.n||(fx.n===fy.n&&fx.err<fy.err))?fx:fy;
+  const vistos=new Map();sig.forEach(s=>{const o=vistos.get(s.s);if(!o||s.c>o.c)vistos.set(s.s,s)});
+  /* «S9» sozinho quando também se leu «S9/M9»: fica só o composto */
+  [...vistos.keys()].forEach(k=>{if(!k.includes('/')&&[...vistos.keys()].some(o=>o.includes('/')&&o.split('/').includes(k)))vistos.delete(k)});
+  return [...vistos.values()].map(s=>{if(!F)return {sinal:s.s,pk:'',obs:'lido do desenho'};
+    const pred=v=>F.mv+F.k*(v-F.ma),main=pks.filter(p=>Math.abs(p.v-pred(p[F.ax]))<0.1).sort((a,b)=>Math.abs(a[F.ax]-s[F.ax])-Math.abs(b[F.ax]-s[F.ax]));
+    const n=main[0]&&Math.abs(main[0][F.ax]-s[F.ax])<60?main[0]:null,fmt=v=>{const [a,b]=v.toFixed(3).split('.');return a+'+'+b};
+    return {sinal:s.s,pk:n?fmt(n.v):'',obs:n?'lido do desenho: confirmar km':'lido do desenho: km aprox. '+fmt(pred(s[F.ax]))}})}
 
 /* ---------- esquemas associados à obra ---------- */
 const ESQCAT={esq_eletricos:'eletrico',esq_sinalizacao:'sinalizacao'};
@@ -2226,18 +2292,27 @@ function osCompleta(paginas){
   paginas.forEach((its,pi)=>{const m=new Map();
     its.forEach(it=>{itens.push({x:it.x,y:it.y-pi*10000,t:it.t});const y=Math.round(it.y/3);(m.get(y)||m.set(y,[]).get(y)).push(it)});
     [...m.entries()].sort((a,b)=>b[0]-a[0]).forEach(([y,l])=>linhas.push(l.sort((a,b)=>a.x-b.x).map(i=>i.t).join(' ').replace(/\s+/g,' ').trim()))});
+  /* cabeçalho e rodapé de cada página não contam para as secções (partiam a lista de aparelhos entre páginas) */
+  const CAB=/^(N[ºo°] Interno|Gerado em|P[áa]gina \d|ORDEM DE SERVI[ÇC]O|Dire[çc][ãa]o de Circula|Departamento de Planeamento|Unidade de Restri|SEMANA N|DATA:|Infraestruturas|de Portugal)/i;
+  for(let i=linhas.length-1;i>=0;i--){linhas[i]=linhas[i].replace(/\s*P[áa]gina \d+ de \d+.*$/i,'').replace(/\s*N[ºo°] Interno \d+.*$/i,'').trim();if(!linhas[i]||CAB.test(linhas[i]))linhas.splice(i,1)}
   const ix=re=>linhas.findIndex(l=>re.test(l));
   const sec=(a,b)=>{const i=ix(a);if(i<0)return [];let j=b?linhas.findIndex((l,k)=>k>i&&b.test(l)):-1;if(j<0)j=linhas.length;return linhas.slice(i+1,j)};
-  const r={tipo:'',linha:'',interdicao:'',corte:'',aparelhos:[],postes:[],protTrans:'',agentes:[],chefe:[],notas:''};
-  const tp=sec(/^TIPO DE TRABALHO/i,/^PER[ÍI]ODOS/i).filter(l=>/^-/.test(l));
-  r.tipo=tp.map(l=>l.replace(/^-\s*/,'')).join(' ');
-  const ln=sec(/^TIPO DE TRABALHO/i,/^PER[ÍI]ODOS/i).map(l=>l.match(/^\(\s*\d+\s*\)\s*(.+)$/)).find(Boolean);r.linha=ln?ln[1].trim():'';
+  const r={tipo:'',linha:'',interdicao:'',corte:'',interdicoes:[],cortes:[],trabalhos:[],meios:[],aparelhos:[],postes:[],protTrans:'',agentes:[],chefe:[],notas:''};
+  /* trabalhos da OS: «( 3) - Linha do Norte» + «- descrição / DEM + EMPREITEIRO» (um por empreiteiro) */
+  sec(/^TIPO DE TRABALHO/i,/^PER[ÍI]ODOS/i).forEach(l=>{const m=l.match(/^\(\s*(\d+)\s*\)\s*-?\s*(.*)$/);
+    if(m){r.trabalhos.push({n:m[1],linha:(m[2].split(/\s+-\s+/).pop()||'').trim(),desc:''});return}
+    const t=r.trabalhos[r.trabalhos.length-1];if(t&&/^-/.test(l))t.desc=(t.desc?t.desc+' ':'')+l.replace(/^-\s*/,'')});
+  if(!r.trabalhos.length){const tp=sec(/^TIPO DE TRABALHO/i,/^PER[ÍI]ODOS/i).filter(l=>/^-/.test(l));if(tp.length)r.trabalhos.push({n:'',linha:'',desc:tp.map(l=>l.replace(/^-\s*/,'')).join(' ')})}
+  r.trabalhos.forEach(t=>{t.empreiteiro=(t.desc.split('/').slice(1).join('/').trim())});
+  r.tipo=r.trabalhos.map(t=>t.desc).join(' ');r.linha=(r.trabalhos[0]||{}).linha||'';
+  /* condições técnicas: um parágrafo por frase; pode haver várias interdições e vários cortes */
   const ct=sec(/^CONDI[ÇC][ÕO]ES T[ÉE]CNICAS/i,/^TRO[ÇC]O/i).join(' ');
-  ct.split(/(?=Interdi[çc][ãa]o d|Corte de tens)/i).map(s=>s.trim()).filter(Boolean).forEach(s=>{
-    if(/^Interdi/i.test(s))r.interdicao=s.replace(/\s*-\s+(?=[A-ZÇ]{2,})/g,'-');else if(/^Corte/i.test(s))r.corte=s});
+  ct.split(/(?<=\.)\s+(?=[A-ZÇÁÉ])/).map(s=>s.trim().replace(/\s*-\s+(?=[A-ZÇ]{2,})/g,'-')).filter(Boolean).forEach(s=>{
+    if(/^corte de tens/i.test(s))r.cortes.push(s);if(/^interdi/i.test(s)||/^corte de tens.*\be interdi/i.test(s))r.interdicoes.push(s)});
+  r.interdicao=r.interdicoes.find(s=>/^interdi.*\bentre\b/i.test(s))||r.interdicoes[0]||'';r.corte=r.cortes.find(s=>/\bentre\b/i.test(s))||r.cortes[0]||'';
   r.interdicao=r.interdicao.replace(/AMEAL-\s*SUL/g,'AMEAL-SUL');r.corte=r.corte.replace(/AMEAL-\s*SUL/g,'AMEAL-SUL');
-  const ap=sec(/^APARELHOS DE CORTE/i,/^PROTE[ÇC][ÕO]ES/i).join(' ');
-  ap.split(/;\s*|\.\s*$/).map(s=>s.trim().replace(/\.$/,'')).filter(Boolean).forEach(s=>{
+  const ap=sec(/^APARELHOS DE CORTE/i,/^PROTE[ÇC][ÕO]ES/i);
+  ap.flatMap(l=>l.split(/;\s*/)).map(s=>s.trim().replace(/[.;]$/,'').trim()).filter(Boolean).forEach(s=>{
     const par=[...s.matchAll(/\(([^)]*)\)/g)].map(m=>m[1]);
     r.postes.push(par.join(' / '));
     r.aparelhos.push(s.replace(/\s*\/\s*\([^)]*\)/g,'').replace(/\s+-\s+/g,' ').replace(/\s+/g,' ').trim())});
@@ -2258,7 +2333,22 @@ function osCompleta(paginas){
     return linhasT.map(l=>l.c.map(c=>c.sort((a,b)=>b.y-a.y||a.x-b.x).map(i=>i.t).join(' ').replace(/\s+/g,' ').trim())).map(c=>{const o={};cab.forEach((h,n)=>o[h.t.replace(/[^\wÀ-ÿ]/g,'')]=c[n]);return o})};
   r.agentes=tabela(/^Fun[çc][ãa]o$/i,/^Chefe dos Trabalhos/i).filter(a=>a.Nome&&!/Dire/.test(a['Função']||''));
   r.chefe=tabela(/^Trb$/i,/^Meios Ferrovi/i);
+  /* meios ferroviários por trabalho: a coluna de âncora é «Trb» (não há matrícula) */
+  {const h=itens.filter(i=>/^Meios Ferrovi/i.test(i.t))[0];if(h){const hd=itens.filter(i=>/^Tipo$/i.test(i.t)&&i.y<h.y&&h.y-i.y<40).sort((a,b)=>b.y-a.y)[0];
+    if(hd){const cab=itens.filter(i=>Math.abs(i.y-hd.y)<4).sort((a,b)=>a.x-b.x),fim=itens.filter(i=>/^NOTAS/i.test(i.t)&&i.y<hd.y).sort((a,b)=>b.y-a.y)[0],yf=fim?fim.y:hd.y-400;
+      /* os títulos estão centrados: as colunas delimitam-se pelos títulos vizinhos (Tipo até UIC, Qtd. estreita, Observação a seguir) */
+      const hx=re=>(cab.find(c=>re.test(c.t))||{}).x,xT=hx(/^Trb/i),xU=hx(/^UIC/i),xI=hx(/^ICS/i),xQ=hx(/^Qtd/i);
+      const corpo=itens.filter(i=>i.y<hd.y-4&&i.y>yf+4),anc=corpo.filter(i=>i.x<(xT||0)+15&&/^\d{1,2}$/.test(i.t.trim())).sort((a,b)=>b.y-a.y);
+      const colDe=i=>i.x<(xT||0)+15?'Trb':i.x<xU-15?'Tipo':i.x<xI-15?'UIC':i.x<xQ-5?'ICS':i.x<xQ+25?'Qtd':'Obs';
+      const L=anc.map(a=>({y:a.y,c:{Trb:[],Tipo:[],UIC:[],ICS:[],Qtd:[],Obs:[]}}));
+      if(xU&&xI&&xQ)corpo.forEach(i=>{let bi=0,bd=1e9;anc.forEach((a,n)=>{const d=Math.abs(a.y-i.y);if(d<bd){bd=d;bi=n}});if(L[bi])L[bi].c[colDe(i)].push(i)});
+      r.meios=L.map(l=>{const o={};Object.keys(l.c).forEach(k=>o[k]=l.c[k].sort((a,b)=>b.y-a.y||a.x-b.x).map(i=>i.t).join(' ').replace(/\s+/g,' ').trim());return o})}}}
   return r}
+/* qual dos trabalhos da OS é o da nossa empresa (pelo chefe dos trabalhos ou pelo empreiteiro) */
+function osNossoTrab(oc,nomeOrg){
+  const re=new RegExp((String(nomeOrg||'somafel').split(/[\s-]+/)[0]||'somafel').replace(/[^\wÀ-ÿ]/g,''),'i');
+  const c=(oc.chefe||[]).find(x=>re.test(x.PrestServ||''));if(c&&c.Trb)return String(c.Trb);
+  const t=(oc.trabalhos||[]).find(x=>re.test(x.desc||''));return t?t.n:''}
 
 /* preenche o modelo PDT (docx) célula a célula; d = dados de um dia */
 const W_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main',XML_NS='http://www.w3.org/XML/1998/namespace';
@@ -2310,8 +2400,19 @@ function pdtXml(xml,d){
   grupo(31,32,d.pessoal||[],(r,v)=>{for(let c=0;c<4;c++)set(r,c,L(v,c))});
   grupo(23,26,d.terra||[],(r,v)=>{for(let c=0;c<3;c++)set(r,c,L(v,c))});
   set(21,1,d.protTrans||'');
-  for(let c=0;c<8;c++){set(19,c+1,L(d.aparelhos,c));set(20,c+1,L(d.postes,c))}
-  [15,16].forEach((r,k)=>{const v=(d.lim||[])[k];set(r,1,!v?'':'Estação: '+L(v,0)+'    Linha: '+L(v,1)+'    Via: '+L(v,2)+'    Sinal: '+L(v,3)+'    km: '+pkF(L(v,4)))});
+  /* aparelhos de corte: 8 por par de linhas; se houver mais, clona o par (aparelho / poste) por baixo */
+  {const nAp=Math.max((d.aparelhos||[]).length,(d.postes||[]).length),np=Math.max(1,Math.ceil(nAp/8));
+    for(let g=np-1;g>=1;g--){const a=rows()[19],b=rows()[20],ca=a.cloneNode(true),cb=b.cloneNode(true);limpa(ca);limpa(cb);
+      const lab=[...a.getElementsByTagNameNS(W_NS,'t')].slice(0,1),la=filhos(ca,'tc')[0],lb=filhos(cb,'tc')[0];
+      [[la,a],[lb,b]].forEach(([tc,orig])=>{const t0=filhos(orig,'tc')[0],tx=t0?[...t0.getElementsByTagNameNS(W_NS,'t')].map(t=>t.textContent).join(''):'';const ts=tc?[...tc.getElementsByTagNameNS(W_NS,'t')]:[];if(ts[0])ts[0].textContent=tx});
+      b.parentNode.insertBefore(cb,b.nextSibling);b.parentNode.insertBefore(ca,b.nextSibling)}
+    for(let g=0;g<np;g++)for(let c=0;c<8;c++){set(19+2*g,c+1,L(d.aparelhos,g*8+c));set(20+2*g,c+1,L(d.postes,g*8+c))}}
+  /* limites de interdição: 2 linhas no modelo; acrescentam-se as que forem precisas */
+  {const lim=(d.lim||[]).slice();while(lim.length<2)lim.push(null);
+    for(let k=2;k<lim.length;k++){const base=rows()[16],cl=base.cloneNode(true);limpa(cl);
+      const t0=filhos(base,'tc')[0],tx=t0?[...t0.getElementsByTagNameNS(W_NS,'t')].map(t=>t.textContent).join(''):'',c0=filhos(cl,'tc')[0],ts=c0?[...c0.getElementsByTagNameNS(W_NS,'t')]:[];if(ts[0])ts[0].textContent=tx;
+      rows()[15+k-1].parentNode.insertBefore(cl,rows()[15+k-1].nextSibling)}
+    lim.forEach((v,k)=>set(15+k,1,!v?'':'Estação: '+L(v,0)+'    Linha: '+L(v,1)+'    Via: '+L(v,2)+'    Sinal: '+L(v,3)+'    km: '+pkF(L(v,4))))}
   grupo(9,10,d.frentes||[],(r,v,k)=>{set(r,0,'FT '+(k+1));set(r,1,L(v,0));set(r,2,L(v,1))});
   /* MS8 / MS10: o rótulo do modelo fica; marca-se com X a coluna ao lado (o texto longo da OS não entra no PDT) */
   set(6,2,d.ms2?'X':'');set(5,2,d.ms1?'X':'');
@@ -2335,16 +2436,37 @@ const titulado=t=>String(t||'').toLowerCase().replace(/-/g,' ').replace(/(^|\s)(
 async function pdtSinais(obraId){
   try{const r=await ok(sb.from('obra_esquemas').select('esquemas(tipo,estacao,esquema_sinais(sinal,linha,via,pk,confirmado))').eq('obra_id',obraId));
     return r.map(x=>x.esquemas).filter(e=>e&&e.tipo==='sinalizacao')}catch(e){return []}}
-function acharSinal(esqs,est,sinalTxt){
-  const ne=semAc(est),cand=String(sinalTxt||'').split('/').map(x=>semAc(x)).filter(Boolean);
-  for(const e of esqs){if(semAc(e.estacao)!==ne)continue;
-    for(const c of cand){const s=(e.esquema_sinais||[]).find(x=>x.confirmado&&semAc(x.sinal).split(' ')[0]===c.split(' ')[0]);if(s)return s}}
+/* nome da estação sem «Est. de», «Estação de», «Bif.»… para comparar a OS com os esquemas */
+const estNorm=t=>semAc(t).replace(/,/g,' ').replace(/^(est|estacao|apeadeiro|apd|bif|bifurcacao)\s+(de\s+|do\s+|da\s+)?/,'').replace(/\s+/g,' ').trim();
+/* sinal sem espaços nem palavras: «Sinal S 12» -> s12 */
+const sinNorm=t=>semAc(t).replace(/^sinal\s+/,'').replace(/\s+/g,'');
+function acharSinal(esqs,est,sinalTxt,todos){
+  const ne=estNorm(est),cand=String(sinalTxt||'').split('/').map(sinNorm).filter(Boolean);
+  for(const e of esqs){const en=estNorm(e.estacao);if(en!==ne&&!(en.split(' ').includes(ne)||ne.split(' ').includes(en)&&en.length>3))continue;
+    for(const c of cand){const s=(e.esquema_sinais||[]).find(x=>(todos||x.confirmado)&&sinNorm(x.sinal).split('/').includes(c));if(s)return s}}
   return null}
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const dmy=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 function diasOS(os){
   const m=new Map();(os.os_periodos||[]).slice().sort((a,b)=>a.inicio<b.inicio?-1:1).forEach(p=>{const a=new Date(p.inicio),b=new Date(p.fim),k=dmy(a),e=m.get(k)||m.set(k,{d:a,p:[],t:[]}).get(k);e.p.push(hhmm(a)+' às '+hhmm(b));String(p.trabalhos||'').split(/[,; ]+/).filter(Boolean).forEach(t=>{if(!e.t.includes(t))e.t.push(t)})});
   return [...m.entries()].map(([k,v])=>({k,d:v.d,p:v.p,t:v.t.join(', ')}))}
+/* limites a partir das interdições da OS: uma linha por estação.
+   «entre as estações de A (… SINAL X) e B (…, até ao SINAL Y)» e «linhas desviadas/secundárias, (lado VD), nas estações de C e D» */
+function pdtLimitesOS(its,linha,viaL,esqs){
+  const out=[];(Array.isArray(its)?its:[its]).filter(Boolean).forEach(it=>{
+    const m=String(it).match(/esta[çc](?:[ãa]o|[õo]es)\s+(?:de|da|do)\s+(.+?)\s*\.?\s*$/i);if(!m)return;
+    const sec=/linhas?\s+(desviadas|secund[áa]rias)/i.test(it),vm=it.match(/via\s+(ASCENDENTE|DESCENDENTE)/i),lm=it.match(/lado\s+V([AD])/i);
+    const via=vm?(/^A/i.test(vm[1])?'A':'D'):lm?lm[1].toUpperCase():viaL,lin=sec?'Desviadas/secundárias':linha;
+    /* separa por «,» e « e » fora de parênteses */
+    const partes=[];let cur='',d=0;const t=m[1];
+    for(let k=0;k<t.length;k++){const c=t[k];if(c==='(')d++;if(c===')')d--;
+      if(!d&&(c===','||(t.slice(k,k+3).toLowerCase()===' e '&&/[A-ZÀ-Ý]/.test(t[k+3]||'')))){if(cur.trim())partes.push(cur.trim());cur='';if(c!==',')k+=2;continue}
+      cur+=c}
+    if(cur.trim())partes.push(cur.trim());
+    partes.forEach(pt=>{const q=pt.match(/^(.+?)\s*(?:\((.*)\))?$/)||[],e=(q[1]||pt).trim(),p=q[2]||'',sg=(p.match(/SINAL\s+([A-Z0-9\/]+)/i)||[])[1]||'';
+      if(!e||/^(lado|inclusive)/i.test(e))return;const ach=sg?acharSinal(esqs,e,sg):null;
+      out.push([titulado(e).replace(/(?!^)\b(De|Do|Dos|Da|Das|E)\b/g,x=>x.toLowerCase()),lin,via,sg,ach?ach.pk:''])})});
+  return out}
 function pdtCampos(txt){return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split(';').map(x=>x.trim()))}
 function pdtDescarrega(nome,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 /* Margens mais pequenas (1 cm; 1,2 cm em cima), tabela alargada ao espaço ganho e folga dentro das células (o estilo do modelo não tem nenhuma) */
@@ -2364,7 +2486,7 @@ function pdtNome(r){const k=r.dados.dia.k,v=/DESCENDENTE/i.test(r.dados.F.ms1||'
 function pdtDeForm(numero,sem,F,dia){
   const sm=String(sem||'').split('/'),per=dia.p||[];
   return {os:numero,ano:sm[0]||'',semana:sm[1]||'',trabalho:F.trab,entidade:F.ent,ms1:F.ms1,ms2:F.ms2,lim:(F.lim||[]).filter(l=>l.some(Boolean)),
-    aparelhos:String(F.ap||'').split('\n').map(x=>x.trim()).slice(0,8),postes:String(F.po||'').split('\n').map(x=>x.trim()).slice(0,8),protTrans:F.pt,
+    aparelhos:String(F.ap||'').split('\n').map(x=>x.trim()),postes:String(F.po||'').split('\n').map(x=>x.trim()),protTrans:F.pt,
     frentes:pdtCampos(F.fr),terra:pdtCampos(F.te),pessoal:pdtCampos(F.pe),maquinas:pdtCampos(F.ma),scpvi:pdtCampos(F.sc),coord:F.co,contactos:F.ct,
     data:dia.k,per1:per[0]||'',per2:per.slice(1).join('; ')}}
 const carregaPdfLibs=async()=>{await carregaJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas);await carregaJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf)};
@@ -2512,8 +2634,17 @@ const pdtAnexoTitulo=(os,dia,i,n)=>'ANEXO'+(n>1?' '+(i+1)+'/'+n:'')+' · Esquema
 const pdtAxs=a=>(Array.isArray(a)?a:(a?[a]:[])).filter(x=>x&&x.path);
 async function pdtAnexosPng(axs,os,dia,W){const L=pdtAxs(axs).filter(x=>x.on!==false);const out=[];for(let i=0;i<L.length;i++)out.push(await pdtAnexoPng(L[i],pdtAnexoTitulo(os,dia,i,L.length),W));return out.length?out:null}
 
-function pdtExportaDlg(nomeFn,bufFn,anexoFn){
-  const w=janela('Exportar PDT');w.corpo.innerHTML='<p class="hint">Escolhe o formato.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px"><button class="pri" data-f="docx">Word (.docx)</button><button class="pri" data-f="pdf">PDF</button></div><div class="bt"><button class="n">Cancelar</button></div>';
+/* verificações antes de exportar: o que costuma faltar ou estar errado */
+function pdtAvisos(F,dia){
+  const a=[],ref=(()=>{const d=String(dia&&dia.k||'').split('/');return d.length===3?d[2]+'-'+d[1]+'-'+d[0]:''})();
+  (F.lim||[]).filter(l=>String(l[3]||'').trim()&&!String(l[4]||'').trim()).forEach(l=>a.push('Limite «'+(l[0]||'?')+'» (sinal '+l[3]+') sem km: confirma o sinal no esquema de sinalização da estação.'));
+  if(!String(F.trab||'').trim())a.push('Falta o n.º do trabalho.');
+  const cad=(txt,quem)=>{const m=String(txt||'').match(/val\.\s*(\d{2})\/(\d{2})\/(\d{4})/);if(m&&ref&&m[3]+'-'+m[2]+'-'+m[1]<ref)a.push(quem+': certificado caducado em '+m[1]+'/'+m[2]+'/'+m[3]+'.')};
+  pdtCampos(F.pe).forEach(r=>{cad(r[1],(r[0]||'?')+' (CVI)');cad(r[2],(r[0]||'?')+' (PVI)')});
+  pdtCampos(F.te).forEach(r=>cad(r[2],(r[1]||'?')+' (NE+VT)'));
+  return a}
+function pdtExportaDlg(nomeFn,bufFn,anexoFn,avisos){
+  const w=janela('Exportar PDT');w.corpo.innerHTML=((avisos||[]).length?'<div class="msg e" style="margin-bottom:10px"><b>Antes de enviar, confirma:</b><ul style="margin:6px 0 0 18px;padding:0">'+avisos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+'<p class="hint">Escolhe o formato.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px"><button class="pri" data-f="docx">Word (.docx)</button><button class="pri" data-f="pdf">PDF</button></div><div class="bt"><button class="n">Cancelar</button></div>';
   w.corpo.querySelector('.n').onclick=w.fecha;
   w.corpo.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{const t=b.textContent;w.corpo.querySelectorAll('[data-f]').forEach(x=>x.disabled=true);b.textContent='A gerar…';
     try{const buf=await bufFn(),png=anexoFn?await anexoFn():null;if(b.dataset.f==='docx')pdtDescarrega(nomeFn()+'.docx',new Blob([png?await pdtAnexaDocx(buf,png):buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));else pdtDescarrega(nomeFn()+'.pdf',await pdtPdfBlob(buf,png));w.fecha()}
@@ -2558,15 +2689,22 @@ async function criaPDT(o,os,fim,ed){
   else{
     oc=oc||(aviso0='<p class="msg e">Não encontrei o PDF desta OS nos documentos: preenche à mão o que falta.</p>',{tipo:'',interdicao:'',corte:'',aparelhos:[],postes:[],protTrans:'',agentes:[],chefe:[]});
     const lim=[['','','','',''],['','','','','']],it=oc.interdicao||'';
-    const mm=it.match(/esta[çc][õo]es\s+de\s+([A-ZÀ-Ý\- ]+?)\s*(?:\(([^)]*)\))?\s+e\s+([A-ZÀ-Ý\- ]+?)\s*(?:\(([^)]*)\))?\s*\.?\s*$/);
     const via=(it.match(/via\s+(ASCENDENTE|DESCENDENTE)/i)||[])[1],viaL=via?(/^A/i.test(via)?'A':'D'):'';
-    if(mm){[[mm[1],mm[2]],[mm[3],mm[4]]].forEach(([e,p],i)=>{const sg=((p||'').match(/SINAL\s+([A-Z0-9\/]+)/i)||[])[1]||'',ach=sg?acharSinal(esqs,e,sg):null;
-      lim[i]=[titulado(e),oc.linha||'',viaL,sg,ach?ach.pk:'']})}
-    const per=(oc.agentes||[]).map(a=>a['Função']+'- '+a['Matrícula']+' '+a.Nome+' '+(a.TpAtivid||'')+' '+(a['Telemóvel']||'')+(a['Observação']?' ('+a['Observação']+')':'')).map(s=>s.replace(/\s+/g,' ').trim());
-    (oc.chefe||[]).forEach(c=>per.push('Chefe dos Trabalhos- '+c.Nome+' '+(c.TpAtivid||'')+' '+(c.PrestServ||'')+' '+(c['Telemóvel']||'')));
-    F={trab:(diasOS(os)[0]||{}).t||((os.os_periodos||[])[0]||{}).trabalhos||base.trabalho||'',ent:oc.tipo,ms1:oc.interdicao,ms2:oc.corte,lim,ap:(oc.aparelhos||[]).join('\n'),po:'',pt:oc.protTrans,
-      fr:base.frentes||'',te:base.terra||'',pe:base.pessoal||'',ma:base.maquinas||'',sc:base.scpvi||'',co:base.coord||'',ct:per.join('\n')}}
-  const dias=ed?[ed.dados.dia]:diasOS(os);w.fecha();pdtEditor(o,os,fim,ed,F,dias,mod)}
+    pdtLimitesOS(oc.interdicoes&&oc.interdicoes.length?oc.interdicoes:[it],oc.linha||'',viaL,esqs).forEach((l,i)=>{lim[i]=l});
+    /* um trabalho por empreiteiro: escolhe-se o nosso (pelo chefe dos trabalhos ou pelo empreiteiro da OS) */
+    const nt=osNossoTrab(oc)||((oc.trabalhos||[]).length===1?oc.trabalhos[0].n:'')||String((diasOS(os)[0]||{}).t||((os.os_periodos||[])[0]||{}).trabalhos||base.trabalho||'').split(/[,; ]+/)[0]||'';
+    const X=pdtOSTrab(oc,nt);
+    F={trab:nt,ent:X.ent,ms1:oc.interdicao,ms2:oc.corte,lim,ap:(oc.aparelhos||[]).join('\n'),po:'',pt:oc.protTrans,
+      fr:base.frentes||'',te:base.terra||'',pe:base.pessoal||'',ma:base.maquinas||X.ma,sc:base.scpvi||'',co:base.coord||'',ct:X.ct}}
+  const dias=ed?[ed.dados.dia]:diasOS(os);w.fecha();pdtEditor(o,os,fim,ed,F,dias,mod,ed?null:Object.assign(oc||{},{baseMa:!!base.maquinas}))}
+/* o que muda com o trabalho escolhido: entidade executante, chefe dos trabalhos nos contactos e meios ferroviários */
+function pdtOSTrab(oc,n){
+  oc=oc||{};const ch=(oc.chefe||[]).filter(c=>!n||String(c.Trb)===String(n)),tr=(oc.trabalhos||[]).find(t=>String(t.n)===String(n));
+  const per=(oc.agentes||[]).map(a=>a['Função']+'- '+a['Matrícula']+' '+a.Nome+' '+(a.TpAtivid||'')+' '+(a['Telemóvel']||'')+(a['Observação']?' ('+a['Observação']+')':'')).map(s=>s.replace(/\s+/g,' ').trim());
+  ch.forEach(c=>per.push(('Chefe dos Trabalhos- '+c.Nome+' '+(c.TpAtivid||'')+' '+(c.PrestServ||'')+' '+(c['Telemóvel']||'')).replace(/\s+/g,' ').trim()));
+  const ma=(oc.meios||[]).filter(m=>!n||String(m.Trb)===String(n)).map(m=>[(m.Tipo||'')+(+m.Qtd>1?' (x'+m.Qtd+')':''),m.UIC||'',m.ICS||'',m.Obs||'','','','','',''].map(x=>String(x).replace(/;/g,',')).join(' ; ')).join('\n');
+  const ent=(ch[0]&&ch.length===1?ch[0].PrestServ:'')||(tr?tr.empreiteiro||tr.desc:'')||oc.tipo||'';
+  return {ent,ct:per.join('\n'),ma}}
 const PDTCOLS={
   ap:[['Aparelho de corte',3],['Poste / km limite dos trabalhos',3]],
   fr:[['Localização (Linha / Via / km / AMV)',3],['Descrição dos trabalhos',5]],
@@ -2574,9 +2712,9 @@ const PDTCOLS={
   pe:[['Nome',3],['Doc. CVI',2],['Doc. PVI',2],['Trabalho a efetuar',4]],
   ma:[['Tipo de máquina',3],['UIC / NEV / NIN',3],['ICS / DCV',2],['Entrada: local',2],['Ordem',1],['Saída: local',2],['Ordem',1],['km início',2],['km fim',2]],
   sc:[['Nº',1],['Localização',4],['Resp. colocação',3],['Resp. retirada',3]]};
-const PDTMAX={ap:8,fr:6,te:8,pe:8,ma:8,sc:8};
+const PDTMAX={lim:12,ap:24,fr:6,te:8,pe:8,ma:8,sc:8};
 const pdtLinhas=(txt)=>pdtCampos(txt);
-function pdtEditor(o,os,fim,ed,F,dias,mod){
+function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
   const G={};
   const zip=(a,b)=>{const A=String(a||'').split('\n'),B=String(b||'').split('\n'),n=Math.max(A.length,B.length),r=[];for(let i=0;i<n;i++)r.push([(A[i]||'').trim(),(B[i]||'').trim()]);return r.filter(x=>x[0]||x[1])};
   G.ap=zip(F.ap,F.po);['fr','te','pe','ma','sc'].forEach(k=>G[k]=pdtLinhas(F[k]).map(r=>{const n=PDTCOLS[k].length;while(r.length<n)r.push('');return r.slice(0,n)}));
@@ -2600,7 +2738,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod){
    +'<div class="cs" data-m="f"><div class="cf" id="edF">'
    +(ed?sec('Dia','<label>Dia</label><input value="'+esc(ed.dados.dia.k)+'" disabled><label>Períodos do dia (separados por «;»)</label><input data-t="per" value="'+esc(T.per)+'">',true)
         :sec('Dias a gerar','<div>'+(dias.length?dias.map((d,i)=>'<label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px"><input type="checkbox" data-dia="'+i+'" checked> '+d.k+' · '+d.p.join(' e ')+(PDTS.some(x=>String(x.numero_os)===String(os.numero)&&x.dia===isoDia(d.d))?' <span class="hint">(já existe, será substituído)</span>':'')+'</label>').join(''):'<span class="hint">Esta OS não tem períodos.</span>')+'<p class="hint">A pré-visualização mostra o primeiro dia marcado; os dados são iguais para todos.</p></div>',true))
-   +sec('Geral','<div style="display:flex;gap:8px"><div style="flex:1"><label>Trabalho nº</label><input data-t="trab" value="'+esc(T.trab)+'"></div><div style="flex:4"><label>Entidade executante</label><input data-t="ent" value="'+esc(T.ent)+'"></div></div>'+area('ms1','Trabalho ao abrigo das MS · interdição',2)+area('ms2','Corte de tensão',2),true)
+   +sec('Geral','<div style="display:flex;gap:8px"><div style="flex:1"><label>Trabalho nº</label>'+(oc&&(oc.trabalhos||[]).length>1?'<select id="pdTrab">'+oc.trabalhos.map(t=>'<option value="'+esc(t.n)+'"'+(String(t.n)===String(T.trab)?' selected':'')+'>('+esc(t.n)+') '+esc(t.empreiteiro||t.desc)+'</option>').join('')+'</select>':'<input data-t="trab" value="'+esc(T.trab)+'">')+'</div><div style="flex:4"><label>Entidade executante</label><input data-t="ent" value="'+esc(T.ent)+'"></div></div>'+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px"><label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px;margin:0"><input type="checkbox" data-x="ms1"'+(T.ms1?' checked':'')+'> Trabalho ao abrigo das MS (interdição)</label><label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px;margin:0"><input type="checkbox" data-x="ms2"'+(T.ms2?' checked':'')+'> Corte de tensão</label></div><p class="hint" style="margin:4px 0 0">No PDT só vai a cruz. Vêm marcadas da OS.</p>',true)
    +sec('Frentes de trabalho','<div class="pdG" data-g="fr"></div>',true)
    +sec('Limites de interdição','<div class="pdG" data-g="lim"></div><p class="hint">Os km vêm dos sinais confirmados nos esquemas da obra. Se vierem em branco, escreve-os.</p>',true)
    +sec('Corte de tensão: aparelhos e postes limite','<div class="pdG" data-g="ap"></div>',true)
@@ -2616,14 +2754,14 @@ function pdtEditor(o,os,fim,ed,F,dias,mod){
   let t0=0;const agenda=()=>{clearTimeout(t0);$('#pdSt',ov).textContent='a atualizar…';t0=setTimeout(prev,550)};
   const FIX={lim:[['Estação',3],['Linha',3],['Via',1],['Sinal',2],['km',2]]};
   function desenhaG(k){
-    const el=ov.querySelector('[data-g="'+k+'"]'),cols=k==='lim'?FIX.lim:PDTCOLS[k],fixo=k==='lim',dl=sug[k]?'dl_'+k:'';
+    const el=ov.querySelector('[data-g="'+k+'"]'),cols=k==='lim'?FIX.lim:PDTCOLS[k],fixo=false,dl=sug[k]?'dl_'+k:'';
     const mini=k==='ma'?'min-width:'+(cols.reduce((a,c)=>a+c[1],0)*52)+'px':'';
     el.innerHTML='<div class="pdx"><div style="'+mini+'"><div class="pdh">'+cols.map(c=>'<span style="flex:'+c[1]+'">'+c[0]+'</span>').join('')+'</div>'
       +G[k].map((r,i)=>'<div class="pdr">'+cols.map((c,j)=>'<input style="flex:'+c[1]+'" data-r="'+i+'" data-c="'+j+'" value="'+esc(r[j]||'')+'"'+(dl&&j===(k==='te'?1:0)?' list="'+dl+'"':'')+'>').join('')+(fixo?'<span style="width:24px"></span>':'<button class="x" data-del="'+i+'" title="Tirar linha">×</button>')+'</div>').join('')+'</div></div>'
       +(fixo||G[k].length>=(PDTMAX[k]||9)?'':'<button class="sm" data-add="'+k+'">+ Linha</button>')+(k==='te'||k==='pe'?' <button class="sm" data-imp="'+k+'">Importar de Pessoal…</button>':'');
     const im=el.querySelector('[data-imp]');if(im)im.onclick=()=>importaPessoal(k);
     el.querySelectorAll('input[data-r]').forEach(inp=>inp.oninput=()=>{G[k][+inp.dataset.r][+inp.dataset.c]=inp.value;agenda()});
-    el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{G[k].splice(+b.dataset.del,1);desenhaG(k);agenda()});
+    el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{G[k].splice(+b.dataset.del,1);if(k==='lim')while(G.lim.length<2)G.lim.push(['','','','','']);desenhaG(k);agenda()});
     const a=el.querySelector('[data-add]');if(a)a.onclick=()=>{G[k].push(cols.map(()=>''));desenhaG(k);agenda();const ins=el.querySelectorAll('.pdr:last-of-type input');if(ins[0])ins[0].focus()};
     /* Enter na última célula acrescenta linha */
     el.querySelectorAll('input[data-r]').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'&&+inp.dataset.r===G[k].length-1&&+inp.dataset.c===cols.length-1&&!fixo&&G[k].length<(PDTMAX[k]||9)){e.preventDefault();G[k].push(cols.map(()=>''));desenhaG(k);agenda();const ins=el.querySelectorAll('.pdr:last-of-type input');if(ins[0])ins[0].focus()}})}
@@ -2650,9 +2788,16 @@ function pdtEditor(o,os,fim,ed,F,dias,mod){
       w.fecha();desenhaG(k);agenda();if(esc2.length)aviso(esc2.length+' pessoa'+(esc2.length===1?'':'s')+' adicionada'+(esc2.length===1?'':'s')+'.')}}
   ['fr','lim','ap','te','pe','ma','sc'].forEach(desenhaG);
   ov.querySelectorAll('[data-t]').forEach(i=>i.oninput=()=>{T[i.dataset.t]=i.value;agenda()});
+  const T0={ms1:T.ms1||'X',ms2:T.ms2||'X'};
+  /* trocar de trabalho preenche o que é desse trabalho: entidade, chefe dos trabalhos e meios ferroviários */
+  {const sl=$('#pdTrab',ov);if(sl)sl.onchange=()=>{T.trab=sl.value;const X=pdtOSTrab(oc,T.trab);T.ent=X.ent;T.ct=X.ct;
+    const ie=ov.querySelector('[data-t="ent"]'),ic=ov.querySelector('[data-t="ct"]');if(ie)ie.value=T.ent;if(ic)ic.value=T.ct;
+    if(!oc.baseMa){G.ma=pdtLinhas(X.ma).map(r=>{while(r.length<PDTCOLS.ma.length)r.push('');return r.slice(0,PDTCOLS.ma.length)});desenhaG('ma')}
+    sujo=true;agenda()}}
+  ov.querySelectorAll('[data-x]').forEach(c=>c.onchange=()=>{const k=c.dataset.x;if(c.checked)T[k]=T[k]||T0[k];else{if(T[k])T0[k]=T[k];T[k]=''}agenda()});
   ov.querySelectorAll('[data-dia]').forEach(c=>c.onchange=()=>{c.checked?sel.add(+c.dataset.dia):sel.delete(+c.dataset.dia);
     /* o trabalho acompanha o dia escolhido (o da noite marcada, não o do primeiro período da OS), se não foi escrito à mão */
-    const ant=dias.find(d=>d.t===T.trab), pri=dias.find((d,i)=>sel.has(i)); if(pri&&pri.t&&(ant||!T.trab)){T.trab=pri.t;const it=ov.querySelector('[data-t="trab"]');if(it)it.value=T.trab}
+    const ant=dias.find(d=>d.t===T.trab), pri=dias.find((d,i)=>sel.has(i)); if(!(oc&&(oc.trabalhos||[]).length>1)&&pri&&pri.t&&(ant||!T.trab)){T.trab=pri.t;const it=ov.querySelector('[data-t="trab"]');if(it)it.value=T.trab}
     agenda()});
   /* estado → dados */
   const lin=k=>G[k].filter(r=>r.some(x=>String(x).trim())).map(r=>r.map(x=>String(x).replace(/;/g,',').trim()).join(' ; ')).join('\n');
@@ -2819,7 +2964,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod){
   $('#pdX',ov).onclick=pedeFechar;
   const doc1=async()=>pdtDocx(mod,pdtDeForm(os.numero,os.semana||(ed&&ed.dados.sem)||'',F2(),diaAtual()));
   const nome=()=>pdtNome({numero_os:os.numero,dados:{F:F2(),dia:diaAtual()}});
-  $('#pdExp',ov).onclick=()=>pdtExportaDlg(nome,doc1,axPng);
+  $('#pdExp',ov).onclick=()=>pdtExportaDlg(nome,doc1,axPng,pdtAvisos(F2(),diaAtual()));
   $('#pdOk',ov).onclick=async()=>{
     const escolhidos=ed?[ed.dados.dia]:[...sel].sort((a,b)=>a-b).map(i=>dias[i]);if(!escolhidos.length){aviso('Escolhe pelo menos um dia.',true);return}
     const f2=F2(),ja=ed?[]:escolhidos.filter(d=>PDTS.some(x=>String(x.numero_os)===String(os.numero)&&x.dia===isoDia(d.d)));

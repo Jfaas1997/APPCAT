@@ -81,7 +81,7 @@ const ico = (k, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24
 const APPF = { mat: 'materiais', prod: 'producao', med: 'medicao', cons: 'consolas', rct: 'rct' };
 const TABSEL = t => (t === 'cons' ? 'nav.lado .ni[data-v="%"]' : '#side .tab[data-v="%"]');
 const MOD = {
-  pla: { n: 'Planeamento', ic: 'cal', off: 'docs', central: 'docs', g: [['Planeamento', [['pt', 'Plano de trabalhos', 'cal'], ['pdia', 'Plano diário', 'users'], ['pti', 'PTI', 'file'], ['ped', 'Pedidos de interdição', 'send']]], ['Ordens e planos diários', [['os', 'Ordens de serviço', 'list'], ['pdt', 'PDT', 'clock'], ['odt', "ODT's", 'file']]], ['Esquemas', [['esq_eletricos', 'Esquemas elétricos', 'zap'], ['esq_sinalizacao', 'Esquemas de sinalização', 'sig']]]] },
+  pla: { n: 'Planeamento', ic: 'cal', off: 'docs', central: 'docs', g: [['Planeamento', [['pt', 'Plano de trabalhos', 'cal'], ['pdia', 'Plano diário', 'users'], ['pti', 'PTI', 'file'], ['ped', 'Pedidos de interdição', 'send']]], ['Equipas', [['eqesc', 'Escala semanal', 'cal', { app: 'prod', tab: 'pto', pv: 'esc' }], ['eqonde', 'Equipas', 'users', { app: 'prod', tab: 'pto', pv: 'onde' }]]], ['Ordens e planos diários', [['os', 'Ordens de serviço', 'list'], ['pdt', 'PDT', 'clock'], ['odt', "ODT's", 'file']]], ['Esquemas', [['esq_eletricos', 'Esquemas elétricos', 'zap'], ['esq_sinalizacao', 'Esquemas de sinalização', 'sig']]]] },
   proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças de projeto', 'file'], ['preparacao', 'Preparações', 'list'], ['desenhos', 'Desenhos', 'grid'], ['documentos', 'Outros documentos', 'pasta']]]] },
   med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
   rct: { n: 'Medição RCT', ic: 'terra', off: 'rct', app: 'rct', livre: 1, g: [['Obra', [['res', 'Resumo', 'dash'], ['cx', 'Caixas', 'box'], ['exe', 'Execução', 'check'], ['cab', 'Cabos longitudinais', 'cabo'], ['rec', 'Cabo a reclamar', 'rec'], ['mat', 'Materiais', 'grid']]], ['Base de dados', [['mon', 'Base de dados', 'db']]]] },
@@ -118,7 +118,7 @@ function menuOrg() {
   return g;
 }
 function gruposMod(k) {
-  return MOD[k].g.map(([t, its]) => [t, its.filter(([c]) => !(k === 'prod' && prodOff(c))).map(([c, n, ic]) => ({ k: 'm:' + c, c, n, ic }))]).filter(g => g[1].length);
+  return MOD[k].g.map(([t, its]) => [t, its.filter(([c]) => !(k === 'prod' && prodOff(c))).map(([c, n, ic, x]) => ({ k: 'm:' + c, c, n, ic, x }))]).filter(g => g[1].length);
 }
 
 /* ---------- arranque ---------- */
@@ -184,7 +184,7 @@ function casca() {
     + '<a class="pItem" href="../index.html?antiga=1">' + ico('ext') + 'Abrir a versão antiga</a>'
     + '<button class="pItem" id="bSair">' + ico('sair') + 'Sair</button></div></div>'
     + '</header>'
-    + '<nav id="lado" aria-label="Navegação"><div id="ladoTopo"><button id="bBib" aria-haspopup="dialog" title="Biblioteca: normas, desenhos e esquemas">' + ico('book') + '<span>Biblioteca</span></button>'
+    + '<nav id="lado" aria-label="Navegação"><div id="ladoTopo">'
     + '<button id="bLado" aria-label="Recolher ou expandir o menu (Ctrl+B)" title="Recolher / expandir (Ctrl+B)">' + ico('chev') + '</button></div>'
     + '<div id="menu"></div></nav><div class="pop" id="bibPop" role="dialog" aria-label="Biblioteca" hidden></div>'
     + '<main id="area"></main></div>';
@@ -197,7 +197,7 @@ function casca() {
   $('#bSair').onclick = async () => { await sb.auth.signOut(); location.reload() };
   $('#bTema').onclick = () => tema(temaAtual() === 'escuro' ? 'claro' : 'escuro');
   $('#bLado').onclick = lado;
-  $('#bBib').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'lado') };
+  if ($('#bBib')) $('#bBib').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'lado') };
   $('#bBibTop').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'topo') };
   document.addEventListener('click', e => { $$('.pop').forEach(p => { if (!p.hidden && !p.contains(e.target)) p.hidden = true }); $$('[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')); rBibBtn() });
   rTema(); rTop();
@@ -311,7 +311,8 @@ function abreSub(c) {
   const M = MOD[S.mod]; if (!M || !c) return;
   S.sel = 'm:' + c; rTop(); escreveHash();
   const it = gruposMod(S.mod).flatMap(g => g[1]).find(x => x.c === c);
-  if (M.central) executa({ c: M.central, cat: c }, it && it.n);
+  if (it && it.x) executa(Object.assign({}, it.x, { livre: false }), it.n);
+  else if (M.central) executa({ c: M.central, cat: c }, it && it.n);
   else executa({ app: M.app, tab: c, livre: S.livre }, it && it.n);
 }
 let EXEC = 0;
@@ -334,6 +335,12 @@ async function executa(a, nome) {
       const sel = TABSEL(a.app).replace('%', a.tab);
       const b = await espera(() => f.contentDocument.querySelector(sel), 15000);
       if (b && meu === EXEC && !b.classList.contains('on') && b.getAttribute('aria-current') !== 'page') b.click();
+      if (a.app === 'prod' && a.tab === 'pto' && meu === EXEC) {
+        /* as equipas (escala semanal e equipas) vivem no Planeamento; o Ponto fica só com o ponto e o mapa de presenças */
+        const d = f.contentDocument; d.documentElement.dataset.ptoSo = a.pv ? 'eqp' : 'ponto';
+        const pv = a.pv || 'mes', bp = await espera(() => d.querySelector('#ptoVistas [data-pv="' + pv + '"]'), 15000);
+        if (bp && !bp.classList.contains('on')) bp.click();
+      }
     }
   } catch (e) { console.error(e); toast('Não foi possível abrir este ecrã.') }
 }
