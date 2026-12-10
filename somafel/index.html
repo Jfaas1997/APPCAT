@@ -1371,8 +1371,10 @@ try{const st=document.createElement('style');st.id='ln-css';st.textContent=LN_CS
 async function vProj(){const o=S.obra;DOCCACHE.velho=true;if(!PROJCATS.includes(DOCCAT))DOCCAT='pecas_projeto';titulo('Projeto',o.centro_custo);$('#hSub').textContent=o.nome;const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="mod"><div id="docs"></div></div></div>';docsObra(o)}
 /* ---------- Qualidade, Segurança e Ambiente: arquivo da pasta da Qualidade da obra e registos de controlo das partes diárias ---------- */
 const QSA={tab:'proc',sel:null};
-const QSA_TIT={'034':'Monitorização · colocação de consolas','042':'Lançamento de cabo de suspensão / fio de contacto / feeder','043':'Montagem / regularização de isolador de secção','044':'Colocação de pórtico rígido'};
-const qsaTipo=n=>/IMPOS/i.test(n)?['IMPOS','Ficha de controlo']:/(^|[^A-Z])ME[._ -]?\d/i.test(n)?['ME','Método de execução']:/PMM/i.test(n)?['PMM','Plano de monitorização e medição']:/plano[ _]de[ _]controlo/i.test(n)?['PCR','Plano de controlo e receção']:['DOC','Documento'];
+const QSA_TIT={'034':'Monitorização · colocação de consolas','042':'Lançamento de cabo de suspensão / fio de contacto / feeder','043':'Montagem / regularização de isolador de secção','044':'Colocação de pórtico rígido',
+  R10:'Montagem de postes de catenária, consolas, espias e amarrações',R11:'Pendulagem, regulação de catenária e ligações elétricas',R15:'Pré-montagens de materiais de catenária',R16:'Desmontagem de catenária',R23:'Desbobinagem de cabos',R25:'Instalação de equipamentos elétricos',R27:'Levantamento de parâmetros geométricos da catenária',R28:'Montagem de isoladores de secção',R29:'Montagem de pórticos rígidos e flexíveis',R31:'Transferência de catenária'};
+const qsaNomeM=c=>c.charAt(0)==='R'?'RIP '+c.slice(1):'IMPOS.'+c;
+const qsaTipo=n=>/IMPOS/i.test(n)?['IMPOS','Ficha de controlo']:/^RIP/i.test(n)?['RIP','Registo de inspeção e prevenção']:/^PTRE/i.test(n)?['PTRE','Procedimento de trabalho']:/(^|[^A-Z])ME[._ -]?\d/i.test(n)?['ME','Método de execução']:/PMM/i.test(n)?['PMM','Plano de monitorização e medição']:/plano[ _]de[ _]controlo/i.test(n)?['PCR','Plano de controlo e receção']:['DOC','Documento'];
 const qsaData=n=>{const m=n.match(/(\d{2})[._-](\d{2})[._-](\d{4})/);return m?m[1]+'/'+m[2]+'/'+m[3]:''};
 const qsaRev=n=>{const m=n.match(/rev[._ -]?0*(\d+)/i);if(m)return +m[1];const k=n.match(/(?:ME|IMPOS)[._ -]+[A-Z0-9]+[._ -]+\d+(?:[._ -]+\d{3})?[._ -]+(\d+)/i)||n.match(/ME[._ -]?\d+[._ -]+[A-Z]+[._ -]+\d+[._ -]+(\d+)/i);return k?+k[1]:null};
 const qsaNomePasta=n=>n.replace(/_/g,' ').replace(/\s+-\s*/g,' – ').trim();
@@ -1395,9 +1397,10 @@ function qsaRegistos(PD){const R=[];(PD||[]).forEach(p=>{Object.keys(p.qsa||{}).
   R.push({c,num:q.num||'',pd:p.num||'',data:q.data||p.data||'',nc,anexo:q.anexo||'',anexoEm:q.anexoEm||''})})});R.sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.num.localeCompare(a.num));return R}
 function qsaPinta(){
   const box=$('#qsaBox');if(!box||!S.QSA)return;const {G,PD}=S.QSA,ger=gestor();
-  const modelos={};G.forEach(g=>g.fic.forEach(f=>{const m=f.n.match(/IMPOS[._ -]+[A-Z0-9]+[._ -]+\d+[._ -]+(\d{3})[._ -]+(\d+)/i);if(m&&(!modelos[m[1]]||+m[2]>modelos[m[1]].rev))modelos[m[1]]={...f,rev:+m[2],po:g.nome}}));
+  const modelos={};G.forEach(g=>g.fic.forEach(f=>{const rp=f.n.match(/^RIP[^0-9]{0,8}(\d{1,3})(?!\d)/i);if(rp&&/\.pdf$/i.test(f.n)&&QSA_TIT['R'+rp[1]]){modelos['R'+rp[1]]={...f,rev:0,po:g.nome};return}
+    const m=f.n.match(/IMPOS[._ -]+[A-Z0-9]+[._ -]+\d+[._ -]+(\d{3})[._ -]+(\d+)/i);if(m&&/\.pdf$/i.test(f.n)&&(!modelos[m[1]]||+m[2]>modelos[m[1]].rev))modelos[m[1]]={...f,rev:+m[2],po:g.nome}}));
   const regs=qsaRegistos(PD),nDoc=G.reduce((a,g)=>a+g.fic.length,0);
-  let h='<div class="sec" style="margin-top:0"><div class="ctabs" role="tablist"><button data-qt="proc" class="'+(QSA.tab==='proc'?'on':'')+'">Procedimentos <span>'+nDoc+'</span></button><button data-qt="fich" class="'+(QSA.tab==='fich'?'on':'')+'">Fichas de controlo <span>'+regs.length+'</span></button></div><span class="sp"></span>'+
+  let h='<div class="sec" style="margin-top:0"><div class="ctabs" role="tablist"><button data-qt="proc" class="'+(QSA.tab==='proc'?'on':'')+'">Procedimentos <span>'+nDoc+'</span></button><button data-qt="fich" class="'+(QSA.tab==='fich'?'on':'')+'">Fichas e registos <span>'+regs.length+'</span></button></div><span class="sp"></span>'+
     (ger&&QSA.tab==='proc'?'<button class="sm" id="qsaFic" title="Ficheiros soltos para uma pasta (PO) que escolhes">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta «Qualidade» da obra: cada subpasta (PO 01, PO 02…) fica um procedimento">Carregar pasta…</button>':'')+'</div>';
   if(QSA.tab==='proc'){
     if(!G.length)h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos da Qualidade nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da Qualidade (por exemplo <b>10.QUALIDADE › Qualidade</b>): cada subpasta é um procedimento operativo (PO) com os seus documentos — método de execução (ME), ficha de controlo (IMPOS), plano de monitorização e medição (PMM) e plano de controlo e receção. As fichas IMPOS passam a ser os modelos dos registos das partes diárias.</p></div>';
@@ -1408,12 +1411,14 @@ function qsaPinta(){
             '<td class="hint" style="width:70px">'+(rv!=null?'rev. '+rv:'')+'</td><td class="mono hint" style="width:96px">'+esc(qsaData(f.n))+'</td>'+
             (ger?'<td style="width:40px"><button class="x" data-qdel="'+esc(f.path)+'" data-qn="'+esc(f.n)+'" title="Apagar">×</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>'});
   }else{
-    h+='<div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 4px">Modelos</h3><p class="hint" style="margin:0 0 8px">Fichas IMPOS da pasta da Qualidade. Na Produção (Resumo › Definições › Qualidade) liga-se cada ficha às rubricas; a parte diária gera o registo já preenchido, sobre o PDF original.</p><table class="ctab"><tbody>'+
-      Object.keys(QSA_TIT).map(c=>{const m=modelos[c];return '<tr><td class="mono" style="width:100px"><b>IMPOS.'+c+'</b></td><td>'+esc(QSA_TIT[c])+'</td><td class="hint">'+(m?esc(m.po)+' · rev. '+m.rev:'<span style="color:var(--warn,#9A3412)">falta carregar</span>')+'</td><td style="width:120px">'+(m?'<button class="sm" data-qab="'+esc(m.path)+'" data-qn="'+esc(m.n)+'">Em branco</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    const linM=c=>{const m=modelos[c],R=c.charAt(0)==='R';return '<tr><td class="mono" style="width:100px"><b>'+qsaNomeM(c)+'</b></td><td>'+esc(QSA_TIT[c])+'</td><td class="hint">'+(m?esc(m.po)+(R?'':' · rev. '+m.rev):'<span style="color:var(--warn,#9A3412)">'+(R?'falta o PDF (guardado a partir do Excel)':'falta carregar')+'</span>')+'</td><td style="width:120px">'+(m?'<button class="sm" data-qab="'+esc(m.path)+'" data-qn="'+esc(m.n)+'">Em branco</button>':'')+'</td></tr>'};
+    h+='<div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 4px">Modelos</h3><p class="hint" style="margin:0 0 8px">Fichas IMPOS (Qualidade) e RIP (Segurança) carregados aqui. Na Produção (Resumo › Definições) liga-se cada modelo às rubricas; a parte diária gera o registo já preenchido, sobre o PDF original. Num RIP carrega o PDF (guardado a partir do Excel) e também o Excel, de onde vêm os nomes dos riscos.</p><table class="ctab"><tbody>'+
+      '<tr><td colspan="4" class="hint"><b>Qualidade</b></td></tr>'+Object.keys(QSA_TIT).filter(c=>c.charAt(0)!=='R').map(linM).join('')+
+      '<tr><td colspan="4" class="hint"><b>Segurança</b></td></tr>'+Object.keys(QSA_TIT).filter(c=>c.charAt(0)==='R').map(linM).join('')+'</tbody></table></div>';
     h+='<div class="card"><h3 style="margin:0 0 8px">Registos das partes diárias</h3>'+(regs.length?'<table class="ctab"><thead><tr><th>Data</th><th>Ficha</th><th>N.º</th><th>Parte diária</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>'+
-      regs.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>IMPOS.'+r.c+'</b> <span class="hint">'+esc(QSA_TIT[r.c]||'')+'</span></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
+      regs.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>'+qsaNomeM(r.c)+'</b> <span class="hint">'+esc(QSA_TIT[r.c]||'')+'</span></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
         '<td>'+(r.nc?'<span class="chip" style="background:#FDEDE4;color:#9A3412">não conforme</span>':'<span class="chip" style="background:#E3F4EA;color:#17663A">conforme</span>')+'</td>'+
-        '<td>'+(r.anexo?'assinada':'<span class="hint">por assinar</span>')+'</td><td style="width:110px">'+(r.anexo?'<button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="IMPOS.'+r.c+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
+        '<td>'+(r.anexo?'assinada':'<span class="hint">por assinar</span>')+'</td><td style="width:110px">'+(r.anexo?'<button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="'+qsaNomeM(r.c)+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
       :'<p class="hint" style="margin:0">Ainda não há registos. Aparecem aqui quando uma parte diária tem rubricas ligadas a uma ficha.</p>')+'</div>';
   }
   box.innerHTML=h;
@@ -1432,7 +1437,7 @@ function qsaCarrega(pasta){
       destino=v.p||nomeSeguro(v.n||'');if(!destino){aviso('Escolhe uma pasta ou escreve o nome de uma nova.',true);return}}
     let n=0,er=0;
     for(const f of fs){n++;let sub=destino;
-      if(pasta){const parts=(f.webkitRelativePath||f.name).split('/');parts.shift();parts.pop();sub=parts.length?nomeSeguro(parts[0]):''}
+      if(pasta){const parts=(f.webkitRelativePath||f.name).split('/');sub=nomeSeguro(parts.length>2?parts[1]:parts[0])}
       const path=o.id+'/qualidade/'+(sub?sub+'/':'')+nomeSeguro(f.name);
       try{aviso('A carregar '+n+' de '+fs.length+'…');const r=await sb.storage.from('documentos').upload(path,f,{upsert:true,contentType:f.type||'application/pdf'});if(r.error)throw r.error}
       catch(e){er++;aviso(f.name+': '+erroTxt(e),true);await new Promise(r=>setTimeout(r,800))}}
