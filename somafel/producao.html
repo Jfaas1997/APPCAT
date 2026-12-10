@@ -2380,7 +2380,12 @@ function ligaPessoaPD(p,moId,on){
     if(!pt2){ pt2={id:uid(),moId:moId,data:alvo,turno:p.turno,extra:0,deslocacao:0,nota:'',pdId:p.id}; ST.ponto.push(pt2) }
     else { pt2.turno=p.turno; pt2.pdId=p.id }
     aplicaDeslPt(pt2);
-  } else if(pt2&&pt2.pdId===p.id){ pt2.pdId=''; if(!pt2.deslManual)pt2.deslocacao=0 }
+  } else {
+    /* tirar: o registo do ponto ligado a esta parte diária, seja qual for o dia (pode ter sido ligado antes de mudar o turno ou a data) */
+    var ligados=ST.ponto.filter(function(x){ return x.moId===moId&&x.pdId===p.id });
+    if(!ligados.length&&pt2&&pt2.pdId===p.id)ligados=[pt2];
+    ligados.forEach(function(x){ x.pdId=''; if(!x.deslManual)x.deslocacao=0 });
+  }
   return true;
 }
 function ligaEquipPD(p,eqId,on){
