@@ -1047,6 +1047,7 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
       <span class="seg" id="pdVis"><button data-pv="l">Lista</button><button data-pv="c" class="on">Calendário</button></span>
       <span class="n sp" id="nPd"></span>
       <button id="bPdVoltar" style="display:none">← Voltar à lista</button>
+      <button id="bPdPrev" style="display:none" title="Ver a folha como sai na impressão, sem imprimir nem bloquear">Pré-visualizar</button>
       <button id="bPdImp" style="display:none">Imprimir</button>
       <button id="bPdDup" style="display:none">Duplicar</button>
     </div>
@@ -1190,6 +1191,18 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 </div>
 <div id="print"></div>
 <div id="toast"></div>
+<aside id="pdPrev" hidden aria-label="Pré-visualização da parte diária"><div class="pdPrevBar"><b>Pré-visualização</b><span class="hint">como sai na impressão · atualiza ao preencher · não bloqueia</span><span class="sp"></span><button id="pdPrevImp">Imprimir…</button><button id="pdPrevX" aria-label="Fechar a pré-visualização">×</button></div><div class="pdPrevScroll"><iframe id="pdPrevFr" title="Folha A4 da parte diária"></iframe></div></aside>
+<style>
+#pdPrev{position:fixed;top:0;right:0;bottom:0;width:min(860px,52vw);background:var(--soft,#eef0f3);border-left:1px solid var(--line,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column}
+#pdPrev[hidden]{display:none}
+#pdPrev .pdPrevBar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line,#ddd);background:var(--card,#fff)}
+#pdPrev .pdPrevBar .sp{flex:1}
+#pdPrev .pdPrevScroll{flex:1;overflow:auto;padding:16px}
+#pdPrev iframe{display:block;margin:0 auto;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left}
+@media print{#pdPrev{display:none!important}}
+@media (min-width:901px){body.comPrev #app{margin-right:min(860px,52vw)}}
+@media (max-width:900px){#pdPrev{width:100vw}}
+</style>
 <div id="ptoDiaModal" class="modalOverlay" hidden><div class="modalBox" id="ptoDiaBox" style="max-width:660px"></div></div>
 <div id="eqpModal" class="modalOverlay" hidden><div class="modalBox" id="eqpModalBox"></div></div>
 <div id="selModal" class="modalOverlay" hidden><div class="modalBox" id="selModalBox"></div></div>
@@ -1260,6 +1273,7 @@ function hm(v){
   var m=String(v).trim().match(/^(\d{1,2})[:h.](\d{2})/);
   if(m)return (+m[1])*60+(+m[2]);
   m=String(v).trim().match(/^(\d{1,2})$/); if(m)return (+m[1])*60;
+  m=String(v).trim().match(/^(\d{1,2})(\d{2})$/); if(m&&+m[1]<24&&+m[2]<60)return (+m[1])*60+(+m[2]);
   return null;
 }
 function hstr(min){ if(min==null)return ''; min=Math.round(min); var h=Math.floor(min/60),m=min%60; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m }
@@ -1512,6 +1526,7 @@ function aplicaMods(){ var off=prodOff();
   $$('#side .sgrp').forEach(function(g){ var n=g.nextElementSibling, vis=false; while(n&&!n.classList.contains('sgrp')&&!n.classList.contains('sfoot')){ if(n.classList.contains('tab')&&!n.hidden)vis=true; n=n.nextElementSibling } g.hidden=!vis });
   if(off.indexOf(vista)>=0){ var b=$$('#side .tab[data-v]').filter(function(x){ return !x.hidden })[0]; if(b){ vista=b.dataset.v; $$('#side .tab').forEach(function(x){ x.classList.toggle('on',x===b) }) } } }
 function render(){
+  if(typeof vista!=='undefined'&&vista!=='pd'&&typeof pdPrevFecha==='function')pdPrevFecha();
   aplicaMods();
   buildIX();
   renumeraPDs();
@@ -2007,7 +2022,7 @@ function porId(arr,id){ for(var i=0;i<arr.length;i++)if(arr[i].id===id)return ar
 function renderPd(){
   if(pdAberta){ renderPDedit(); return }
   $('#pdLista').style.display=''; $('#pdWrap').style.display='none';
-  $('#bPdVoltar').style.display='none'; $('#bPdImp').style.display='none'; $('#bPdDup').style.display='none';
+  $('#bPdVoltar').style.display='none'; $('#bPdImp').style.display='none'; $('#bPdDup').style.display='none'; $('#bPdPrev').style.display='none'; pdPrevFecha();
   var f=lower(flt.pd); if($('#fPdEst'))$('#fPdEst').value=flt.pdEst||'';
   var rows=ST.pd.slice().sort(function(a,b){return (b.data||'').localeCompare(a.data||'')||String(b.num||'').localeCompare(String(a.num||''))});
   var cliF=cliAtual(), mc=multiCli();
@@ -2129,10 +2144,28 @@ function lockBar(p){
   if(ult)return '<div class="lockbar open">🔓 Desbloqueada a '+esc(dataPT(ult.d))+(ult.m?' · motivo: '+esc(ult.m):'')+'. Volta a bloquear quando a imprimires.</div>';
   return '';
 }
+/* guarda o campo com o cursor e a posição da página antes de redesenhar; devolve a função que os repõe */
+function guardaFoco(root){
+  var sc=root&&(root.closest('.scroll')||document.scrollingElement), sTop=sc?sc.scrollTop:0, sLeft=sc?sc.scrollLeft:0, ae=document.activeElement, qs=null, car=null;
+  if(root&&ae&&root.contains(ae)&&ae!==root){ var at=['data-l','data-k','data-r','data-i','data-ti','data-tk','name'].filter(function(a){ return ae.hasAttribute(a) });
+    qs=ae.id?'#'+ae.id:(at.length?ae.tagName.toLowerCase()+at.map(function(a){ return '['+a+'="'+String(ae.getAttribute(a)).replace(/"/g,'\\"')+'"]' }).join(''):null);
+    try{ if(typeof ae.selectionStart==='number')car=[ae.selectionStart,ae.selectionEnd] }catch(e){} }
+  /* o que já se escreveu no campo seguinte (depois de mudar de campo e antes de redesenhar) não se perde */
+  var val=(qs&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&!/^(checkbox|radio|date|file)$/.test(ae.type))?ae.value:null;
+  return function(){ if(sc){ sc.scrollTop=sTop; sc.scrollLeft=sLeft }
+    if(qs){ try{ var ne=root.querySelector(qs); if(ne){ if(val!=null&&ne.value!==val)ne.value=val; ne.focus({preventScroll:true}); if(car&&typeof ne.setSelectionRange==='function')ne.setSelectionRange(car[0],car[1]); if(ne.scrollIntoView)ne.scrollIntoView({block:'nearest'}) } }catch(e){} } } }
+/* datas escritas à mão: o browser avisa a cada algarismo; só se aplica quando o ano está completo e se parou de escrever (ou ao sair do campo) */
+function dataAdiada(t,aplica,anterior){
+  if(t.type!=='date'||document.activeElement!==t||t._dataOk)return false;
+  clearTimeout(t._dt); if(t._ap)t.removeEventListener('blur',t._ap);
+  var ap=function(ev){ clearTimeout(t._dt); if(!t.isConnected)return;
+    if(!/^(19|20|21)\d\d-\d\d-\d\d$/.test(t.value)){ if(ev&&ev.type==='blur'){ t.removeEventListener('blur',ap); t.value=anterior||'' } else t._dt=setTimeout(ap,1200); return }
+    t.removeEventListener('blur',ap); t._dataOk=true; try{ aplica() }finally{ t._dataOk=false } };
+  t._ap=ap; t.addEventListener('blur',ap); t._dt=setTimeout(ap,1200); return true }
 function renderPDedit(){
   var p=porId(ST.pd,pdAberta); if(!p){ pdAberta=null; return renderPd() }
   $('#pdLista').style.display='none'; $('#pdWrap').style.display='';
-  $('#bPdVoltar').style.display=''; $('#bPdImp').style.display=''; $('#bPdDup').style.display='';
+  $('#bPdVoltar').style.display=''; $('#bPdImp').style.display=''; $('#bPdDup').style.display=''; $('#bPdPrev').style.display=''; pdPrevAtualiza();
   var h='<div class="pdhead"><h2>Parte diária '+esc(p.num||'')+'</h2>'+
     '<span class="chip '+( (p.lin||[]).length?'ok':'none')+'">'+((p.lin||[]).length? eur(valorPD(p))+' €':'sem trabalhos')+'</span>'+
     (pdFalta(p).filter(function(x){return x!=='trabalhos'}).length?'<span class="chip warn" title="Associa o que falta nas caixas abaixo">incompleta · falta '+esc(pdFalta(p).filter(function(x){return x!=='trabalhos'}).join(', '))+'</span>':'<span class="chip ok">completa</span>')+
@@ -2165,8 +2198,13 @@ function renderPDedit(){
     h+='<table><thead><tr><th>O.S.</th><th>Entre</th><th>e</th><th>Via</th><th class="num">Concedidas</th><th class="num">Efetivamente trabalhadas</th><th>Motivo do desvio</th><th class="w1"></th></tr></thead><tbody>';
     p.ints.forEach(function(id){
       var i=porId(ST.int,id); if(!i)return;
-      h+='<tr><td class="mono">'+esc(i.os||'')+'</td><td>'+esc(i.de||'')+'</td><td>'+esc(i.ate||'')+'</td><td>'+esc(i.via||'')+'</td>'+
-         '<td class="num">'+esc(i.cI||'')+'–'+esc(i.cF||'')+'</td><td class="num" style="white-space:nowrap">'+
+      /* interdição sem OS (criada à mão): preenche-se aqui mesmo; as que vêm de uma OS ficam só de leitura */
+      var man=!i.os||INTMAN[id], tx=function(k,w,ph){ return '<input data-ti="'+id+'" data-tk="'+k+'" value="'+esc(i[k]||'')+'" placeholder="'+(ph||'')+'" style="width:'+w+'px">' };
+      if(man)INTMAN[id]=1;
+      h+=(man?'<tr><td>'+tx('os',70,'OS')+'</td><td>'+tx('de',120,'estação / PK')+'</td><td>'+tx('ate',120,'estação / PK')+'</td><td>'+tx('via',50,'via')+'</td>'+
+           '<td class="num" style="white-space:nowrap"><input class="mono num" data-ti="'+id+'" data-tk="cI" value="'+esc(i.cI||'')+'" placeholder="--:--" style="width:56px"> – <input class="mono num" data-ti="'+id+'" data-tk="cF" value="'+esc(i.cF||'')+'" placeholder="--:--" style="width:56px"></td>'
+         :'<tr><td class="mono">'+esc(i.os||'')+'</td><td>'+esc(i.de||'')+'</td><td>'+esc(i.ate||'')+'</td><td>'+esc(i.via||'')+'</td>'+
+         '<td class="num">'+esc(i.cI||'')+'–'+esc(i.cF||'')+'</td>')+'<td class="num" style="white-space:nowrap">'+
          '<input class="mono num" data-ti="'+id+'" data-tk="tI" value="'+esc(i.tI||'')+'" placeholder="--:--" style="width:56px"> – '+
          '<input class="mono num" data-ti="'+id+'" data-tk="tF" value="'+esc(i.tF||'')+'" placeholder="--:--" style="width:56px">'+
          (dur(i.cI,i.cF)&&!(i.tI||i.tF)?' <button data-tconc="'+id+'" title="Trabalhou-se todo o tempo concedido">= concedidas</button>':'')+
@@ -2259,8 +2297,11 @@ function renderPDedit(){
 
   if(p.bloq)h='<fieldset disabled class="lockfs">'+h+'</fieldset>';
   h=lockBar(p)+h;
-  $('#pdWrap').innerHTML=h;
+  /* refazer o editor sem saltos: mantém a posição da página e o campo onde se estava a escrever */
+  var W=$('#pdWrap'), repoe=guardaFoco(W);
+  W.innerHTML=h;
   ligaPD(p);
+  repoe();
 }
 function fld(l,inner){ return '<div class="f"><label>'+esc(l)+'</label>'+inner+'</div>' }
 function ligaPessoaPD(p,moId,on){
@@ -2536,7 +2577,9 @@ function ligaPD(p){
   bind('#pdWrap','change',function(e){
     if(p.bloq)return;
     var t=e.target,k=t.dataset.k;
-    if(t.dataset.ti){ var it=porId(ST.int,t.dataset.ti); if(it){ it[t.dataset.tk]=(hm(t.value)==null?'':hstr(hm(t.value))) } setTimeout(function(){renderPDedit();encheMeses()},0); return }
+    if(t.dataset.ti){ var it=porId(ST.int,t.dataset.ti), tk=t.dataset.tk; if(it){
+        if(/^(ptI|ptF|cI|cF|tI|tF)$/.test(tk)){ it[tk]=(hm(t.value)==null?'':hstr(hm(t.value))); if(tk==='cI'&&!it.ptI)it.ptI=it.cI; if(tk==='cF'&&!it.ptF)it.ptF=it.cF }
+        else it[tk]=t.value } setTimeout(function(){renderPDedit();encheMeses()},0); return }
     if(t.dataset.l!=null&&k==='fase'){ var lf=p.lin[+t.dataset.l]; if(t.value===''){ if(lf.qb!=null)lf.qt=num(lf.qb); delete lf.fase; delete lf.qb } else { if(lf.fase==null)lf.qb=num(lf.qt)||1; lf.fase=+t.value; linRecalc(lf) } setTimeout(renderPDedit,0); return }
     if(t.dataset.l!=null&&k==='qb'){ var lq=p.lin[+t.dataset.l]; lq.qb=num(t.value); linRecalc(lq); setTimeout(renderPDedit,0); return }
     if(t.dataset.l!=null&&k==='pki'){ var lp=p.lin[+t.dataset.l]; lp.pki=t.value; var ap=look(lp.cod,lp.origem), fz=fasesDe(ap);
@@ -2550,6 +2593,7 @@ function ligaPD(p){
     if(t.dataset.r&&k){ var arr=p[t.dataset.r]; var o=arr[+t.dataset.i];
       if(k==='compId')aplicaComp(o,t.value); else o[k]=(k==='qt'||k==='pes')?num(t.value):t.value;
       setTimeout(renderPDedit,0); return }
+    if(k==='data'&&dataAdiada(t,function(){ t.dispatchEvent(new Event('change',{bubbles:true})) },p.data))return;
     if(k){ p[k]=t.value;
       if(k==='localId')aplicaDeslNaPD(p);
       if(k==='data'||k==='turno'){ p.ints=[]; ST.int.forEach(function(i){ if(i.data===p.data&&(i.tipo||'cat')===(p.tipo||'cat')&&(dur(i.cI,i.cF)||i.os))p.ints.push(i.id) }) }
@@ -2590,7 +2634,11 @@ function ligaPD(p){
     if(b.dataset.reabreLinha!=null&&b.dataset.reabreLinha!==''){ p.lin[+b.dataset.reabreLinha].estado='aberta'; renderPDedit(); return }
     if(b.dataset.act==='intAdd'){
       var livres=ST.int.filter(function(i){return i.data===p.data&&p.ints.indexOf(i.id)<0});
-      if(!livres.length){ toast('Não há mais interdições registadas em '+ptbr(p.data)+'.'); return }
+      if(!livres.length){
+        var ja=ST.int.some(function(i){return i.data===p.data});
+        if(!confirm((ja?'As interdições de '+ptbr(p.data)+' já estão associadas.':'Não há interdições registadas em '+ptbr(p.data)+'.')+'\n\nCriar uma interdição nova nesta data e associá-la a esta parte diária?'))return;
+        var ni=mvNovo({id:uid(),tipo:p.tipo||'cat',data:p.data,de:'',ate:'',via:'',os:'',ptI:'',ptF:'',cI:'',cF:'',tI:'',tF:'',motivo:''}); ST.int.unshift(ni); p.ints.push(ni.id); renderPDedit();
+        setTimeout(function(){ var el=$('#pdWrap [data-ti="'+ni.id+'"]'); if(el)el.focus() },30); return }
       livres.forEach(function(i){p.ints.push(i.id)}); renderPDedit(); return }
     if(b.dataset.tconc){ var ic=porId(ST.int,b.dataset.tconc); if(ic){ ic.tI=ic.cI; ic.tF=ic.cF } renderPDedit(); return }
     if(b.dataset.desassoc){ p.ints=p.ints.filter(function(x){return x!==b.dataset.desassoc}); renderPDedit(); return }
@@ -2661,13 +2709,15 @@ function renderInt(){
   bind('#intBox','change',function(e){
     var t=e.target,id=t.dataset.i,k=t.dataset.k; if(!id||!k)return;
     var i=porId(ST.int,id); if(!i)return;
+    if(k==='data'&&dataAdiada(t,function(){ t.dispatchEvent(new Event('change',{bubbles:true})) },i.data))return;
+    var repoe=guardaFoco($('#intBox'));
     var pdImp=ST.pd.filter(function(p){return p.bloq&&(p.ints||[]).indexOf(id)>=0})[0];
     if(pdImp&&!confirm('Esta interdição consta da parte diária '+pdImp.num+', que já foi impressa e está bloqueada. Alterar mesmo assim? (A parte diária impressa não muda sozinha.)')){ setTimeout(render,0); return }
     i[k]=/^(ptI|ptF|cI|cF|tI|tF)$/.test(k)? (hm(t.value)==null?'':hstr(hm(t.value))) : t.value;
     /* o concedido nasce igual ao previsto: só se ainda estiver por preencher */
     if(k==='ptI'&&!i.cI)i.cI=i.ptI;
     if(k==='ptF'&&!i.cF)i.cF=i.ptF;
-    setTimeout(render,0);
+    setTimeout(function(){ render(); repoe() },0);
   });
   bind('#intBox','click',function(e){
     var pa=e.target.closest('[data-pdabre]');
@@ -2688,7 +2738,7 @@ function renderInt(){
     }
   });
 }
-var intEdita={};
+var intEdita={}, INTMAN={}; /* interdições editáveis na parte diária (sem OS) nesta sessão */
 function pdDaInt(id){ return ST.pd.filter(function(p){ return (p.ints||[]).indexOf(id)>=0 })[0]||null }
 function hcell(i,k){ return '<td class="w1"><input data-i="'+i.id+'" data-k="'+k+'" value="'+esc(i[k]||'')+'" class="mono num" placeholder="--:--" style="width:54px"></td>' }
 
@@ -3231,7 +3281,7 @@ function renderEsc(){
     es.forEach(function(e){ c[e.localId]=(c[e.localId]||0)+1 }); tot.push(es.length); porLoc.push(c) });
   h+='<tr class="rodape"><td class="stick">Planeados</td>'+tot.map(function(n){ return '<td>'+(n||'—')+'</td>' }).join('')+'</tr>';
   h+='</tbody></table></div>';
-  $('#ptoBox').innerHTML=h;
+  ptoPoe(h);
   var totSem=(ST.escala||[]).filter(function(e){ return e.data>=dias[0]&&e.data<=dias[6] }).length;
   var totMei=(ST.escMeios||[]).filter(function(e){ return e.data>=dias[0]&&e.data<=dias[6] }).length;
   $('#ftPto').innerHTML='<b>'+totSem+'</b> pessoas e <b>'+totMei+'</b> meios planeados em '+esc(semRotulo(escSemana).toLowerCase());
@@ -3336,7 +3386,7 @@ function renderAus(){
   h+='<tr class="rodape"><td class="stick">Ausentes</td>'+dias.map(function(d){ return '<td>'+(porDia[d].a||'')+'</td>' }).join('')+'<td></td></tr>';
   h+='</tbody></table></div>';
   if(Object.keys(CCN).length)h+='<div class="ccLeg"><b>Transferências (T) — centro de custo</b>'+Object.keys(CCN).sort(function(a,b){ return CCN[a]-CCN[b] }).map(function(k){ return '<span><i class="ausN">'+CCN[k]+'</i> '+esc(k)+'</span>' }).join('')+'</div>';
-  $('#ptoBox').innerHTML=(perAberto?perPainel():'')+h;
+  ptoPoe((perAberto?perPainel():'')+h);
   var noMes=ST.ausencias.filter(function(x){ return noPer(x.data) }).length;
   $('#ftPto').innerHTML='<b>'+noMes+'</b> '+(noMes===1?'dia de ausência registado':'dias de ausência registados')+' em '+esc(ptoPerLbl().toLowerCase());
   bind('#ptoBox','click',function(e){
@@ -3433,7 +3483,7 @@ function renderOnde(){
     h+='</div>';
   });
   h+='</div>';
-  $('#ptoBox').innerHTML=h;
+  ptoPoe(h);
   $('#ftPto').innerHTML='<b>'+tot+'</b> presenças e <b>'+totM+'</b> meios planeados ou registados em '+esc(semRotulo(ondeSem).toLowerCase());
   bind('#ptoBox','click',function(e){
     var bt=e.target.closest('button'); if(!bt)return;
@@ -3734,8 +3784,7 @@ function ptAplicaTurno(pt){
 
 function horasHtml(dias,diretosMO){
   var L=horLista(), tudo=ptoHorVista==='tudo';
-  var h='<div class="phPassos"><div><b>1</b><span><b>Horas normais:</b> escolhe o horário no pincel e clica nos dias, na linha <b>Horário</b>. As horas do turno vêm do horário.</span></div>'+
-    '<div><b>2</b><span><b>Horas extra:</b> clica no <b>+</b> do dia, na linha <b>Extra</b>, e escreve das… às… A app separa as diurnas e as noturnas (22:00–07:00).</span></div></div>';
+  var h='';
   h+='<div class="phBarra"><div class="phGr"><span class="phLb">Pincel · horários</span><div class="phChips">'+
     L.map(function(x){ return '<button class="phChip'+(ptoPincel===x.k?' on':'')+'" data-hp="'+esc(x.k)+'" style="background:'+horCor(x.k)+'" title="Pintar '+esc(horTxt(x))+'"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(x.e+'–'+x.s)+'</span></button>' }).join('')+
     '<button class="phChip phNovo" data-hnovo="1">+ Novo horário</button>'+(L.length>2?'<button class="phChip phNovo" data-hgerir="1">Apagar horários…</button>':'')+'</div></div>'+
@@ -3808,7 +3857,7 @@ function horasHtml(dias,diretosMO){
     '<td class="phT"><b>'+fT(TG.nd)+'</b></td><td class="phT"><b>'+fT(TG.nn)+'</b></td><td class="phT phCd"><b>'+fT(TG.ed)+'</b></td><td class="phT phCn"><b>'+fT(TG.en)+'</b></td><td class="phT"><b>'+fT(TG.de)+'</b></td><td class="phT"><b>'+fT(TG.km)+'</b></td><td></td><td></td></tr></tbody></table></div>';
   h+='<div class="phLeg">'+L.map(function(x){ return '<span><i style="background:'+horCor(x.k)+'">'+esc(x.k)+'</i>'+esc(horTxt(x))+'</span>' }).join('')+
     Object.keys(AUS_T).map(function(k){ return '<span><i style="background:'+AUS_T[k].cor+'">'+AUS2[k]+'</i>'+esc(AUS_T[k].nome)+'</span>' }).join('')+
-    '<span>Linha Extra: <b class="phCd">4</b> diurnas por cima, <b class="phCn">2</b> noturnas por baixo</span><span class="hint" style="margin-left:auto">As ausências são as mesmas do Mapa de presenças.</span></div>';
+    '</div>';
   return h;
 }
 function atualizaTotHor(moId){
@@ -3939,6 +3988,7 @@ function phDiaGuarda(){
   ov.addEventListener('change',function(e){ if(e.target.matches('[data-xe],[data-xs]')){ phDiaLe(); phDiaRender() } });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ptoDiaW){ ptoDiaW=null; phDiaRender() } });
 })();
+function ptoPoe(h){ var b=$('#ptoBox'), r=guardaFoco(b); b.innerHTML=h; r() }
 function renderPtoMes(){
   var ano=0, mesN=0; var dias=ptoDatas();
   $('#ptoMesLbl').textContent=ptoPerLbl();
@@ -3971,7 +4021,7 @@ function renderPtoMes(){
   };
   var h='';
   if(loteAberto)h+=loteBox();
-  h+='<div class="hint" style="margin-bottom:8px">'+dicas[ptoModo]+'</div>';
+  /* sem a linha de ajuda por cima da grelha (pedido do utilizador) */
 
   /* --- Pessoal --- */
   var diretosMO=ST.mo.filter(function(m){return m.direto!==false});
@@ -4068,7 +4118,7 @@ function renderPtoMes(){
     h+='</tbody></table></div>';
   }
 
-  $('#ptoBox').innerHTML=(perAberto?perPainel():'')+h; var bpp=$('#bPtoPer'); if(bpp)bpp.classList.toggle('on',perAberto);
+  ptoPoe((perAberto?perPainel():'')+h); var bpp=$('#bPtoPer'); if(bpp)bpp.classList.toggle('on',perAberto);
   atualizaTotaisPto();
   var totPontos=(ST.ponto||[]).filter(function(pt){return noPer(pt.data)}).length;
   var nDif=0, nFalta=0;
@@ -6386,6 +6436,34 @@ $('#bNovaPD').addEventListener('click',function(){ novaPD(ST.pd.length?ST.pd[ST.
 $('#bPdVoltar').addEventListener('click',function(){ pdAberta=null; render() });
 $('#bPdDup').addEventListener('click',function(){ var p=porId(ST.pd,pdAberta); if(p)novaPD(p) });
 $('#bPdImp').addEventListener('click',function(){ imprimeEBloqueia(porId(ST.pd,pdAberta)) });
+/* ---------- pré-visualização da parte diária: a folha A4 com as mesmas regras de impressão, sem imprimir nem bloquear ---------- */
+var pdPrevCss=null, pdPrevT=0;
+function pdPrevEstilos(){
+  if(pdPrevCss!=null)return pdPrevCss;
+  var t=[];
+  [].forEach.call(document.styleSheets,function(sh){ var rs; try{ rs=sh.cssRules }catch(e){ return }
+    [].forEach.call(rs||[],function(r){ if(r.media&&/print/.test(r.media.mediaText||'')&&r.cssRules)[].forEach.call(r.cssRules,function(q){ if(q.type===1&&!/#app\b|^body\b|#pdPrev/.test(q.selectorText||''))t.push(q.cssText) }) }) });
+  pdPrevCss=t.join('\n'); return pdPrevCss }
+function pdPrevAberta(){ var a=$('#pdPrev'); return a&&!a.hidden }
+function pdPrevFecha(){ var a=$('#pdPrev'); if(a)a.hidden=true; document.body.classList.remove('comPrev') }
+function pdPrevAtualiza(){
+  if(!pdPrevAberta())return; clearTimeout(pdPrevT);
+  pdPrevT=setTimeout(function(){
+    var p=porId(ST.pd,pdAberta), fr=$('#pdPrevFr'); if(!p||!fr){ pdPrevFecha(); return }
+    var mede=function(){ try{ var d=fr.contentDocument, w=d.documentElement.scrollWidth, h=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight);
+      var cx=$('#pdPrev .pdPrevScroll'), k=Math.min(1,(cx.clientWidth-32)/w); fr.style.width=w+'px'; fr.style.height=h+'px'; fr.style.transform='scale('+k+')';
+      fr.style.marginBottom=(-(1-k)*h)+'px'; fr.style.marginLeft=Math.max(0,((cx.clientWidth-32)-w*k)/2)+'px' }catch(e){} };
+    /* já aberta: troca só o conteúdo da folha (sem recarregar, não pisca) */
+    var dd=fr._pronto&&fr.contentDocument, pe=dd&&dd.getElementById('print'); if(pe){ pe.innerHTML=pdModeloHtml(p); mede(); return }
+    fr._pronto=false;
+    fr.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#print{display:block;font-size:11px;width:210mm;min-height:297mm;box-sizing:border-box;padding:8mm 9mm}'+pdPrevEstilos()+'</style></head><body><div id="print">'+pdModeloHtml(p)+'</div></body></html>';
+    fr.onload=function(){ fr._pronto=true; mede() };
+  },250) }
+$('#bPdPrev').addEventListener('click',function(){ var a=$('#pdPrev'); if(pdPrevAberta()){ pdPrevFecha(); return } a.hidden=false; document.body.classList.add('comPrev'); pdPrevAtualiza() });
+$('#pdPrevX').addEventListener('click',pdPrevFecha);
+$('#pdPrevImp').addEventListener('click',function(){ imprimeEBloqueia(porId(ST.pd,pdAberta)) });
+['input','change','click'].forEach(function(ev){ $('#pdWrap').addEventListener(ev,function(){ if(pdPrevAberta())pdPrevAtualiza() }) });
+window.addEventListener('resize',function(){ if(pdPrevAberta())pdPrevAtualiza() });
 $('#fPd').addEventListener('input',debounce(function(){ flt.pd=this.value; renderPd() },160));
 $('#fPdMes').addEventListener('change',function(){ flt.pdMes=this.value; renderPd() });
 $('#fPdEst').addEventListener('change',function(){ flt.pdEst=this.value; renderPd() });
@@ -6445,11 +6523,39 @@ $('#bIntOS').addEventListener('click',async function(){
         var a=lxHora(new Date(p.inicio)), b=lxHora(new Date(p.fim));
         if(ST.int.some(function(i){ return String(i.os||'')===String(o.numero)&&i.data===a.data })){ ja++; return }
         var lim=((pd[String(o.numero)+'|'+a.data]||{}).lim||[]).filter(function(r){ return r&&(r[0]||r[2]) });
-        novas.push({os:String(o.numero),data:a.data,ptI:a.hm,ptF:b.hm,de:lim[0]?lim[0][0]||'':'',ate:lim[1]?lim[1][0]||'':'',via:lim[0]?lim[0][2]||'':''}) }) });
+        novas.push({os:String(o.numero),sem:String(o.semana||''),data:a.data,ptI:a.hm,ptF:b.hm,de:lim[0]?lim[0][0]||'':'',ate:lim[1]?lim[1][0]||'':'',via:lim[0]?lim[0][2]||'':''}) }) });
     novas.sort(function(x,y){ return x.data.localeCompare(y.data) });
     if(!novas.length){ toast(ja?'As interdições das OS já estão todas na lista ('+ja+').':(semP?'As OS ainda não têm períodos lidos.':'Ainda não há OS nesta obra (Somafel Catenária › OS e PDT).')); return }
-    var txt='Criar <b>'+novas.length+'</b> '+(novas.length===1?'interdição':'interdições')+' a partir das OS?<br><br>'+novas.slice(0,12).map(function(n){ return esc(ptbr(n.data))+' · OS '+esc(n.os)+' · '+esc(n.ptI)+' às '+esc(n.ptF)+(n.de||n.ate?' · '+esc(n.de)+(n.ate?' – '+esc(n.ate):''):'') }).join('<br>')+(novas.length>12?'<br>… e mais '+(novas.length-12):'')+(ja?'<br><br>('+ja+' já existiam e não mudam.)':'')+'<br><br>O concedido começa igual ao previsto. As horas trabalhadas preenchem-se na parte diária.';
-    if(!(await nmSim(txt,'Criar')))return;
+    /* escolher o que entra: só as OS (e os dias) que se usaram; vêm marcados os dias com PDT feito */
+    novas.forEach(function(n,ix){ n.ix=ix; n.pdt=!!pd[n.os+'|'+n.data] });
+    var porOS={}; novas.forEach(function(n){ (porOS[n.os]||(porOS[n.os]=[])).push(n) });
+    var nPdt=novas.filter(function(n){ return n.pdt }).length;
+    var corpo='<p style="margin:0 0 8px">Escolhe as interdições a criar. Vêm marcados os dias com <b>PDT feito</b>'+(nPdt?' ('+nPdt+')':' (nenhum)')+'.'+(ja?' Já estão na lista '+ja+'.':'')+'</p>'+
+      '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap"><button type="button" class="ioSel" data-io="todas">Marcar todas</button><button type="button" class="ioSel" data-io="pdt">Só as com PDT</button><button type="button" class="ioSel" data-io="nada">Nenhuma</button></div>'+
+      '<div style="max-height:52vh;overflow:auto;border:1px solid var(--rule);border-radius:6px">'+
+      (function(){ /* por semana (da OS) e, dentro, por OS */
+        var sems={}; Object.keys(porOS).forEach(function(os){ var sm=porOS[os][0].sem||semana(porOS[os][0].data); (sems[sm]||(sems[sm]=[])).push(os) });
+        return Object.keys(sems).sort().reverse().map(function(sm){ var oss=sems[sm].sort(function(a,b){ return porOS[a][0].data.localeCompare(porOS[b][0].data) }), nd=oss.reduce(function(t,os){ return t+porOS[os].length },0);
+          var d0=oss.map(function(os){ return porOS[os][0].data }).sort()[0];
+          return '<div style="border-bottom:2px solid var(--rule)"><label style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--ink);color:var(--sheet);font-weight:700;cursor:pointer;position:sticky;top:0;z-index:1"><input type="checkbox" class="ioSem" data-sem="'+esc(sm)+'"> Semana '+esc(String(sm).replace(/^\d{4}\//,''))+'<span style="font-weight:400;opacity:.8">'+esc(String(sm).slice(0,4))+' · '+oss.length+' OS · '+nd+(nd===1?' dia':' dias')+'</span></label>'+
+            oss.map(function(os){ return ioOSHtml(os) }).join('')+'</div>' }).join('') })()+'</div>';
+    function ioOSHtml(os){ var L=porOS[os], sm=L[0].sem||semana(L[0].data);
+        return '<div style="border-top:1px solid var(--rule)" data-semg="'+esc(sm)+'"><label style="display:flex;gap:8px;align-items:center;padding:7px 10px;background:var(--soft);font-weight:600;cursor:pointer"><input type="checkbox" class="ioOS" data-os="'+esc(os)+'" data-sem="'+esc(sm)+'"> OS '+esc(os)+'<span class="hint" style="font-weight:400">'+L.length+(L.length===1?' dia':' dias')+'</span></label>'+
+          L.map(function(n){ return '<label style="display:flex;gap:8px;align-items:center;padding:5px 10px 5px 30px;cursor:pointer;font-size:13px"><input type="checkbox" class="ioD" data-ix="'+n.ix+'" data-os="'+esc(n.os)+'"'+(n.pdt?' checked':'')+'>'+
+            '<span class="mono">'+esc(ptbr(n.data))+'</span><span>'+esc(n.ptI)+'–'+esc(n.ptF)+'</span><span class="hint">'+esc([n.de,n.ate].filter(Boolean).join(' → '))+'</span>'+(n.pdt?'<span class="chip ok" style="margin-left:auto">PDT</span>':'')+'</label>' }).join('')+'</div>' }
+    var pr=nmModal({titulo:'Importar interdições das OS',corpo:corpo,botoes:[{t:'Cancelar',v:null},{t:'Criar as escolhidas',p:true,v:function(c){ return [].map.call(c.querySelectorAll('.ioD:checked'),function(x){ return +x.dataset.ix }) }}],cancela:null});
+    (function(){ var cs=document.querySelectorAll('.nmCard'), c=cs[cs.length-1]; if(!c)return;
+      var marca=function(o,ds){ var n=[].filter.call(ds,function(d){ return d.checked }).length; o.checked=n===ds.length; o.indeterminate=n>0&&n<ds.length };
+      var dSem=function(sm){ return c.querySelectorAll('[data-semg="'+sm+'"] .ioD') };
+      var syncOS=function(){ [].forEach.call(c.querySelectorAll('.ioOS'),function(o){ marca(o,c.querySelectorAll('.ioD[data-os="'+o.dataset.os+'"]')) }); [].forEach.call(c.querySelectorAll('.ioSem'),function(o){ marca(o,dSem(o.dataset.sem)) }) };
+      c.addEventListener('change',function(e){ var t=e.target;
+        if(t.classList.contains('ioOS'))[].forEach.call(c.querySelectorAll('.ioD[data-os="'+t.dataset.os+'"]'),function(d){ d.checked=t.checked });
+        if(t.classList.contains('ioSem'))[].forEach.call(dSem(t.dataset.sem),function(d){ d.checked=t.checked });
+        syncOS() });
+      c.addEventListener('click',function(e){ var b=e.target.closest('.ioSel'); if(!b)return; [].forEach.call(c.querySelectorAll('.ioD'),function(d){ d.checked=b.dataset.io==='todas'||(b.dataset.io==='pdt'&&novas[+d.dataset.ix].pdt) }); syncOS() });
+      syncOS() })();
+    var esc_=await pr; if(!esc_||!esc_.length){ if(esc_)toast('Não escolheste nenhuma.'); return }
+    novas=esc_.map(function(ix){ return novas[ix] });
     novas.forEach(function(n){ ST.int.unshift(mvNovo({id:uid(),tipo:flt.tipo,data:n.data,de:n.de,ate:n.ate,via:n.via,os:n.os,ptI:n.ptI,ptF:n.ptF,cI:n.ptI,cF:n.ptF,tI:'',tF:'',motivo:''})) });
     render(); toast(novas.length===1?'1 interdição criada.':novas.length+' interdições criadas.');
   }catch(e){ toast('Não consegui ler as OS: '+((e&&e.message)||e)) }
