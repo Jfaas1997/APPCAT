@@ -816,7 +816,7 @@ table.grelha thead th.hojeC{background:var(--brand,#F9D115)!important;color:#1b1
 <style id="norma-comum">
 /* Norma comum v1 · Produção v2 */
 #dirty{display:none!important}
-#gst{font-size:12px;color:var(--muted);white-space:nowrap;align-self:center;margin-right:4px}
+#gst{font-size:12px;color:var(--muted);white-space:nowrap;align-self:center;margin-right:4px;min-width:128px;text-align:right;display:inline-block}
 #gst.ok{color:#2E7D32}#gst.av{color:#B26A00}#gst.er{color:#C62828}
 .ccchip{font-family:var(--mono);font-size:12px;background:var(--brand);color:#2B3038;padding:1px 7px;border-radius:var(--r);font-weight:500;white-space:nowrap}
 .ccchip[hidden]{display:none}
@@ -2288,10 +2288,10 @@ function renderPDedit(){
           (l.fase!=null&&linFase(l)?'<input class="num" data-l="'+ix+'" data-k="qb" value="'+esc(l.qb==null?'':l.qb)+'" title="Quantidade física (postes, metros…)"><small class="hint" style="display:block;text-align:right">conta '+qtf(l.qt)+'</small>':'<input class="num" data-l="'+ix+'" data-k="qt" value="'+esc(l.qt==null?'':l.qt)+'">')
         :'<input class="num" data-l="'+ix+'" data-k="qt" value="'+esc(l.qt==null?'':l.qt)+'">')+'</td>'+
        '<td><input data-l="'+ix+'" data-k="pki" value="'+esc(l.pki||'')+'" class="mono">'+(function(){
-          if(!a||!limitePoste(a)||!String(l.pki||'').trim()||l.estado==='historica')return '';
+          if(!a||!limiteAviso(a)||!String(l.pki||'').trim()||l.estado==='historica')return '';
           /* com poste final é um troço de vários postes: o limite por poste não se aplica à linha inteira */
           if(linTroco(l))return '';
-          var LP=limitePoste(a), ja=jaNoPoste(l.cod,l.origem,l.pki,l), fica=ja+num(l.qt);
+          var LP=limiteAviso(a), ja=jaNoPoste(l.cod,l.origem,l.pki,l), fica=ja+num(l.qt);
           if(!ja&&fica<=LP+1e-9)return '';
           if(!ja&&num(l.qt)>LP+1e-9)return '<small class="hint" style="display:block;white-space:nowrap" title="A quantidade é de mais do que um poste">vários postes? indica o poste final</small>';
           return '<small class="hint" style="display:block;white-space:nowrap;color:'+(fica>LP+1e-9?'var(--red)':'')+'" title="Neste poste, nesta rubrica, já foram lançados '+qtf(ja)+' (autos fechados e outras partes diárias)">'+(fica>LP+1e-9?'⚠ passa de 100 %: fica '+postePctTxt(fica/LP):'já '+postePctTxt(ja/LP)+' · falta '+postePctTxt(Math.max(0,1-ja/LP)))+'</small>' })()+'</td>'+
@@ -2609,7 +2609,7 @@ function ligaPD(p){
     if(t.dataset.l!=null&&k==='fase'){ var lf=p.lin[+t.dataset.l]; if(t.value===''){ if(lf.qb!=null)lf.qt=num(lf.qb); delete lf.fase; delete lf.qb } else { if(lf.fase==null)lf.qb=num(lf.qt)||1; lf.fase=+t.value; linRecalc(lf) } setTimeout(renderPDedit,0); return }
     if(t.dataset.l!=null&&k==='qb'){ var lq=p.lin[+t.dataset.l]; lq.qb=num(t.value); linRecalc(lq); setTimeout(renderPDedit,0); return }
     if(t.dataset.l!=null&&k==='pki'){ var lp=p.lin[+t.dataset.l]; lp.pki=t.value; var ap=look(lp.cod,lp.origem), fz=fasesDe(ap);
-      if(ap&&limitePoste(ap)&&String(lp.pki).trim()&&!linTroco(lp)&&num(lp.qt)<=limitePoste(ap)+1e-9){ var ja0=jaNoPoste(lp.cod,lp.origem,lp.pki,lp)/limitePoste(ap);
+      if(ap&&limiteAviso(ap)&&String(lp.pki).trim()&&!linTroco(lp)&&num(lp.qt)<=limitePoste(ap)+1e-9){ var ja0=jaNoPoste(lp.cod,lp.origem,lp.pki,lp)/limitePoste(ap);
         if(fz&&ja0>1e-9&&ja0<1-1e-9){ var falta=Math.round((1-ja0)*1e4)/100, fi=-1; fz.forEach(function(f,i){ if(Math.abs(num(f.pct)-falta)<0.01)fi=i });
           if(fi>=0&&lp.fase!==fi){ lp.fase=fi; lp.qb=limitePoste(ap); linRecalc(lp); toast('Poste '+lp.pki+': já tem '+postePctTxt(ja0)+' faturado. Pus a fase «'+fz[fi].nome+'» ('+fz[fi].pct+' %).',4500) } }
         if(ja0>=1-1e-9)toast('Atenção: o poste '+lp.pki+' já está a 100 % nesta rubrica.',4500); }
@@ -4371,6 +4371,9 @@ function lancamentosRubrica(cod,origem){
   return out.sort(function(a,b){return (b.data||'').localeCompare(a.data||'')});
 }
 /* máximo por poste numa rubrica à unidade: 1 por defeito; a.maxPoste muda-o (ex.: 2 catenárias por poste) */
+/* avisos na parte diária: só para rubricas em que o poste tem um máximo conhecido (definido na rubrica ou com taxas de execução);
+   rubricas em «un» de várias peças por poste (pêndulos, isoladores…) não têm limite por poste */
+function limiteAviso(a){ return (a&&(num(a.maxPoste)>0||fasesDe(a)))?limitePoste(a):0 }
 function limitePoste(a){ return a&&/^un/i.test(String(a.un||'').trim())?(num(a.maxPoste)>0?num(a.maxPoste):1):0 }
 function pkN(s){ return String(s||'').toUpperCase().replace(/\s+/g,'') }
 function somaPk(lancs,pk){ var t=0, k=pkN(pk); lancs.forEach(function(x){ if(!x.hist&&pkN(x.pki)===k)t+=num(x.qt) }); return t }
@@ -7750,7 +7753,7 @@ function nmDiz(msg){ return nmModal({corpo:'<p>'+msg+'</p>',botoes:[{t:'OK',v:tr
 /* ---- indicador ---- */
 function nmInd(){ var g=$('#gst'); if(!g)return; var t='',c='';
   if(NM.soLeitura){t='Só leitura';c='av'}
-  else if(NM.gravando)t='A guardar…';
+  else if(NM.gravando&&!NM.gravRapido)t=(NM.guardadoEm?'Guardado às '+nmHM(NM.guardadoEm):'Por guardar');
   else if(NM.conflito){t='Conflito: clique em Guardar';c='er'}
   else if(NM.erro){t=NM.erro;c='er'}
   else if(!navigator.onLine&&DIRTY){t='Sem rede · fica no rascunho';c='av'}

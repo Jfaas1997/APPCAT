@@ -1,3 +1,5 @@
+/* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
+const APPV = '20261210d';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -46,7 +48,7 @@ async function prepara() {
   const avanca = () => barra(35 + (++n / (apps.length + 1)) * 60);
   await Promise.all([
     espera(() => f.contentWindow.__casca && f.contentWindow.__casca.pronto(), 30000).then(avanca),
-    ...apps.map(a => fetch('../' + a + '.html').then(r => r.text()).catch(() => { }).then(avanca))]);
+    ...apps.map(a => fetch('../' + a + '.html?v=' + APPV).then(r => r.text()).catch(() => { }).then(avanca))]);
   barra(100, 'Pronto');
   const b = $('#spX'); if (b && !SP.fechado) { b.textContent = 'Entrar'; b.classList.add('ok'); try { b.focus({ preventScroll: true }) } catch (e) { } }
 }
@@ -392,11 +394,11 @@ function mostra(f) {
   Object.values(FR).forEach(x => { if (x.dataset.k === 'bib') return; x.classList.toggle('ver', x === f); const c = $('.carr[data-k="' + CSS.escape(x.dataset.k) + '"]'); if (c) c.hidden = x !== f });
 }
 function frCentral() {
-  return FR.central || novaJanela('central', '../index.html?casca=1', f => f.contentWindow.__casca && f.contentWindow.__casca.pronto());
+  return FR.central || novaJanela('central', '../index.html?casca=1&v=' + APPV, f => f.contentWindow.__casca && f.contentWindow.__casca.pronto());
 }
 function frApp(oid, app) {
   const k = oid + '|' + app; if (FR[k]) return FR[k];
-  const f = novaJanela(k, '../' + APPF[app] + '.html?obra=' + encodeURIComponent(oid) + '&emb=1', f => {
+  const f = novaJanela(k, '../' + APPF[app] + '.html?obra=' + encodeURIComponent(oid) + '&emb=1&v=' + APPV, f => {
     const w = f.contentWindow, d = f.contentDocument, l = d.getElementById('nmLogin');
     return (w.__nm && w.__nm.NM && w.__nm.NM.pronto) || (w.__on && w.__on.ON && w.__on.ON.pronto) || (l && l.hidden);
   });
@@ -428,7 +430,7 @@ async function abreBib(v) {
   $$('[data-bt]', j).forEach(b => b.classList.toggle('on', b.dataset.bt === v));
   let f = FR.bib;
   if (!f) {
-    f = document.createElement('iframe'); f.className = 'fr ver'; f.dataset.k = 'bib'; f.title = 'Biblioteca'; f.src = '../index.html?casca=1&bib=1';
+    f = document.createElement('iframe'); f.className = 'fr ver'; f.dataset.k = 'bib'; f.title = 'Biblioteca'; f.src = '../index.html?casca=1&bib=1&v=' + APPV;
     f.onload = () => { f.dataset.ok = '1'; temaEm(f) };
     $('#bibArea').append(f); FR.bib = f;
   }
