@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261210f';
+const APPV = '20261210g';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -106,6 +106,7 @@ function menuObra(o) {
   const obra = [{ k: 'visao', n: 'Visão geral', ic: 'dash', a: { c: 'visao' } }];
   if (ger() && m('pla')) obra.push({ k: 'pla', n: 'Planeamento', ic: 'cal', mod: 'pla' });
   if (m('prod')) obra.push({ k: 'prod', n: MOD.prod.n, ic: MOD.prod.ic, mod: 'prod' });
+  if (ger()) obra.push({ k: 'qsa', n: 'Qualidade, Seg. e Amb.', ic: 'check', a: { c: 'qsa' } });
   if (ger() && m('proj')) obra.push({ k: 'proj', n: 'Projeto', ic: 'pasta', mod: 'proj' });
   if (ger() && !off('linha', o)) obra.push({ k: 'linha', n: 'Linha', ic: 'linha', a: { c: 'linha' } });
   const apps = ['med', 'rct', 'mat', 'cons'].filter(k => m(k) && (ger() || !['med', 'rct', 'cons'].includes(k))).map(k => ({ k, n: MOD[k].n, ic: MOD[k].ic, mod: k }));
@@ -344,7 +345,7 @@ async function executa(a, nome) {
       const f = frCentral(); mostra(f);
       const w = await espera(() => f.contentWindow.__casca && f.contentWindow.__casca.pronto() && f.contentWindow, 30000);
       if (!w || meu !== EXEC) return;
-      const obraV = ['visao', 'docs', 'proj', 'linha'].includes(a.c);
+      const obraV = ['visao', 'docs', 'proj', 'qsa', 'linha'].includes(a.c);
       await w.__casca.vai(a.c, obraV && S.obra ? S.obra.id : undefined, a.cat);
     } else if (a.app) {
       const oid = a.org ? (S.obras[0] || {}).id : (a.livre || !S.obra ? 'livre' : S.obra.id);
@@ -451,7 +452,7 @@ window.addEventListener('message', async e => {
   if (d.tipo === 'casca-vista' && deCentral) {
     if (d.obra && (!S.obra || S.obra.id !== d.obra) && d.v !== 'obras') {
       const o = S.obras.find(x => x.id === d.obra);
-      if (o) { largaApps(o.id); S.obra = o; S.mod = null; S.livre = false; S.sel = ({ visao: 'visao', linha: 'linha' })[d.v] || S.sel; try { localStorage.setItem('v2obra', o.id) } catch (er) { } rTop(); escreveHash() }
+      if (o) { largaApps(o.id); S.obra = o; S.mod = null; S.livre = false; S.sel = ({ visao: 'visao', qsa: 'qsa', linha: 'linha' })[d.v] || S.sel; try { localStorage.setItem('v2obra', o.id) } catch (er) { } rTop(); escreveHash() }
     }
     return;
   }

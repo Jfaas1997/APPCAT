@@ -994,7 +994,7 @@ window.addEventListener('message',async e=>{if(e.origin!==location.origin||!e.da
     if(!m.length){aviso('O desenho '+e.data.cod+' não está no Catálogo (o administrador ainda não o carregou).',true);return}
     m.sort((a,b)=>revDe(b.nome)-revDe(a.nome));abreBib(m[0].path,m[0].nome)}catch(er){aviso(erroTxt(er),true)}}});
 const LIVRE=['med','cons','rct'];
-const OBRAV=['visao','docs','proj','linha','mat','prod','med','cons','rct'],APPV={mat:'materiais',prod:'producao',med:'medicao',cons:'consolas',rct:'rct'},APPNOME={mat:'Materiais',prod:'Produção',med:'Medição',cons:'Dimensionamento CAT',rct:'Medição RCT'};
+const OBRAV=['visao','docs','proj','qsa','linha','mat','prod','med','cons','rct'],APPV={mat:'materiais',prod:'producao',med:'medicao',cons:'consolas',rct:'rct'},APPNOME={mat:'Materiais',prod:'Produção',med:'Medição',cons:'Dimensionamento CAT',rct:'Medição RCT'};
 const MODS=[['mat','Materiais'],['prod','Produção'],['docs','Interdições'],['proj','Projeto'],['linha','Linha'],['med','Medições CAT'],['rct','Medição RCT'],['cons','Dimensionamento CAT']];
 const PRODV=[['res','Resumo'],['pd','Partes diárias'],['int','Interdições'],['rec','MO e EQ'],['pto','Ponto'],['map','Mapa de produção'],['art','Artigos do contrato'],['pla','Plano'],['sr','Sem rubrica'],['aut','Autos'],['ana','Análise'],['mat','Materiais'],['amb','Resíduos']];
 /* funcionalidades desligadas numa obra (obras.modulos = {off:[…], prodOff:[…]}) */
@@ -1017,7 +1017,7 @@ async function vai(v,obraId){
   if(CASCA&&APPV[v]){parent.postMessage({tipo:'casca-app',v,obra:obraId||(S.obra&&S.obra.id)||null},location.origin);return}
   if(obraId&&(!S.obra||S.obra.id!==obraId)){try{S.obra=await ok(sb.from('obras').select('*').eq('id',obraId).single());largaApps(obraId)}catch(e){aviso(erroTxt(e),true);return}}
   if(OBRAV.includes(v)&&!S.obra&&!LIVRE.includes(v))v='obras';
-  if((v==='docs'||v==='proj'||v==='linha')&&!gestor())v='visao';
+  if((v==='docs'||v==='proj'||v==='qsa'||v==='linha')&&!gestor())v='visao';
   if(S.obra&&MODS.some(x=>x[0]===v)&&modOff(v)){aviso('Esta funcionalidade está desligada nesta obra (Visão geral › Funcionalidades).');v='visao'}
   if(v==='obras'&&S.obra){largaApps(null);S.obra=null}
   S.vista=v;S.fk=null;
@@ -1027,7 +1027,7 @@ async function vai(v,obraId){
   const pg=$('#pg');pg.classList.remove('semPad','bib');pg.scrollTop=0;pg.classList.remove('entra');if(!app)setTimeout(()=>mvVarre(pg),0);
   $('#hSave').hidden=true;$('#hSub').textContent='';$('#bNova').hidden=!(v==='obras'&&pode('obras'));
   rSide();
-  ({obras:vObras,visao:()=>vObra(S.obra.id),docs:vDocs,proj:vProj,linha:vLinha,pessoal:vPessoal,forn:vForn,equip:vEquip,pessoas:vPessoas,def:vDef,desenhos:()=>vCat(),normas:()=>vBib('normas'),esq:vEsquemas,livro:vLivro}[v]||(()=>vApp(S.obra||{id:'livre'},v)))();
+  ({obras:vObras,visao:()=>vObra(S.obra.id),docs:vDocs,proj:vProj,qsa:vQsa,linha:vLinha,pessoal:vPessoal,forn:vForn,equip:vEquip,pessoas:vPessoas,def:vDef,desenhos:()=>vCat(),normas:()=>vBib('normas'),esq:vEsquemas,livro:vLivro}[v]||(()=>vApp(S.obra||{id:'livre'},v)))();
   posiciona();
   if(CASCA)try{parent.postMessage({tipo:'casca-vista',v,obra:S.obra?S.obra.id:null},location.origin)}catch(e){}
   if(!CASCA&&S.obra&&gestor()&&!app&&S.obra.id!=='livre'){const oid=S.obra.id;clearTimeout(window.__pw);window.__pw=setTimeout(()=>{if(S.obra&&S.obra.id===oid&&!APPV[S.vista]){frameApp(S.obra,'med');setTimeout(()=>{if(S.obra&&S.obra.id===oid)frameApp(S.obra,'rct')},2500)}},700)}
@@ -1369,6 +1369,75 @@ const LN_CSS='.lnCard{padding:14px 16px}.lnBar{display:flex;gap:10px;align-items
   +'@media (prefers-reduced-motion:reduce){.lnE,.lnVia,.lnExe,.lnInt,.lnVivo{animation:none!important}}';
 try{const st=document.createElement('style');st.id='ln-css';st.textContent=LN_CSS;document.head.appendChild(st)}catch(e){}
 async function vProj(){const o=S.obra;DOCCACHE.velho=true;if(!PROJCATS.includes(DOCCAT))DOCCAT='pecas_projeto';titulo('Projeto',o.centro_custo);$('#hSub').textContent=o.nome;const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="mod"><div id="docs"></div></div></div>';docsObra(o)}
+/* ---------- Qualidade, Segurança e Ambiente: arquivo da pasta da Qualidade da obra e registos de controlo das partes diárias ---------- */
+const QSA={tab:'proc',sel:null};
+const QSA_TIT={'034':'Monitorização · colocação de consolas','042':'Lançamento de cabo de suspensão / fio de contacto / feeder','043':'Montagem / regularização de isolador de secção','044':'Colocação de pórtico rígido'};
+const qsaTipo=n=>/IMPOS/i.test(n)?['IMPOS','Ficha de controlo']:/(^|[^A-Z])ME[._ -]?\d/i.test(n)?['ME','Método de execução']:/PMM/i.test(n)?['PMM','Plano de monitorização e medição']:/plano[ _]de[ _]controlo/i.test(n)?['PCR','Plano de controlo e receção']:['DOC','Documento'];
+const qsaData=n=>{const m=n.match(/(\d{2})[._-](\d{2})[._-](\d{4})/);return m?m[1]+'/'+m[2]+'/'+m[3]:''};
+const qsaRev=n=>{const m=n.match(/rev[._ -]?0*(\d+)/i);if(m)return +m[1];const k=n.match(/(?:ME|IMPOS)[._ -]+[A-Z0-9]+[._ -]+\d+(?:[._ -]+\d{3})?[._ -]+(\d+)/i)||n.match(/ME[._ -]?\d+[._ -]+[A-Z]+[._ -]+\d+[._ -]+(\d+)/i);return k?+k[1]:null};
+const qsaNomePasta=n=>n.replace(/_/g,' ').replace(/\s+-\s*/g,' – ').trim();
+async function qsaArvore(o){
+  const raiz=o.id+'/qualidade',r=await sb.storage.from('documentos').list(raiz,{limit:1000});if(r.error)throw r.error;
+  const pastas=(r.data||[]).filter(x=>!x.id&&x.name.charAt(0)!=='_'),soltos=(r.data||[]).filter(x=>x.id&&x.name!=='.emptyFolderPlaceholder');
+  const qs=await Promise.all(pastas.map(p=>sb.storage.from('documentos').list(raiz+'/'+p.name,{limit:1000}).then(q=>({p,f:(q.data||[]).filter(x=>x.id&&x.name!=='.emptyFolderPlaceholder')}))));
+  const G=qs.map(({p,f})=>({pasta:p.name,nome:qsaNomePasta(p.name),fic:f.map(x=>({n:x.name,path:raiz+'/'+p.name+'/'+x.name,em:x.updated_at||x.created_at}))}));
+  if(soltos.length)G.push({pasta:'',nome:'Sem pasta',fic:soltos.map(x=>({n:x.name,path:raiz+'/'+x.name,em:x.updated_at}))});
+  G.sort((a,b)=>(a.pasta?0:1)-(b.pasta?0:1)||a.nome.localeCompare(b.nome,'pt',{numeric:true}));return G}
+async function vQsa(){
+  const o=S.obra;titulo('Qualidade, Segurança e Ambiente',o.centro_custo);$('#hSub').textContent=o.nome;
+  const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="qsaBox">'+Mov.skel(4)+'</div></div>';
+  let G=[],PD=[];
+  try{const [g,d]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd').eq('obra_id',o.id).eq('app','producao').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[]}
+  catch(e){$('#qsaBox').innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
+  if(S.vista!=='qsa'||!S.obra||S.obra.id!==o.id)return;
+  S.QSA={G,PD};qsaPinta()}
+function qsaRegistos(PD){const R=[];(PD||[]).forEach(p=>{Object.keys(p.qsa||{}).forEach(c=>{const q=p.qsa[c];if(!q)return;const nc=Object.values(q.v||{}).some(v=>Object.values(v||{}).includes('NC'));
+  R.push({c,num:q.num||'',pd:p.num||'',data:q.data||p.data||'',nc,anexo:q.anexo||'',anexoEm:q.anexoEm||''})})});R.sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.num.localeCompare(a.num));return R}
+function qsaPinta(){
+  const box=$('#qsaBox');if(!box||!S.QSA)return;const {G,PD}=S.QSA,ger=gestor();
+  const modelos={};G.forEach(g=>g.fic.forEach(f=>{const m=f.n.match(/IMPOS[._ -]+[A-Z0-9]+[._ -]+\d+[._ -]+(\d{3})[._ -]+(\d+)/i);if(m&&(!modelos[m[1]]||+m[2]>modelos[m[1]].rev))modelos[m[1]]={...f,rev:+m[2],po:g.nome}}));
+  const regs=qsaRegistos(PD),nDoc=G.reduce((a,g)=>a+g.fic.length,0);
+  let h='<div class="sec" style="margin-top:0"><div class="ctabs" role="tablist"><button data-qt="proc" class="'+(QSA.tab==='proc'?'on':'')+'">Procedimentos <span>'+nDoc+'</span></button><button data-qt="fich" class="'+(QSA.tab==='fich'?'on':'')+'">Fichas de controlo <span>'+regs.length+'</span></button></div><span class="sp"></span>'+
+    (ger&&QSA.tab==='proc'?'<button class="sm" id="qsaFic" title="Ficheiros soltos para uma pasta (PO) que escolhes">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta «Qualidade» da obra: cada subpasta (PO 01, PO 02…) fica um procedimento">Carregar pasta…</button>':'')+'</div>';
+  if(QSA.tab==='proc'){
+    if(!G.length)h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos da Qualidade nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da Qualidade (por exemplo <b>10.QUALIDADE › Qualidade</b>): cada subpasta é um procedimento operativo (PO) com os seus documentos — método de execução (ME), ficha de controlo (IMPOS), plano de monitorização e medição (PMM) e plano de controlo e receção. As fichas IMPOS passam a ser os modelos dos registos das partes diárias.</p></div>';
+    G.forEach(g=>{
+      h+='<div class="card" style="margin-bottom:10px;padding:0;overflow:hidden"><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule)"><b>'+esc(g.nome)+'</b><span class="hint">'+g.fic.length+' documento'+(g.fic.length===1?'':'s')+'</span></div>'+
+        '<table class="ctab"><tbody>'+g.fic.map(f=>{const t=qsaTipo(f.n),rv=qsaRev(f.n);
+          return '<tr><td style="width:70px"><span class="chip" title="'+esc(t[1])+'">'+t[0]+'</span></td><td><button class="lk" data-qab="'+esc(f.path)+'" data-qn="'+esc(f.n)+'" style="text-align:left">'+esc(tituloBib(f.n))+'</button></td>'+
+            '<td class="hint" style="width:70px">'+(rv!=null?'rev. '+rv:'')+'</td><td class="mono hint" style="width:96px">'+esc(qsaData(f.n))+'</td>'+
+            (ger?'<td style="width:40px"><button class="x" data-qdel="'+esc(f.path)+'" data-qn="'+esc(f.n)+'" title="Apagar">×</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>'});
+  }else{
+    h+='<div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 4px">Modelos</h3><p class="hint" style="margin:0 0 8px">Fichas IMPOS da pasta da Qualidade. Na Produção (Resumo › Definições › Qualidade) liga-se cada ficha às rubricas; a parte diária gera o registo já preenchido, sobre o PDF original.</p><table class="ctab"><tbody>'+
+      Object.keys(QSA_TIT).map(c=>{const m=modelos[c];return '<tr><td class="mono" style="width:100px"><b>IMPOS.'+c+'</b></td><td>'+esc(QSA_TIT[c])+'</td><td class="hint">'+(m?esc(m.po)+' · rev. '+m.rev:'<span style="color:var(--warn,#9A3412)">falta carregar</span>')+'</td><td style="width:120px">'+(m?'<button class="sm" data-qab="'+esc(m.path)+'" data-qn="'+esc(m.n)+'">Em branco</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    h+='<div class="card"><h3 style="margin:0 0 8px">Registos das partes diárias</h3>'+(regs.length?'<table class="ctab"><thead><tr><th>Data</th><th>Ficha</th><th>N.º</th><th>Parte diária</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>'+
+      regs.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>IMPOS.'+r.c+'</b> <span class="hint">'+esc(QSA_TIT[r.c]||'')+'</span></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
+        '<td>'+(r.nc?'<span class="chip" style="background:#FDEDE4;color:#9A3412">não conforme</span>':'<span class="chip" style="background:#E3F4EA;color:#17663A">conforme</span>')+'</td>'+
+        '<td>'+(r.anexo?'assinada':'<span class="hint">por assinar</span>')+'</td><td style="width:110px">'+(r.anexo?'<button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="IMPOS.'+r.c+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
+      :'<p class="hint" style="margin:0">Ainda não há registos. Aparecem aqui quando uma parte diária tem rubricas ligadas a uma ficha.</p>')+'</div>';
+  }
+  box.innerHTML=h;
+  box.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{QSA.tab=b.dataset.qt;qsaPinta()});
+  box.querySelectorAll('[data-qab]').forEach(b=>b.onclick=()=>{const n=b.dataset.qn||'';if(/\.(pdf|png|jpe?g|webp)$/i.test(b.dataset.qab))abreBib(b.dataset.qab,n);else sb.storage.from('documentos').createSignedUrl(b.dataset.qab,600).then(r=>{if(r.data)window.open(r.data.signedUrl,'_blank')})});
+  box.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async()=>{if(!await confirmar('Apagar «'+tituloBib(b.dataset.qn)+'» da Qualidade desta obra?','Apagar'))return;const r=await sb.storage.from('documentos').remove([b.dataset.qdel]);if(r.error){aviso(erroTxt(r.error),true);return}vQsa()});
+  const bp=$('#qsaPasta');if(bp)bp.onclick=()=>qsaCarrega(true);
+  const bf=$('#qsaFic');if(bf)bf.onclick=()=>qsaCarrega(false);
+}
+function qsaCarrega(pasta){
+  const o=S.obra,inp=document.createElement('input');inp.type='file';inp.multiple=true;if(pasta){inp.webkitdirectory=true}else inp.accept='application/pdf,image/*,.doc,.docx,.xls,.xlsx';
+  inp.onchange=async()=>{let fs=[...inp.files].filter(f=>!/^\./.test(f.name)&&!/^~\$/.test(f.name)&&!/thumbs\.db$/i.test(f.name));if(!fs.length)return;
+    let destino='';
+    if(!pasta){const ex=(S.QSA&&S.QSA.G||[]).filter(g=>g.pasta).map(g=>({v:g.pasta,t:g.nome}));
+      const v=await formulario('Carregar para que procedimento?',[{id:'p',tipo:'select',rotulo:'Pasta (PO)',opcoes:[{v:'',t:'— nova pasta —'}].concat(ex)},{id:'n',rotulo:'Nome da pasta nova (ex.: PO 04 – Montagem de…)'}],'Carregar');if(!v)return;
+      destino=v.p||nomeSeguro(v.n||'');if(!destino){aviso('Escolhe uma pasta ou escreve o nome de uma nova.',true);return}}
+    let n=0,er=0;
+    for(const f of fs){n++;let sub=destino;
+      if(pasta){const parts=(f.webkitRelativePath||f.name).split('/');parts.shift();parts.pop();sub=parts.length?nomeSeguro(parts[0]):''}
+      const path=o.id+'/qualidade/'+(sub?sub+'/':'')+nomeSeguro(f.name);
+      try{aviso('A carregar '+n+' de '+fs.length+'…');const r=await sb.storage.from('documentos').upload(path,f,{upsert:true,contentType:f.type||'application/pdf'});if(r.error)throw r.error}
+      catch(e){er++;aviso(f.name+': '+erroTxt(e),true);await new Promise(r=>setTimeout(r,800))}}
+    aviso(er?(fs.length-er)+' carregados, '+er+' com erro.':fs.length+' documentos carregados.',!!er);vQsa()};
+  inp.click()}
 async function vDocs(){const o=S.obra;DOCCACHE.velho=true;if(!OSCATS.includes(DOCCAT))DOCCAT='os';titulo('Interdições',o.centro_custo);$('#hSub').textContent=o.nome;const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="mod">'+Mov.skel(4)+'</div></div>';modulosObra(o,'docs')}
 async function editaContrato(obraId,c){
   let clis=[];try{const q=await sb.from('contratos').select('cliente');clis=[...new Set((q.data||[]).map(x=>(x.cliente||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'))}catch(e){}

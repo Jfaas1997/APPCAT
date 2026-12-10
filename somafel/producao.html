@@ -1191,10 +1191,18 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 </div>
 <div id="print"></div>
 <div id="toast"></div>
-<aside id="pdPrev" hidden aria-label="Pré-visualização da parte diária"><div class="pdPrevBar"><b>Pré-visualização</b><span class="hint">como sai na impressão · atualiza ao preencher · não bloqueia</span><span class="sp"></span><button id="pdPrevImp">Imprimir…</button><button id="pdPrevX" aria-label="Fechar a pré-visualização">×</button></div><div class="pdPrevScroll"><iframe id="pdPrevFr" title="Folha A4 da parte diária"></iframe></div></aside>
+<aside id="pdPrev" hidden aria-label="Pré-visualização da parte diária"><div class="pdPrevBar"><b>Pré-visualização</b><span id="pdPrevTabs"></span><span class="hint" id="pdPrevHint">como sai na impressão · atualiza ao preencher · não bloqueia</span><span class="sp"></span><button id="pdPrevImp">Imprimir…</button><button id="pdPrevX" aria-label="Fechar a pré-visualização">×</button></div><div class="pdPrevScroll"><iframe id="pdPrevFr" title="Folha A4 da parte diária"></iframe><iframe id="qsaFr" hidden title="Ficha de controlo (modelo original preenchido)"></iframe><div id="qsaMsg" class="empty" hidden></div></div></aside>
 <style>
 #pdPrev{position:fixed;top:0;right:0;bottom:0;width:min(860px,52vw);background:var(--soft,#eef0f3);border-left:1px solid var(--line,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column}
 #pdPrev[hidden]{display:none}
+#pdPrev #qsaFr{width:100%;height:calc(100vh - 90px);transform:none;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#pdPrevTabs{display:flex;gap:4px;flex-wrap:wrap}
+#pdPrevTabs button{border-radius:999px;padding:3px 10px;font-size:12.5px}
+#pdPrevTabs button.on{background:var(--ink,#12161C);color:#fff;border-color:var(--ink,#12161C);font-weight:600}
+.qsaC{min-width:40px;padding:4px 6px;font-weight:700;border-radius:6px}
+.qsaC.qsaC{background:#E3F4EA;color:#17663A;border-color:#BFE3CC}
+.qsaC.qsaNC{background:#FDEDE4;color:#9A3412;border-color:#9A3412}
+.qsaC.qsaNA{background:#EEF0F3;color:#5B6472}
 #pdPrev .pdPrevBar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line,#ddd);background:var(--card,#fff)}
 #pdPrev .pdPrevBar .sp{flex:1}
 #pdPrev .pdPrevScroll{flex:1;overflow:auto;padding:16px}
@@ -1963,6 +1971,13 @@ function renderRes(){
      fld('Valor por km (€)','<input class="num" id="valorKm" style="width:90px" inputmode="decimal" value="'+esc(ST.valorKm!=null&&ST.valorKm!==''?String(ST.valorKm).replace('.',','):'')+'" placeholder="0,36">')+
      '<span class="hint" style="margin-bottom:6px;flex-basis:100%">Os km escrevem-se no Ponto (modo «Km» ou no Detalhe). O custo dos km entra no custo de pessoal de cada auto.</span></div></div>';
 
+  /* qualidade: que rubricas geram cada ficha de controlo */
+  h+='<div class="rvc defW"><div style="display:flex;align-items:center;gap:10px"><h4 style="flex:1">Qualidade · fichas de controlo</h4><button id="bQsaSug" title="Procura nos artigos do contrato pelas designações (consolas, fio de contacto, isolador de secção, pórtico rígido)">Sugerir pelas designações</button></div>'+
+     '<div class="sub">Quando uma parte diária tem uma destas rubricas, gera o registo de qualidade (um por ficha e por parte diária), já preenchido. Escreve os códigos ou o início dos códigos, separados por vírgulas (ex.: «3.2.1, 3.2.2» ou «3.2»). O modelo é o PDF original da pasta da Qualidade.</div>'+
+     '<table><thead><tr><th class="w1">Ficha</th><th>Designação</th><th>Rubricas</th><th class="num w1">Artigos</th></tr></thead><tbody>'+
+     Object.keys(QSA_M).map(function(c){ var pr=qsaPrefixos(c), n=pr.length?ST.art.filter(function(a){ return qsaBate(a.cod,pr) }).length:0;
+       return '<tr><td class="mono"><b>IMPOS.'+c+'</b></td><td>'+esc(QSA_M[c].tit)+'</td><td><input data-qsamap="'+c+'" value="'+esc((ST.qsaMap||{})[c]||'')+'" class="mono" style="width:100%" placeholder="sem rubricas"></td><td class="num">'+n+'</td></tr>' }).join('')+
+     '</tbody></table></div>';
   /* gestão de tipos de trabalho */
   h+='<div class="rvc defW"><div style="display:flex;align-items:center;gap:10px"><h4 style="flex:1">Especialidades</h4><button id="bTipoAdd" class="pri">+ Especialidade</button></div>'+
      '<div class="sub">As partes diárias são numeradas <b>por cliente e por especialidade</b>: cada especialidade nova começa no 1 («PREFIXO - 1»), e cada cliente tem a sua própria contagem.'+(multiCli()?' Clientes desta obra: '+clientesObra().map(esc).join(', ')+'.':'')+'</div>'+
@@ -1979,6 +1994,9 @@ function renderRes(){
 
   $('#resBox').innerHTML=h;
   bind('#resBox','click',function(e){
+    if(e.target.closest('#bQsaSug')){ var RX={'034':/consola/i,'042':/fio de contacto|cabo de suspens|feeder|desbobin/i,'043':/isolador(es)? de sec/i,'044':/p[óo]rtico r[íi]gido/i}, nao=/desmont|retirad|remo[çc]|levantamento/i, tot=0;
+      ST.qsaMap=ST.qsaMap||{}; Object.keys(RX).forEach(function(c){ if(String(ST.qsaMap[c]||'').trim())return; var cs=[]; ST.art.forEach(function(a){ if(a.cod&&RX[c].test(a.des||'')&&!nao.test(a.des||'')&&cs.indexOf(a.cod)<0)cs.push(a.cod) }); if(cs.length){ ST.qsaMap[c]=cs.join(', '); tot+=cs.length } });
+      render(); toast(tot?'Sugeridas '+tot+' rubricas. Confirma e corrige à vontade.':'Não encontrei rubricas novas para sugerir (as fichas já preenchidas não se mexem).'); return }
     var rf=e.target.closest('[data-rf]'); if(rf){ rv.foco=rf.dataset.rf; rv.fx=true; renderRes(); return }
     var ro=e.target.closest('[data-rorig]'); if(ro){ rv.orig=(rv.orig===ro.dataset.rorig)?'':ro.dataset.rorig; renderRes(); return }
     var rm=e.target.closest('[data-rmodo]'); if(rm){ rv.modo=rm.dataset.rmodo; renderRes(); return }
@@ -2012,6 +2030,7 @@ function renderRes(){
     if(t.id==='rvOrig'){ rv.orig=t.value; renderRes(); return }
     if(t.id==='rvFoco'){ rv.foco=t.value; rv.fx=true; renderRes(); return }
     if(t.id==='valorKm'){ var vk=num(t.value); ST.valorKm=vk>0?Math.round(vk*10000)/10000:0; render(); return }
+    if(t.dataset.qsamap){ ST.qsaMap=ST.qsaMap||{}; ST.qsaMap[t.dataset.qsamap]=t.value.trim(); render(); return }
     if(t.id==='diaAuto'){ var dv=Math.round(num(t.value)); ST.diaAuto=(dv>=1&&dv<=28)?dv:20; render(); return }
     if(t.dataset.justif){ var pt=porId(ST.ponto,t.dataset.justif); if(pt)pt.nota=t.value; setTimeout(render,0); return }
     if(t.dataset.ti==null)return;
@@ -2205,6 +2224,9 @@ function renderPDedit(){
   var p=porId(ST.pd,pdAberta); if(!p){ pdAberta=null; return renderPd() }
   $('#pdLista').style.display='none'; $('#pdWrap').style.display='';
   $('#bPdVoltar').style.display=''; $('#bPdImp').style.display=''; $('#bPdDup').style.display=''; $('#bPdPrev').style.display=''; pdPrevAtualiza();
+  qsaGarante(p);
+  if(qsaAberto&&(qsaPD!==pdAberta||!(p.qsa&&p.qsa[qsaAberto])))qsaAberto=null;
+  if(qsaAberto){ var W0=$('#pdWrap'), rp0=guardaFoco(W0), h0=qsaEditorHtml(p); if(W0.childNodes.length&&W0.dataset.pd===String(pdAberta)+':q')morph(W0,h0); else W0.innerHTML=h0; W0.dataset.pd=String(pdAberta)+':q'; rp0(); return }
   var h='<div class="pdhead"><h2>Parte diária '+esc(p.num||'')+'</h2>'+
     '<span class="chip '+( (p.lin||[]).length?'ok':'none')+'">'+((p.lin||[]).length? eur(valorPD(p))+' €':'sem trabalhos')+'</span>'+
     (pdFalta(p).filter(function(x){return x!=='trabalhos'}).length?'<span class="chip warn" title="Associa o que falta nas caixas abaixo">incompleta · falta '+esc(pdFalta(p).filter(function(x){return x!=='trabalhos'}).join(', '))+'</span>':'<span class="chip ok">completa</span>')+
@@ -2330,6 +2352,7 @@ function renderPDedit(){
   /* materiais */
   h+='<div class="two">'+matBox(p,'lev','Materiais levantados')+matBox(p,'apl','Materiais aplicados')+'</div>';
 
+  h+=qsaBoxPD(p);
   h+='<div class="box"><div class="bh">Observações</div><div class="bb p">'+
      '<textarea data-k="obs" rows="3" style="width:100%" placeholder="Condições, incidentes, trabalhos não faturáveis…">'+esc(p.obs||'')+'</textarea></div></div>';
 
@@ -6520,6 +6543,193 @@ $('#bNovaPD').addEventListener('click',function(){ novaPD(ST.pd.filter(function(
 $('#bPdVoltar').addEventListener('click',function(){ pdAberta=null; render() });
 $('#bPdDup').addEventListener('click',function(){ var p=porId(ST.pd,pdAberta); if(p)novaPD(p) });
 $('#bPdImp').addEventListener('click',function(){ imprimeEBloqueia(porId(ST.pd,pdAberta)) });
+/* ---------- Qualidade: registos de controlo (fichas IMPOS da pasta da Qualidade) gerados pelas rubricas da parte diária ----------
+   O modelo é o PDF original carregado em Qualidade (pasta da obra); a app só escreve os valores por cima, nas posições abaixo.
+   Posições em píxeis da folha A4 a 110 ppp (910 × 1287); convertem-se para pontos do PDF. */
+var QSA_M={
+  '034':{tit:'Monitorização · colocação de consolas',loc:1,locN:'Consola n.º',num:[658,212],pk:[258,212],rows:[563.5,23.76,21],locX:[124],
+    campos:[['id','Identificação','cnc',238],['chav','Chavetas','cnc',336],['imob','Imobilização provisória','cnca',455],['iso','Isoladores (M/T/S)','txt',580],['dup','Dupla','cnca',682],['tri','Tripla','cnca',785]],
+    obs:[72,1125,760],rncObs:1},
+  '042':{tit:'Lançamento de cabo de suspensão / fio de contacto / feeder',loc:2,locN:'Do poste – ao poste',num:[748,160],dae:[748,182],rows:[633.5,25.3,17],locX:[103,179],
+    campos:[['bob','Bobina','cnc',265],['temp','Temperatura (ºC)','txt',357],['ten','Tensão (daN)','txt',455],['susp','Suspensões','cnca',558]],
+    obsCol:671,nc:[758,812],chefe:[292,1106,1130]},
+  '043':{tit:'Montagem / regularização de isolador de secção',loc:2,locN:'Entre poste – e poste',num:[748,160],dae:[748,182],rows:[580.5,25.36,14],locX:[77,142],
+    campos:[['nap','N.º do aparelho','txt',207],['sent','Sentido de colocação','cnc',277],['pos','Posicionamento','cnc',369],['des','Desalinhamento (mm)','txt',477],['niv','Nivelamento','cnc',575],['pe','Planeidade entrada','cnc',666],['ps','Planeidade saída','cnc',759]],
+    nc:[818,857],obs:[55,975,800],chefe:[292,1106,1130]},
+  '044':{tit:'Colocação de pórtico rígido',loc:2,locN:'Pórtico: poste – poste',num:[748,162],rows:[518.5,25.29,14],locX:[77,142],
+    campos:[['vao','Medida do vão (m)','txt',233],['comp','Comprimento do pórtico','cnc',346],['fer','Ferragens de fixação','cnc',460],['ctir','Comprimento dos tirantes','cnc',574],['tcab','Tipo de cabo dos tirantes','cnc',688]],
+    nc:[764,812],obs:[55,913,780],chefe:[292,1052,1076]}
+};
+var qsaAberto=null, qsaPD=null, qsaPdfT=0, qsaUrl=null;
+function qsaPrefixos(cod){ return String((ST.qsaMap||{})[cod]||'').split(/[,;\n]+/).map(function(x){ return x.replace(/\s+/g,'').toUpperCase() }).filter(Boolean) }
+function qsaBate(c,prefs){ c=String(c||'').replace(/\s+/g,'').toUpperCase(); return !!c&&prefs.some(function(x){ return c.indexOf(x)===0 }) }
+function qsaLinhas(p,cod){
+  var m=QSA_M[cod], prefs=qsaPrefixos(cod), out=[], vis={}; if(!prefs.length)return out;
+  (p.lin||[]).forEach(function(l){ if(!l.cod||l.semRub||!qsaBate(l.cod,prefs))return;
+    var a=String(l.pki||'').trim(), b=String(l.pkf||'').trim(); if(b&&pkN(b)===pkN(a))b='';
+    var des=lower(((look(l.cod,l.origem)||{}).des)||l.des||'');
+    var pts=(m.loc===1&&!b)?a.split(/\s*[,;]\s*/):[a];
+    pts.forEach(function(x){ x=String(x||'').trim(); var key=x+'|'+(m.loc===1?'':b), loc=m.loc===1?(b?x+' – '+b:x):x;
+      if(vis[key]){ if(/dupla/.test(des))vis[key].dup=1; if(/tripla/.test(des))vis[key].tri=1; return }
+      vis[key]={key:key,a:x,b:m.loc===1?'':b,loc:loc,dup:/dupla/.test(des)?1:0,tri:/tripla/.test(des)?1:0}; out.push(vis[key]) }) });
+  return out }
+function qsaCods(p){ return Object.keys(QSA_M).filter(function(c){ return qsaLinhas(p,c).length||(p.qsa&&p.qsa[c]&&p.qsa[c].anexo) }) }
+/* cria o registo (com n.º) na primeira vez que a parte diária tem uma rubrica ligada à ficha */
+function qsaGarante(p){
+  if(p.historico||pdAuto(p))return; var mud=false;
+  qsaCods(p).forEach(function(c){ p.qsa=p.qsa||{}; if(p.qsa[c])return; ST.qsaNum=ST.qsaNum||{};
+    ST.qsaNum[c]=(+ST.qsaNum[c]||0)+1; p.qsa[c]={num:('00'+ST.qsaNum[c]).slice(-3),v:{},rnc:{},obs:''}; mud=true });
+  return mud }
+function qsaPad(m,f,r){ if(f[2]==='txt')return ''; if(f[0]==='dup')return r.dup?'C':'NA'; if(f[0]==='tri')return r.tri?'C':'NA'; return 'C' }
+function qsaVal(R,m,f,r){ var v=(R.v[r.key]||{})[f[0]]; return v!=null?v:qsaPad(m,f,r) }
+function qsaLiderPD(p){ var best=''; ST.ponto.forEach(function(pt){ if(pt.pdId!==p.id)return; var mo=moPorId(pt.moId); if(!mo)return; var c=lower(mo.cat||'');
+    if(c.indexOf('chefe')>=0&&(!best||best.c.indexOf('chefe')<0))best={c:c,n:mo.nome||mo.cat}; else if(!best&&LIDER_CATS.indexOf(c)>=0)best={c:c,n:mo.nome||mo.cat} }); return best?best.n:'' }
+function qsaDados(p,cod){
+  var m=QSA_M[cod], R=p.qsa&&p.qsa[cod]; if(!m||!R)return null; R.v=R.v||{}; R.rnc=R.rnc||{};
+  var rows=qsaLinhas(p,cod).map(function(r){ var vals={}, nc=false; m.campos.forEach(function(f){ var v=qsaVal(R,m,f,r); vals[f[0]]=v; if(f[2]!=='txt'&&v==='NC')nc=true });
+    return {key:r.key,a:r.a,b:r.b,loc:r.loc,vals:vals,nc:nc,rnc:R.rnc[r.key]||''} });
+  var pks=rows.map(function(r){ return r.a }).concat(rows.map(function(r){ return r.b })).filter(Boolean);
+  return {m:m,R:R,rows:rows,nc:rows.some(function(r){ return r.nc }),
+    num:R.num||'', dae:R.dae!=null?R.dae:(p.dae||''), pk:R.pk!=null?R.pk:(pks.length?pks[0]+(pks.length>1?' a '+pks[pks.length-1]:''):''),
+    chefe:R.chefe!=null?R.chefe:qsaLiderPD(p), data:R.data||p.data, obs:R.obs||'' } }
+function qsaEstado(D){ return D.R.anexo?'assinada':(D.nc?'com não conformidades':'conforme · por imprimir') }
+
+function qsaBoxPD(p){
+  var cods=qsaCods(p), temMapa=Object.keys(QSA_M).some(function(c){ return qsaPrefixos(c).length });
+  if(!temMapa)return '<div class="box"><div class="bh">Registos de qualidade</div><div class="bb"><div class="empty">Para gerar os registos de qualidade (fichas de controlo), liga as rubricas às fichas em <b>Resumo › Definições › Qualidade</b>.</div></div></div>';
+  if(!cods.length)return '';
+  var h='<div class="box"><div class="bh">Registos de qualidade<span class="sp"></span><span class="hint">gerados pelas rubricas · já preenchidos com esta parte diária</span></div><div class="bb"><table><tbody>';
+  cods.forEach(function(c){ var D=qsaDados(p,c); if(!D)return;
+    h+='<tr><td class="w1 mono"><b>IMPOS.'+c+'</b></td><td>'+esc(D.m.tit)+'</td><td class="w1 mono">n.º '+esc(D.num)+'</td>'+
+       '<td class="w1"><span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span></td>'+
+       '<td class="w1"><button class="pri" data-qsa-abre="'+c+'">Abrir</button></td></tr>' });
+  return h+'</tbody></table></div></div>' }
+
+function qsaEditorHtml(p){
+  var D=qsaDados(p,qsaAberto); if(!D)return '';
+  var m=D.m, h='<div class="pdhead"><button data-qsa-volta="1">‹ Parte diária '+esc(p.num||'')+'</button><h2>IMPOS.'+qsaAberto+' · '+esc(m.tit)+'</h2>'+
+    '<span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span><span class="hint">'+diaSem(p.data)+', '+ptbr(p.data)+'</span></div>';
+  var tpl=QSA_TPL.lista&&QSA_TPL.lista[qsaAberto];
+  if(QSA_TPL.lista&&!tpl)h+='<div class="lockbar open">Falta o modelo <b>IMPOS.'+qsaAberto+'</b> na Qualidade desta obra. Carrega a pasta da Qualidade em <b>Qualidade, Seg. e Amb. › Carregar pasta…</b>; até lá não há pré-visualização nem impressão.</div>';
+  h+='<div class="fields">'+fld('Ficha n.º','<input data-qk="num" value="'+esc(D.num)+'" style="width:90px" title="Numeração automática por ficha, nesta obra">')+
+    (m.dae?fld('D.A.E.','<input data-qk="dae" value="'+esc(D.dae)+'" style="width:110px">'):'')+
+    (m.pk?fld('Frente de obra (PK)','<input data-qk="pk" value="'+esc(D.pk)+'" style="width:220px">'):'')+
+    (m.chefe?fld('Chefe de equipa','<input data-qk="chefe" value="'+esc(D.chefe)+'" style="width:200px">'):'')+
+    (m.chefe?fld('Data','<input type="date" data-qk="data" value="'+esc(D.data)+'">'):'')+'</div>';
+  h+='<div class="box"><div class="bh">Verificações<span class="sp"></span><span class="hint">vêm da parte diária, já «C» · clica para mudar C → NC'+'</span></div><div class="bb"><table><thead><tr><th>'+esc(m.locN)+'</th>';
+  m.campos.forEach(function(f){ h+='<th style="text-align:center;white-space:normal;line-height:1.15;min-width:52px">'+esc(f[1])+'</th>' });
+  h+='<th style="width:90px">RNC n.º</th></tr></thead><tbody>';
+  if(!D.rows.length)h+='<tr><td colspan="'+(m.campos.length+2)+'"><div class="empty">A parte diária já não tem linhas com rubricas desta ficha.</div></td></tr>';
+  D.rows.forEach(function(r){
+    h+='<tr><td class="mono" style="white-space:nowrap">'+esc(r.loc||'—')+'</td>';
+    m.campos.forEach(function(f){ var v=r.vals[f[0]];
+      if(f[2]==='txt')h+='<td style="text-align:center"><input data-qsa-t="'+esc(r.key)+'" data-qf="'+f[0]+'" value="'+esc(v)+'" class="mono" style="width:80px;text-align:center"></td>';
+      else h+='<td style="text-align:center"><button data-qsa-c="'+esc(r.key)+'" data-qf="'+f[0]+'" data-qt="'+f[2]+'" class="qsaC qsa'+esc(v)+'" title="Clica para mudar">'+esc(v)+'</button></td>' });
+    h+='<td>'+(r.nc?'<input data-qsa-r="'+esc(r.key)+'" value="'+esc(r.rnc)+'" placeholder="RNC n.º" class="mono" style="width:80px">':'')+'</td></tr>' });
+  h+='</tbody></table></div></div>';
+  h+='<div class="box"><div class="bh">Observações</div><div class="bb p"><textarea data-qk="obs" rows="2" style="width:100%" placeholder="'+(m.rncObs?'Esta folha não tem coluna de RNC: o n.º do RNC escreve-se aqui sozinho quando há NC.':'Observações da ficha')+'">'+esc(D.obs)+'</textarea></div></div>';
+  h+='<div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+    '<button class="pri" data-qsa-imp="1">Imprimir</button><button data-qsa-pdf="1">Descarregar PDF</button>'+
+    '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir a assinada…':'Anexar a ficha assinada…')+'</button>'+
+    (D.R.anexo?'<button data-qsa-veranexo="1">Ver a assinada</button><span class="hint">anexada a '+esc(ptbr(String(D.R.anexoEm||'').slice(0,10)))+'</span>':'<span class="hint">Imprime, assina e anexa a digitalização (PDF ou foto). Fica também em Qualidade › Fichas de controlo.</span>')+
+    '</div></div>';
+  return h }
+
+/* ---- PDF: o modelo original com os valores por cima ---- */
+var QSA_TPL={lista:null,bytes:{},p:null};
+function qsaCarregaLista(forca){
+  if(!(typeof NM!=='undefined'&&NM.ob))return Promise.resolve({});
+  if(QSA_TPL.p&&!forca)return QSA_TPL.p;
+  var raiz=NM.ob.id+'/qualidade';
+  QSA_TPL.p=(async function(){ var lst={};
+    var r=await sb.storage.from('documentos').list(raiz,{limit:1000}); if(r.error)throw r.error;
+    var pastas=(r.data||[]).filter(function(x){ return !x.id&&x.name.charAt(0)!=='_' }), fic=(r.data||[]).filter(function(x){ return x.id }).map(function(x){ return {n:x.name,path:raiz+'/'+x.name} });
+    var qs=await Promise.all(pastas.map(function(f){ return sb.storage.from('documentos').list(raiz+'/'+f.name,{limit:1000}).then(function(q){ return (q.data||[]).filter(function(x){ return x.id }).map(function(x){ return {n:x.name,path:raiz+'/'+f.name+'/'+x.name} }) }) }));
+    qs.forEach(function(a){ fic=fic.concat(a) });
+    fic.forEach(function(f){ var mm=f.n.match(/IMPOS[._ -]+[A-Z0-9]+[._ -]+\d+[._ -]+(\d{3})[._ -]+(\d+)/i); if(!mm||!QSA_M[mm[1]]||!/\.pdf$/i.test(f.n))return;
+      var rev=+mm[2]; if(!lst[mm[1]]||rev>lst[mm[1]].rev)lst[mm[1]]={path:f.path,nome:f.n,rev:rev} });
+    QSA_TPL.lista=lst; return lst })();
+  QSA_TPL.p.catch(function(){ QSA_TPL.p=null }); return QSA_TPL.p }
+function qsaLib(){ if(window.PDFLib)return Promise.resolve(window.PDFLib); if(qsaLib._p)return qsaLib._p;
+  qsaLib._p=new Promise(function(ok,ko){ var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; s.onload=function(){ ok(window.PDFLib) }; s.onerror=function(){ qsaLib._p=null; ko(new Error('Não consegui carregar o gerador de PDF (sem internet?)')) }; document.head.appendChild(s) });
+  return qsaLib._p }
+async function qsaBytes(cod){
+  var l=await qsaCarregaLista(), t=l[cod]; if(!t)throw new Error('Falta o modelo IMPOS.'+cod+' na Qualidade desta obra.');
+  if(QSA_TPL.bytes[t.path])return QSA_TPL.bytes[t.path];
+  var r=await sb.storage.from('documentos').download(t.path); if(r.error)throw r.error;
+  QSA_TPL.bytes[t.path]=new Uint8Array(await r.data.arrayBuffer()); return QSA_TPL.bytes[t.path] }
+function qsaTxt(s){ return String(s==null?'':s).replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”•…€]/g,'?') }
+async function qsaGeraPdf(p,cod){
+  var D=qsaDados(p,cod); if(!D)throw new Error('Registo não encontrado.');
+  var L=await qsaLib(), src=await qsaBytes(cod), doc=await L.PDFDocument.load(src), font=await doc.embedFont(L.StandardFonts.HelveticaBold);
+  var m=D.m, base=await L.PDFDocument.load(src), cor=L.rgb(0.04,0.16,0.54), n=m.rows[2];
+  var blocos=[]; for(var i=0;i<Math.max(1,D.rows.length);i+=n)blocos.push(D.rows.slice(i,i+n));
+  for(var b=1;b<blocos.length;b++){ var cp=await doc.copyPages(base,[0]); doc.addPage(cp[0]) }
+  var obsTxt=D.obs; if(m.rncObs){ var rn=D.rows.filter(function(r){ return r.nc }); if(rn.length&&!/RNC/i.test(obsTxt))obsTxt=(obsTxt?obsTxt+' · ':'')+'NC em '+rn.map(function(r){ return r.loc }).join(', ')+(rn.some(function(r){ return r.rnc })?' — RNC n.º '+rn.map(function(r){ return r.rnc }).filter(Boolean).join(', '):'') }
+  blocos.forEach(function(rows,bi){
+    var pg=doc.getPage(bi), W=pg.getWidth(), H=pg.getHeight(), k=W/910, ky=H/1287;
+    var put=function(s,x,y,sz,centro){ s=qsaTxt(s); if(!s)return; sz=sz||8; var w=font.widthOfTextAtSize(s,sz); pg.drawText(s,{x:centro?x*k-w/2:x*k,y:H-y*ky-sz*0.36,size:sz,font:font,color:cor}) };
+    put(D.num+(blocos.length>1?' (folha '+(bi+1)+'/'+blocos.length+')':''),m.num[0],m.num[1],9);
+    if(m.dae&&D.dae)put(D.dae,m.dae[0],m.dae[1],9);
+    if(m.pk&&D.pk)put(D.pk,m.pk[0],m.pk[1],9);
+    rows.forEach(function(r,i){ var y=m.rows[0]+i*m.rows[1];
+      if(m.loc===1)put(r.loc,m.locX[0],y,8,true); else { put(r.a,m.locX[0],y,8,true); put(r.b,m.locX[1],y,8,true) }
+      m.campos.forEach(function(f){ put(r.vals[f[0]],f[3],y,8,true) });
+      if(m.nc&&r.nc){ put('X',m.nc[0],y,8,true); put(r.rnc,m.nc[1],y,7.5,true) }
+      if(m.obsCol&&r.nc)put('Ver RNC',m.obsCol,y,7,true) });
+    if(m.obs&&obsTxt){ var sz=8, max=m.obs[2]*k, linhas=[], cur=''; qsaTxt(obsTxt).split(/\s+/).forEach(function(w){ var t=cur?cur+' '+w:w; if(font.widthOfTextAtSize(t,sz)>max&&cur){ linhas.push(cur); cur=w } else cur=t }); if(cur)linhas.push(cur);
+      linhas.slice(0,3).forEach(function(t,li){ put(t,m.obs[0],m.obs[1]+li*26,sz) }) }
+    if(m.chefe){ put(D.chefe,m.chefe[0],m.chefe[1],8.5); var dd=String(D.data||'').split('-'); if(dd.length===3){ put(dd[2],302,m.chefe[2],8.5,true); put(dd[1],342,m.chefe[2],8.5,true); put(dd[0],400,m.chefe[2],8.5,true) } }
+  });
+  return await doc.save() }
+function qsaNomeFich(p,cod){ var D=qsaDados(p,cod); return 'IMPOS.'+cod+'_n'+(D?D.num:'')+'_'+String(p.num||'').replace(/[^A-Za-z0-9-]+/g,'')+'_'+p.data+'.pdf' }
+function qsaPrevAtualiza(){
+  clearTimeout(qsaPdfT); var fr=$('#qsaFr'); if(!fr||!qsaAberto)return;
+  qsaPdfT=setTimeout(async function(){ var p=porId(ST.pd,pdAberta); if(!p||!qsaAberto)return; var msg=$('#qsaMsg');
+    try{ var b=await qsaGeraPdf(p,qsaAberto); if(qsaUrl)URL.revokeObjectURL(qsaUrl); qsaUrl=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
+      fr.src=qsaUrl+'#toolbar=0&navpanes=0&view=FitH'; fr.hidden=false; if(msg)msg.hidden=true }
+    catch(e){ fr.hidden=true; if(msg){ msg.hidden=false; msg.textContent=(e&&e.message)||String(e) } } },450) }
+async function qsaImprime(p,cod){
+  try{ toast('A preparar a folha…'); var b=await qsaGeraPdf(p,cod), u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
+    var f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u; document.body.appendChild(f);
+    f.onload=function(){ setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print() }catch(e){ window.open(u,'_blank') } setTimeout(function(){ f.remove() },60000) },300) } }
+  catch(e){ toast((e&&e.message)||String(e)) } }
+async function qsaDescarrega(p,cod){
+  try{ var b=await qsaGeraPdf(p,cod), u=URL.createObjectURL(new Blob([b],{type:'application/pdf'})), a=document.createElement('a'); a.href=u; a.download=qsaNomeFich(p,cod); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u) },30000) }
+  catch(e){ toast((e&&e.message)||String(e)) } }
+function qsaAnexa(p,cod){
+  if(!(NM&&NM.ob)){ toast('Disponível dentro de uma obra.'); return }
+  var inp=document.createElement('input'); inp.type='file'; inp.accept='application/pdf,image/*';
+  inp.onchange=async function(){ var f=inp.files[0]; if(!f)return; var R=p.qsa&&p.qsa[cod]; if(!R)return;
+    var ext=(f.name.match(/\.[A-Za-z0-9]+$/)||['.pdf'])[0].toLowerCase(), path=NM.ob.id+'/qualidade/_registos/IMPOS.'+cod+'_n'+R.num+'_'+p.id+ext;
+    try{ toast('A carregar…'); var r=await sb.storage.from('documentos').upload(path,f,{upsert:true,contentType:f.type||'application/pdf'}); if(r.error)throw r.error;
+      R.anexo=path; R.anexoEm=new Date().toISOString(); render(); toast('Ficha assinada anexada.') }
+    catch(e){ toast('Não consegui carregar: '+((e&&e.message)||e)) } };
+  inp.click() }
+async function qsaVerAnexo(p,cod){ var R=p.qsa&&p.qsa[cod]; if(!R||!R.anexo)return;
+  var r=await sb.storage.from('documentos').createSignedUrl(R.anexo,600); if(r.error||!r.data){ toast('Não consegui abrir o ficheiro.'); return } window.open(r.data.signedUrl,'_blank') }
+function qsaAbre(cod){ qsaAberto=cod; qsaPD=pdAberta; var a=$('#pdPrev'); if(a&&a.hidden){ a.hidden=false; document.body.classList.add('comPrev') } qsaCarregaLista().then(function(){ if(qsaAberto)renderPDedit() },function(){}); render(); pdPrevAtualiza(); var sc=$('#pdWrap')&&$('#pdWrap').closest('.scroll'); if(sc)sc.scrollTop=0 }
+function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
+(function(){
+  var W=$('#pdWrap'); if(!W)return;
+  W.addEventListener('click',function(e){
+    var t=e.target.closest('[data-qsa-abre],[data-qsa-volta],[data-qsa-c],[data-qsa-imp],[data-qsa-pdf],[data-qsa-anexa],[data-qsa-veranexo]'); if(!t)return;
+    var p=porId(ST.pd,pdAberta); if(!p)return;
+    if(t.dataset.qsaAbre){ qsaAbre(t.dataset.qsaAbre); return }
+    if(t.dataset.qsaVolta){ qsaVolta(); return }
+    if(t.dataset.qsaImp){ qsaImprime(p,qsaAberto); return }
+    if(t.dataset.qsaPdf){ qsaDescarrega(p,qsaAberto); return }
+    if(t.dataset.qsaAnexa){ qsaAnexa(p,qsaAberto); return }
+    if(t.dataset.qsaVeranexo){ qsaVerAnexo(p,qsaAberto); return }
+    if(t.dataset.qsaC!=null){ var R=p.qsa[qsaAberto], cic=t.dataset.qt==='cnca'?{C:'NC',NC:'NA',NA:'C'}:{C:'NC',NC:'C'};
+      R.v[t.dataset.qsaC]=R.v[t.dataset.qsaC]||{}; R.v[t.dataset.qsaC][t.dataset.qf]=cic[t.textContent.trim()]||'C'; render(); return }
+  });
+  W.addEventListener('input',function(e){ var t=e.target, p=porId(ST.pd,pdAberta); if(!p||!qsaAberto||!p.qsa||!p.qsa[qsaAberto])return; var R=p.qsa[qsaAberto];
+    if(t.dataset.qk){ if(t.type==='date'&&dataAdiada(t,function(){ R.data=t.value; render() },R.data))return; R[t.dataset.qk]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
+    if(t.dataset.qsaT!=null){ R.v[t.dataset.qsaT]=R.v[t.dataset.qsaT]||{}; R.v[t.dataset.qsaT][t.dataset.qf]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
+    if(t.dataset.qsaR!=null){ R.rnc[t.dataset.qsaR]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return } });
+})();
+
 /* ---------- pré-visualização da parte diária: a folha A4 com as mesmas regras de impressão, sem imprimir nem bloquear ---------- */
 var pdPrevCss=null, pdPrevT=0;
 function pdPrevEstilos(){
@@ -6530,8 +6740,18 @@ function pdPrevEstilos(){
   pdPrevCss=t.join('\n'); return pdPrevCss }
 function pdPrevAberta(){ var a=$('#pdPrev'); return a&&!a.hidden }
 function pdPrevFecha(){ var a=$('#pdPrev'); if(a)a.hidden=true; document.body.classList.remove('comPrev') }
+function pdPrevTabs(){
+  var el=$('#pdPrevTabs'), p=porId(ST.pd,pdAberta); if(!el)return; var cods=p?Object.keys(p.qsa||{}).filter(function(c){ return QSA_M[c] }):[];
+  if(!cods.length){ el.innerHTML=''; return }
+  var h='<button data-pvt=""'+(!qsaAberto?' class="on"':'')+'>Parte diária</button>';
+  cods.forEach(function(c){ h+='<button data-pvt="'+c+'"'+(qsaAberto===c?' class="on"':'')+'>IMPOS.'+c+' n.º '+esc(p.qsa[c].num||'')+'</button>' });
+  if(el.innerHTML!==h)el.innerHTML=h }
 function pdPrevAtualiza(){
-  if(!pdPrevAberta())return; clearTimeout(pdPrevT);
+  if(!pdPrevAberta())return; pdPrevTabs();
+  var fq=$('#qsaFr'), fp=$('#pdPrevFr'), hi=$('#pdPrevHint');
+  if(qsaAberto){ fp.style.display='none'; if(hi)hi.textContent='modelo original da Qualidade, com os valores escritos'; qsaPrevAtualiza(); return }
+  fp.style.display=''; if(fq)fq.hidden=true; var qm=$('#qsaMsg'); if(qm)qm.hidden=true; if(hi)hi.textContent='como sai na impressão · atualiza ao preencher · não bloqueia';
+  clearTimeout(pdPrevT);
   pdPrevT=setTimeout(function(){
     var p=porId(ST.pd,pdAberta), fr=$('#pdPrevFr'); if(!p||!fr){ pdPrevFecha(); return }
     var mede=function(){ try{ var d=fr.contentDocument, w=d.documentElement.scrollWidth, h=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight);
@@ -6545,7 +6765,8 @@ function pdPrevAtualiza(){
   },250) }
 $('#bPdPrev').addEventListener('click',function(){ var a=$('#pdPrev'); if(pdPrevAberta()){ pdPrevFecha(); return } a.hidden=false; document.body.classList.add('comPrev'); pdPrevAtualiza() });
 $('#pdPrevX').addEventListener('click',pdPrevFecha);
-$('#pdPrevImp').addEventListener('click',function(){ imprimeEBloqueia(porId(ST.pd,pdAberta)) });
+$('#pdPrevImp').addEventListener('click',function(){ var p=porId(ST.pd,pdAberta); if(qsaAberto&&p){ qsaImprime(p,qsaAberto); return } imprimeEBloqueia(p) });
+$('#pdPrevTabs').addEventListener('click',function(e){ var b=e.target.closest('[data-pvt]'); if(!b)return; if(b.dataset.pvt)qsaAbre(b.dataset.pvt); else qsaVolta() });
 ['input','change','click'].forEach(function(ev){ $('#pdWrap').addEventListener(ev,function(){ if(pdPrevAberta())pdPrevAtualiza() }) });
 window.addEventListener('resize',function(){ if(pdPrevAberta())pdPrevAtualiza() });
 $('#fPd').addEventListener('input',debounce(function(){ flt.pd=this.value; renderPd() },160));
