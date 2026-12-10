@@ -1193,17 +1193,19 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 <div id="toast"></div>
 <aside id="pdPrev" hidden aria-label="Pré-visualização da parte diária"><div class="pdPrevBar"><b>Pré-visualização</b><span id="pdPrevTabs"></span><span class="hint" id="pdPrevHint">como sai na impressão · atualiza ao preencher · não bloqueia</span><span class="sp"></span><button id="pdPrevImp">Imprimir…</button><button id="pdPrevX" aria-label="Fechar a pré-visualização">×</button></div><div class="pdPrevScroll"><iframe id="pdPrevFr" title="Folha A4 da parte diária"></iframe><iframe id="qsaFr" hidden title="Ficha de controlo (modelo original preenchido)"></iframe><div id="qsaMsg" class="empty" hidden></div></div></aside>
 <style>
-#pdPrev{position:fixed;top:0;right:0;bottom:0;width:min(860px,52vw);background:var(--soft,#eef0f3);border-left:1px solid var(--line,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column}
+#pdPrev{position:fixed;top:0;right:0;bottom:0;width:min(860px,52vw);background:var(--soft,#eef0f3);color:var(--ink);border-left:1px solid var(--rule,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column}
 #pdPrev[hidden]{display:none}
 #pdPrev #qsaFr{width:100%;height:calc(100vh - 90px);transform:none;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 #pdPrevTabs{display:flex;gap:4px;flex-wrap:wrap}
 #pdPrevTabs button{border-radius:999px;padding:3px 10px;font-size:12.5px}
-#pdPrevTabs button.on{background:var(--ink,#12161C);color:#fff;border-color:var(--ink,#12161C);font-weight:600}
+#pdPrevTabs button.on{background:var(--ink,#12161C);color:var(--sheet,#fff);border-color:var(--ink,#12161C);font-weight:600}
 .qsaC{min-width:40px;padding:4px 6px;font-weight:700;border-radius:6px}
-.qsaC.qsaC{background:#E3F4EA;color:#17663A;border-color:#BFE3CC}
-.qsaC.qsaNC{background:#FDEDE4;color:#9A3412;border-color:#9A3412}
-.qsaC.qsaNA{background:#EEF0F3;color:#5B6472}
-#pdPrev .pdPrevBar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line,#ddd);background:var(--card,#fff)}
+.qsaC.qsaC{background:var(--okbg,#E3F4EA);color:var(--ok,#17663A);border-color:transparent}
+.qsaC.qsaNC{background:var(--redbg,#FDEDE4);color:var(--red,#9A3412);border-color:var(--red,#9A3412)}
+.qsaC.qsaNA{background:var(--soft,#EEF0F3);color:var(--muted,#5B6472)}
+#pdPrev .pdPrevBar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--rule,#ddd);background:var(--sheet,#fff);color:var(--ink)}
+#pdPrev .pdPrevBar .hint{color:var(--muted)}
+#pdPrev #qsaMsg{color:var(--muted)}
 #pdPrev .pdPrevBar .sp{flex:1}
 #pdPrev .pdPrevScroll{flex:1;overflow:auto;padding:16px}
 #pdPrev iframe{display:block;margin:0 auto;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left}
@@ -6586,8 +6588,8 @@ var qsaAberto=null, qsaPD=null, qsaPdfT=0, qsaUrl=null;
 function qsaPrefixos(cod){ return String((ST.qsaMap||{})[cod]||'').split(/[,;\n]+/).map(function(x){ return x.replace(/\s+/g,'').toUpperCase() }).filter(Boolean) }
 function qsaBate(c,prefs){ c=String(c||'').replace(/\s+/g,'').toUpperCase(); return !!c&&prefs.some(function(x){ return c.indexOf(x)===0 }) }
 function qsaLinhas(p,cod){
-  var m=QSA_M[cod], prefs=qsaPrefixos(cod), out=[], vis={}; if(!prefs.length)return out;
-  (p.lin||[]).forEach(function(l){ if(!l.cod||l.semRub||!qsaBate(l.cod,prefs))return;
+  var m=QSA_M[cod], out=[], vis={};
+  qsaLinsUso(p,cod).forEach(function(l){
     var a=String(l.pki||'').trim(), b=String(l.pkf||'').trim(); if(b&&pkN(b)===pkN(a))b='';
     var des=lower(((look(l.cod,l.origem)||{}).des)||l.des||'');
     var pts=(m.loc===1&&!b)?a.split(/\s*[,;]\s*/):[a];
@@ -6597,7 +6599,9 @@ function qsaLinhas(p,cod){
   return out }
 function qsaNome(c){ var m=QSA_M[c]; return m&&m.rip?'RIP '+m.n:'IMPOS.'+c }
 function qsaLinsPD(p,cod){ var prefs=qsaPrefixos(cod); return prefs.length?(p.lin||[]).filter(function(l){ return l.cod&&!l.semRub&&qsaBate(l.cod,prefs) }):[] }
-function qsaCods(p){ return Object.keys(QSA_M).filter(function(c){ return qsaLinsPD(p,c).length||(p.qsa&&p.qsa[c]&&p.qsa[c].anexo) }) }
+function qsaCods(p){ return Object.keys(QSA_M).filter(function(c){ var R=p.qsa&&p.qsa[c]; return qsaLinsPD(p,c).length||(R&&(R.anexo||R.manual)) }) }
+/* registo acrescentado à mão: se não houver rubricas ligadas, usa as linhas da parte diária com PK/poste */
+function qsaLinsUso(p,cod){ var ls=qsaLinsPD(p,cod), R=p.qsa&&p.qsa[cod]; if(!ls.length&&R&&R.manual)ls=(p.lin||[]).filter(function(l){ return !l.semRub&&String(l.pki||'').trim() }); return ls }
 /* cria o registo (com n.º) na primeira vez que a parte diária tem uma rubrica ligada à ficha */
 function qsaGarante(p){
   if(p.historico||pdAuto(p))return; var mud=false;
@@ -6610,7 +6614,7 @@ function qsaLiderPD(p){ var best=''; ST.ponto.forEach(function(pt){ if(pt.pdId!=
     if(c.indexOf('chefe')>=0&&(!best||best.c.indexOf('chefe')<0))best={c:c,n:mo.nome||mo.cat}; else if(!best&&LIDER_CATS.indexOf(c)>=0)best={c:c,n:mo.nome||mo.cat} }); return best?best.n:'' }
 function qsaDados(p,cod){
   var m=QSA_M[cod], R=p.qsa&&p.qsa[cod]; if(!m||!R)return null; R.v=R.v||{}; R.rnc=R.rnc||{};
-  if(m.rip){ var lab=(QSA_TPL.lab||{})[cod]||[], ls=qsaLinsPD(p,cod), pk=[];
+  if(m.rip){ var lab=(QSA_TPL.lab||{})[cod]||[], ls=qsaLinsUso(p,cod), pk=[];
     ls.forEach(function(l){ String(l.pki||'').split(/\s*[,;]\s*/).concat(String(l.pkf||'').split(/\s*[,;]\s*/)).forEach(function(x){ x=x.trim(); if(x)pk.push(x) }) });
     var oss=[]; (p.ints||[]).forEach(function(id){ var i=porId(ST.int,id); if(i&&i.os&&oss.indexOf(String(i.os))<0)oss.push(String(i.os)) });
     var rr=m.rows.map(function(x,i){ var k='r'+i, v=R.v[k]||{}, c=v.c!=null?v.c:'C';
@@ -6655,7 +6659,7 @@ function qsaSelPinta(){ var S=qsaSelS, box=$('#qsaSelBox'); if(!S||!box)return; 
     '<div style="max-height:56vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table><tbody>';
   if(!lista.length)h+='<tr><td><div class="empty">Nenhum artigo encontrado.</div></td></tr>';
   lista.forEach(function(a){ var c=String(a.cod).trim(), on=!!S.sel[c];
-    h+='<tr style="cursor:pointer'+(on?';background:var(--okBg,#E3F4EA)':'')+'" data-qsc="'+esc(c)+'"><td class="w1"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1" style="pointer-events:none"></td><td class="mono w1" style="white-space:nowrap">'+esc(c)+'</td><td>'+esc(a.des||'')+'</td><td class="w1 hint">'+esc(a.un||'')+'</td></tr>' });
+    h+='<tr style="cursor:pointer'+(on?';background:var(--okbg,#E3F4EA)':'')+'" data-qsc="'+esc(c)+'"><td class="w1"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1" style="pointer-events:none"></td><td class="mono w1" style="white-space:nowrap">'+esc(c)+'</td><td>'+esc(a.des||'')+'</td><td class="w1 hint">'+esc(a.un||'')+'</td></tr>' });
   h+='</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button data-qss="cancela">Cancelar</button><button class="pri" data-qss="ok">Guardar</button></div>';
   var foco=document.activeElement&&document.activeElement.id==='qsaSelQ', car=foco?document.activeElement.selectionStart:0;
   box.innerHTML=h; if(foco){ var i=$('#qsaSelQ'); i.focus(); try{ i.setSelectionRange(car,car) }catch(e){} } }
@@ -6675,13 +6679,17 @@ function qsaEstado(D){ return D.R.anexo?'assinada':(D.nc?'com não conformidades
 
 function qsaBoxPD(p){
   var cods=qsaCods(p), temMapa=Object.keys(QSA_M).some(function(c){ return qsaPrefixos(c).length });
-  if(!temMapa)return '<div class="box"><div class="bh">Registos de qualidade</div><div class="bb"><div class="empty">Para gerar os registos de qualidade (fichas de controlo), liga as rubricas às fichas em <b>Resumo › Definições › Qualidade</b>.</div></div></div>';
-  if(!cods.length)return '';
-  var h='<div class="box"><div class="bh">Registos de qualidade<span class="sp"></span><span class="hint">gerados pelas rubricas · já preenchidos com esta parte diária</span></div><div class="bb"><table><tbody>';
+  var falta=Object.keys(QSA_M).filter(function(c){ return cods.indexOf(c)<0 }), qq=falta.filter(function(c){ return !QSA_M[c].rip }), ss=falta.filter(function(c){ return QSA_M[c].rip });
+  var opt=function(c){ return '<option value="'+c+'">'+esc(qsaNome(c)+' · '+QSA_M[c].tit)+'</option>' };
+  var add=falta.length?'<select data-qsa-add="1" title="Acrescentar um registo de qualidade ou de segurança a esta parte diária" style="max-width:260px"><option value="">+ Adicionar registo…</option>'+
+    (qq.length?'<optgroup label="Qualidade">'+qq.map(opt).join('')+'</optgroup>':'')+(ss.length?'<optgroup label="Segurança">'+ss.map(opt).join('')+'</optgroup>':'')+'</select>':'';
+  var h='<div class="box"><div class="bh">Registos de qualidade e segurança<span class="sp"></span><span class="hint">'+(temMapa?'gerados pelas rubricas · já preenchidos com esta parte diária':'liga as rubricas em Resumo › Definições, ou acrescenta à mão')+'</span>'+add+'</div><div class="bb">';
+  if(!cods.length)return h+'<div class="empty">Sem registos nesta parte diária.</div></div></div>';
+  h+='<table><tbody>';
   cods.forEach(function(c){ var D=qsaDados(p,c); if(!D)return;
     h+='<tr><td class="w1 mono"><b>'+esc(qsaNome(c))+'</b></td><td>'+esc(D.m.tit)+'</td><td class="w1 mono">n.º '+esc(D.num)+'</td>'+
        '<td class="w1"><span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span></td>'+
-       '<td class="w1"><button class="pri" data-qsa-abre="'+c+'">Abrir</button></td></tr>' });
+       '<td class="w1" style="white-space:nowrap"><button class="pri" data-qsa-abre="'+c+'">Abrir</button>'+(D.R.manual&&!qsaLinsPD(p,c).length?' <button class="x" data-qsa-rm="'+c+'" title="Tirar este registo da parte diária">×</button>':'')+'</td></tr>' });
   return h+'</tbody></table></div></div>' }
 
 function qsaEditorHtml(p){
@@ -6820,6 +6828,7 @@ function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
 (function(){
   var W=$('#pdWrap'); if(!W)return;
   W.addEventListener('click',function(e){
+    var rm=e.target.closest('[data-qsa-rm]'); if(rm){ var pp=porId(ST.pd,pdAberta); if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?')){ delete pp.qsa[rm.dataset.qsaRm]; render() } return }
     var t=e.target.closest('[data-qsa-abre],[data-qsa-volta],[data-qsa-c],[data-qsa-imp],[data-qsa-pdf],[data-qsa-anexa],[data-qsa-veranexo]'); if(!t)return;
     var p=porId(ST.pd,pdAberta); if(!p)return;
     if(t.dataset.qsaAbre){ qsaAbre(t.dataset.qsaAbre); return }
@@ -6831,6 +6840,9 @@ function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
     if(t.dataset.qsaC!=null){ var R=p.qsa[qsaAberto], cic=t.dataset.qt==='cnca'?{C:'NC',NC:'NA',NA:'C'}:{C:'NC',NC:'C'};
       R.v[t.dataset.qsaC]=R.v[t.dataset.qsaC]||{}; R.v[t.dataset.qsaC][t.dataset.qf]=cic[t.textContent.trim()]||'C'; render(); return }
   });
+  W.addEventListener('change',function(e){ var t=e.target; if(!t.dataset||!t.dataset.qsaAdd||!t.value)return; var p=porId(ST.pd,pdAberta), c=t.value; t.value=''; if(!p||!QSA_M[c])return;
+    p.qsa=p.qsa||{}; if(!p.qsa[c]){ ST.qsaNum=ST.qsaNum||{}; ST.qsaNum[c]=(+ST.qsaNum[c]||0)+1; p.qsa[c]={num:('00'+ST.qsaNum[c]).slice(-3),v:{},rnc:{},obs:'',manual:true} }
+    qsaAbre(c) });
   W.addEventListener('input',function(e){ var t=e.target, p=porId(ST.pd,pdAberta); if(!p||!qsaAberto||!p.qsa||!p.qsa[qsaAberto])return; var R=p.qsa[qsaAberto];
     if(t.dataset.qk){ if(t.type==='date'&&dataAdiada(t,function(){ R.data=t.value; render() },R.data))return; R[t.dataset.qk]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
     if(t.dataset.qsaT!=null){ R.v[t.dataset.qsaT]=R.v[t.dataset.qsaT]||{}; R.v[t.dataset.qsaT][t.dataset.qf]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
