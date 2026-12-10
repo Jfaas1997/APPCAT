@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261210j';
+const APPV = '20261210k';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).

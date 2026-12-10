@@ -6764,7 +6764,7 @@ async function qsaGeraPdf(p,cod){
   var D=qsaDados(p,cod); if(!D)throw new Error('Registo não encontrado.');
   if(D.m.rip)return qsaGeraRip(p,cod,D);
   var L=await qsaLib(), src=await qsaBytes(cod), doc=await L.PDFDocument.load(src), font=await doc.embedFont(L.StandardFonts.HelveticaBold);
-  var m=D.m, base=await L.PDFDocument.load(src), cor=L.rgb(0.04,0.16,0.54), n=m.rows[2];
+  var m=D.m, base=await L.PDFDocument.load(src), cor=L.rgb(0,0,0), n=m.rows[2];
   var blocos=[]; for(var i=0;i<Math.max(1,D.rows.length);i+=n)blocos.push(D.rows.slice(i,i+n));
   for(var b=1;b<blocos.length;b++){ var cp=await doc.copyPages(base,[0]); doc.addPage(cp[0]) }
   var obsTxt=D.obs; if(m.rncObs){ var rn=D.rows.filter(function(r){ return r.nc }); if(rn.length&&!/RNC/i.test(obsTxt))obsTxt=(obsTxt?obsTxt+' · ':'')+'NC em '+rn.map(function(r){ return r.loc }).join(', ')+(rn.some(function(r){ return r.rnc })?' — RNC n.º '+rn.map(function(r){ return r.rnc }).filter(Boolean).join(', '):'') }
@@ -6785,7 +6785,7 @@ async function qsaGeraPdf(p,cod){
   });
   return await doc.save() }
 async function qsaGeraRip(p,cod,D){
-  var L=await qsaLib(), doc=await L.PDFDocument.load(await qsaBytes(cod)), font=await doc.embedFont(L.StandardFonts.HelveticaBold), cor=L.rgb(0.04,0.16,0.54), m=D.m;
+  var L=await qsaLib(), doc=await L.PDFDocument.load(await qsaBytes(cod)), font=await doc.embedFont(L.StandardFonts.HelveticaBold), cor=L.rgb(0,0,0), m=D.m;
   var put=function(pi,s,x,y,sz,centro){ s=qsaTxt(s); if(!s||pi>=doc.getPageCount())return; var pg=doc.getPage(pi), H=pg.getHeight(); sz=sz||7; var w=font.widthOfTextAtSize(s,sz);
     pg.drawText(s,{x:centro?x-w/2:x,y:H-y-sz*0.36,size:sz,font:font,color:cor}) };
   var fit=function(s,max,sz){ s=qsaTxt(s); while(s&&font.widthOfTextAtSize(s,sz)>max)s=s.slice(0,-2)+'…'; return s };
