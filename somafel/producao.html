@@ -1296,6 +1296,12 @@ function multiCli(){ return clientesObra().length>1 }
 function pdAuto(p){ return !!(p&&p.autoOficial) }
 function fatOficial(cod,origem){ var k=chaveRub(cod,origem), t=0; ST.pd.forEach(function(p){ if(!pdAuto(p))return; (p.lin||[]).forEach(function(l){ if(chaveRub(l.cod,l.origem)===k)t+=num(l.qt) }) }); return t }
 function fatAnt(a){ return num(a.aini)+fatOficial(a.cod,a.origem) }
+/* de que especialidade são as rubricas de uma especialidade: a escolhida em Definições › Especialidades («Rubricas de»);
+   se não tiver rubricas próprias no contrato (ex.: RCT dentro do contrato de catenária), usa as da primeira que as tenha */
+function tipoRub(id){ id=id||'cat'; var t=(ST.tipos||[]).filter(function(x){ return x.id===id })[0];
+  if(t&&t.rub&&t.rub!==id)return t.rub;
+  if(ST.art.some(function(a){ return (a.tipo||'cat')===id }))return id;
+  var o=(ST.tipos||[]).filter(function(x){ return x.id!==id&&ST.art.some(function(a){ return (a.tipo||'cat')===x.id }) })[0]; return o?o.id:id }
 function pdDoGrupo(p,tipoId,cli){ return !pdAuto(p)&&(p.tipo||'cat')===tipoId&&(!multiCli()||pdCli(p)===cli) }
 function tipoAtual(){ return (ST.tipos||[]).filter(function(t){return t.id===flt.tipo})[0]||(ST.tipos||[])[0]||null }
 function tipoNome(id){ var t=(ST.tipos||[]).filter(function(x){return x.id===id})[0]; return t?t.nome:(id||'—') }
@@ -1385,7 +1391,7 @@ function execArt(codMes,tipo,origem){
   /* devolve {cod|origem:{qt, valor}} de produção; codMes = '' (tudo) ou 'YYYY-MM' (período do auto); tipo/origem = '' para todos */
   var out={};
   ST.pd.forEach(function(p){
-    if(tipo && (p.tipo||'cat')!==tipo) return;
+    if(tipo && tipoRub(p.tipo||'cat')!==tipo) return;
     (p.lin||[]).forEach(function(l){
       if((l.estado||'fechada')!=='fechada')return; /* linhas "em curso" ainda não contam */
       if(origem && (l.origem||'contrato')!==origem) return;
@@ -1647,7 +1653,7 @@ function corOrig(id){ var ids=['contrato'].concat((ST.adicionais||[]).map(functi
 function rvOk(r){ return (!rv.tipo||(r.tipo||'cat')===rv.tipo)&&(!rv.orig||(r.origem||'contrato')===rv.orig) }
 function rvRitmo(){
   var dias={};
-  ST.pd.forEach(function(p){ if(pdAuto(p))return; if(rv.tipo&&(p.tipo||'cat')!==rv.tipo)return; (p.lin||[]).forEach(function(l){ if((l.estado||'fechada')!=='fechada'||!l.cod)return; if(rv.orig&&(l.origem||'contrato')!==rv.orig)return; dias[p.data]=(dias[p.data]||0)+valLin(l) }) });
+  ST.pd.forEach(function(p){ if(pdAuto(p))return; if(rv.tipo&&tipoRub(p.tipo||'cat')!==rv.tipo)return; (p.lin||[]).forEach(function(l){ if((l.estado||'fechada')!=='fechada'||!l.cod)return; if(rv.orig&&(l.origem||'contrato')!==rv.orig)return; dias[p.data]=(dias[p.data]||0)+valLin(l) }) });
   var ds=Object.keys(dias).sort(); if(!ds.length)return 0;
   var fim=ds[ds.length-1], hj=hoje(); if(hj>fim&&addD(fim,28)>=hj)fim=hj;
   var ini=addD(fim,-27), t=0; ds.forEach(function(d){ if(d>=ini&&d<=fim)t+=dias[d] });
@@ -1960,11 +1966,12 @@ function renderRes(){
   /* gestão de tipos de trabalho */
   h+='<div class="rvc defW"><div style="display:flex;align-items:center;gap:10px"><h4 style="flex:1">Especialidades</h4><button id="bTipoAdd" class="pri">+ Especialidade</button></div>'+
      '<div class="sub">As partes diárias são numeradas <b>por cliente e por especialidade</b>: cada especialidade nova começa no 1 («PREFIXO - 1»), e cada cliente tem a sua própria contagem.'+(multiCli()?' Clientes desta obra: '+clientesObra().map(esc).join(', ')+'.':'')+'</div>'+
-     '<table><thead><tr><th>Nome</th><th style="width:110px">Prefixo da numeração</th><th style="width:170px" title="Quando outras equipas também fazem partes diárias desta especialidade (ex.: SCPVI), a impressão mostra só a sigla e o número fica para preencher à mão">N.º na impressão</th><th class="w1"></th></tr></thead><tbody>';
+     '<table><thead><tr><th>Nome</th><th style="width:110px">Prefixo da numeração</th><th style="width:190px" title="Para as partes diárias de uma especialidade sem rubricas próprias no contrato, como a RCT">Rubricas de</th><th style="width:170px" title="Quando outras equipas também fazem partes diárias desta especialidade (ex.: SCPVI), a impressão mostra só a sigla e o número fica para preencher à mão">N.º na impressão</th><th class="w1"></th></tr></thead><tbody>';
   (ST.tipos||[]).forEach(function(t,ix){
     var usado=ST.pd.some(function(p){return (p.tipo||'cat')===t.id})||ST.art.some(function(a){return (a.tipo||'cat')===t.id})||ST.int.some(function(i){return (i.tipo||'cat')===t.id});
     h+='<tr><td><input data-ti="'+ix+'" data-tk="nome" value="'+esc(t.nome||'')+'"></td>'+
        '<td class="mono"><input data-ti="'+ix+'" data-tk="prefixo" value="'+esc(t.prefixo||'')+'" style="width:80px"></td>'+
+       '<td><select data-ti="'+ix+'" data-tk="rub" title="De onde vêm as rubricas das partes diárias desta especialidade">'+(ST.tipos||[]).map(function(o){ return '<option value="'+(o.id===t.id?'':esc(o.id))+'"'+((t.rub||'')===(o.id===t.id?'':o.id)?' selected':'')+'>'+(o.id===t.id?(ST.art.some(function(a){return (a.tipo||'cat')===t.id})?'próprias':'automático ('+esc(tipoNome(tipoRub(t.id)))+')'):esc(o.nome||o.id))+'</option>' }).join('')+'</select></td>'+
        '<td><label style="display:inline-flex;gap:6px;align-items:center;font-size:12.5px;white-space:nowrap"><input type="checkbox" data-ti="'+ix+'" data-tk="semNum"'+(t.semNum?'':' checked')+'> '+(t.semNum?'só a sigla «'+esc(t.prefixo||'')+'»':'número completo')+'</label></td>'+
        '<td class="w1">'+(usado?'':'<button class="x" data-tidel="'+ix+'">×</button>')+'</td></tr>';
   });
@@ -2471,7 +2478,7 @@ function origensPD(p){ var os=['contrato'].concat((ST.adicionais||[]).map(functi
 function origemChip(orig,a){ var ad=orig&&orig!=='contrato'; var r=a?respDe(a):100;
   return '<span class="chip '+(ad?'oriAd':'oriCt')+'" title="'+esc(origemNome(orig))+(a&&a.tc?' · '+esc(tcTxt(a.tc)):'')+(r<100?' · responsabilidade '+r+' %':'')+'">'+esc(ad?(origemNome(orig).replace(/\s*—.*$/,'')):'Contrato')+(a&&a.tc?' · '+esc(tcTxt(a.tc)):'')+(r<100?' · '+r+' %':'')+'</span>' }
 function rubItens(p){
-  var tp=p.tipo||'cat', q=lower(rubSel.q||'').trim(), oks=origensPD(p), ACs={}, out=[];
+  var tp=tipoRub(p.tipo||'cat'), q=lower(rubSel.q||'').trim(), oks=origensPD(p), ACs={}, out=[];
   ST.art.forEach(function(a){
     var o=a.origem||'contrato';
     if((a.tipo||'cat')!==tp||oks.indexOf(o)<0||!a.cod)return;
@@ -2504,7 +2511,7 @@ function renderRubSel(){
   var p=(rubSel&&vista==='pd'&&pdAberta)?porId(ST.pd,pdAberta):null;
   if(!p){ rubSel=null; ov.hidden=true; return }
   ov.hidden=false;
-  var tp=p.tipo||'cat', caps={};
+  var tp=tipoRub(p.tipo||'cat'), caps={};
   var oks=origensPD(p);
   ST.art.forEach(function(a){ if((a.tipo||'cat')===tp&&oks.indexOf(a.origem||'contrato')>=0&&a.cod)caps[rubCap1(a.cod)]=1 });
   var h='<div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h3>Escolher rubrica'+(multiCli()?' · '+esc(pdCli(p)):'')+'</h3>'+
@@ -4703,7 +4710,7 @@ function mapPorPoste(rows){
   var chaves={}; rows.forEach(function(a){ chaves[chaveRub(a.cod,a.origem)]=a });
   var postes={}, cel={}, cols={};
   ST.pd.forEach(function(p){
-    if((p.tipo||'cat')!==flt.tipo)return;
+    if(tipoRub(p.tipo||'cat')!==flt.tipo)return;
     (p.lin||[]).forEach(function(l){
       if((l.estado||'fechada')!=='fechada'||!l.cod)return;
       var k=chaveRub(l.cod,l.origem); if(!chaves[k])return;
@@ -5688,7 +5695,7 @@ function horasPD(p){ var h=0; (p.ints||[]).forEach(function(id){ var i=porId(ST.
 function valLin(l){ var a=look(l.cod,l.origem); return num(l.qt)*(a?num(a.pu):0) }
 function ritmoTipo(tipoId){
   var dias={};
-  ST.pd.forEach(function(p){ if(pdAuto(p))return; if((p.tipo||'cat')!==tipoId)return; (p.lin||[]).forEach(function(l){ if((l.estado||'fechada')!=='fechada'||!l.cod)return; dias[p.data]=(dias[p.data]||0)+valLin(l) }) });
+  ST.pd.forEach(function(p){ if(pdAuto(p))return; if(tipoRub(p.tipo||'cat')!==tipoId)return; (p.lin||[]).forEach(function(l){ if((l.estado||'fechada')!=='fechada'||!l.cod)return; dias[p.data]=(dias[p.data]||0)+valLin(l) }) });
   var ds=Object.keys(dias).sort(); if(!ds.length)return {sem:0,ate:''};
   var fim=ds[ds.length-1], hj=hoje(); if(hj>fim&&addD(fim,28)>=hj)fim=hj;
   var ini=addD(fim,-27), tot=0; ds.forEach(function(d){ if(d>=ini&&d<=fim)tot+=dias[d] });
@@ -5777,7 +5784,7 @@ function executadoAte(lista,E){
   var t=0;
   ST.pd.forEach(function(p){ if(!p.data||p.data>E)return; (p.lin||[]).forEach(function(l){
     if((l.estado||'fechada')!=='fechada'||!l.cod)return;
-    if(chaves[(p.tipo||'cat')+'|'+chaveRub(l.cod,l.origem)])t+=valLin(l);
+    if(chaves[tipoRub(p.tipo||'cat')+'|'+chaveRub(l.cod,l.origem)])t+=valLin(l);
   }) });
   return t;
 }
