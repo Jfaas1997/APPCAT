@@ -103,9 +103,10 @@ function menuObra(o) {
   const m = k => !off(MOD[k].off, o);
   const obra = [{ k: 'visao', n: 'Visão geral', ic: 'dash', a: { c: 'visao' } }];
   if (ger() && m('pla')) obra.push({ k: 'pla', n: 'Planeamento', ic: 'cal', mod: 'pla' });
+  if (m('prod')) obra.push({ k: 'prod', n: MOD.prod.n, ic: MOD.prod.ic, mod: 'prod' });
   if (ger() && m('proj')) obra.push({ k: 'proj', n: 'Projeto', ic: 'pasta', mod: 'proj' });
   if (ger() && !off('linha', o)) obra.push({ k: 'linha', n: 'Linha', ic: 'linha', a: { c: 'linha' } });
-  const apps = ['med', 'rct', 'mat', 'prod', 'cons'].filter(k => m(k) && (ger() || !['med', 'rct', 'cons'].includes(k))).map(k => ({ k, n: MOD[k].n, ic: MOD[k].ic, mod: k }));
+  const apps = ['med', 'rct', 'mat', 'cons'].filter(k => m(k) && (ger() || !['med', 'rct', 'cons'].includes(k))).map(k => ({ k, n: MOD[k].n, ic: MOD[k].ic, mod: k }));
   return [['Obra', obra], ['Aplicações', apps]];
 }
 function menuOrg() {

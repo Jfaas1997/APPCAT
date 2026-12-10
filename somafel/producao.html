@@ -4619,6 +4619,9 @@ function renderMap(){
     if(!f)return true;
     return lower(a.cod+' '+a.des).indexOf(f)>=0;
   });
+  /* «Todos os contratos»: as rubricas de todos os contratos misturadas por ordem do n.º de artigo (a mesma rubrica de contratos diferentes fica junta) */
+  if(!flt.origem){ var oo={}; ST.art.forEach(function(a,i){ var o=a.origem||'contrato'; if(!(o in oo))oo[o]=i });
+    rows=rows.slice().sort(function(x,y){ return naturalCmp(x.cod,y.cod)||((oo[x.origem||'contrato']||0)-(oo[y.origem||'contrato']||0)) }) }
   var T={tot:0,qm:0,vm:0,va:0};
   MAPVIS=rows;
   rows.forEach(function(a){
