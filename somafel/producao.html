@@ -760,7 +760,7 @@ tr.capH td{background:var(--soft,rgba(127,127,127,.08));font-weight:650;font-siz
 .phPassos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin-bottom:8px}
 .phPassos>div{display:flex;gap:10px;align-items:flex-start;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45}
 .phPassos>div>b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--sheet);display:flex;align-items:center;justify-content:center;font-size:12px}
-.phBarra{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-start;margin-bottom:8px}
+.phBarra{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-start;margin-bottom:8px;position:sticky;top:0;left:0;z-index:7;background:var(--paper,#f4f4f2);padding:8px 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
 .phGr{display:flex;flex-direction:column;gap:4px}.phLb{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .phChips{display:flex;flex-wrap:wrap;gap:5px}
 .phChip{font:inherit;font-size:12.5px;min-height:34px;padding:0 10px;border-radius:6px;border:2px solid transparent;background:var(--sheet);color:var(--ink);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
@@ -1526,6 +1526,7 @@ function aplicaMods(){ var off=prodOff();
   $$('#side .sgrp').forEach(function(g){ var n=g.nextElementSibling, vis=false; while(n&&!n.classList.contains('sgrp')&&!n.classList.contains('sfoot')){ if(n.classList.contains('tab')&&!n.hidden)vis=true; n=n.nextElementSibling } g.hidden=!vis });
   if(off.indexOf(vista)>=0){ var b=$$('#side .tab[data-v]').filter(function(x){ return !x.hidden })[0]; if(b){ vista=b.dataset.v; $$('#side .tab').forEach(function(x){ x.classList.toggle('on',x===b) }) } } }
 function render(){
+  try{ ausSync() }catch(e){}
   if(typeof vista!=='undefined'&&vista!=='pd'&&typeof pdPrevFecha==='function')pdPrevFecha();
   aplicaMods();
   buildIX();
@@ -2710,14 +2711,14 @@ function renderInt(){
     var t=e.target,id=t.dataset.i,k=t.dataset.k; if(!id||!k)return;
     var i=porId(ST.int,id); if(!i)return;
     if(k==='data'&&dataAdiada(t,function(){ t.dispatchEvent(new Event('change',{bubbles:true})) },i.data))return;
-    var repoe=guardaFoco($('#intBox'));
     var pdImp=ST.pd.filter(function(p){return p.bloq&&(p.ints||[]).indexOf(id)>=0})[0];
     if(pdImp&&!confirm('Esta interdição consta da parte diária '+pdImp.num+', que já foi impressa e está bloqueada. Alterar mesmo assim? (A parte diária impressa não muda sozinha.)')){ setTimeout(render,0); return }
     i[k]=/^(ptI|ptF|cI|cF|tI|tF)$/.test(k)? (hm(t.value)==null?'':hstr(hm(t.value))) : t.value;
     /* o concedido nasce igual ao previsto: só se ainda estiver por preencher */
     if(k==='ptI'&&!i.cI)i.cI=i.ptI;
     if(k==='ptF'&&!i.cF)i.cF=i.ptF;
-    setTimeout(function(){ render(); repoe() },0);
+    /* o foco já passou para o campo seguinte: guarda-o agora (não o que mudou) e repõe depois de redesenhar */
+    setTimeout(function(){ var repoe=guardaFoco($('#intBox')); render(); repoe() },0);
   });
   bind('#intBox','click',function(e){
     var pa=e.target.closest('[data-pdabre]');
@@ -3348,7 +3349,17 @@ function renderEsc(){
 
 
 /* --- Mapa de presenças: o que acontece a cada pessoa quando não está a trabalhar (separado do Ponto) --- */
-var AUS_T={F:{nome:'Férias',cor:'hsla(110,50%,48%,.40)'},C:{nome:'Compensação',cor:'hsla(210,75%,58%,.40)'},D:{nome:'Dispensado',cor:'hsla(268,50%,62%,.40)'},T:{nome:'Transferido',cor:'hsla(28,90%,55%,.40)'},B:{nome:'Baixa',cor:'hsla(355,75%,58%,.38)'}};
+var AUS_T={F:{nome:'Férias',cor:'hsla(110,50%,48%,.40)'},C:{nome:'Compensação',cor:'hsla(210,75%,58%,.40)'},D:{nome:'Dispensado',cor:'hsla(268,50%,62%,.40)'},T:{nome:'Transferido',cor:'hsla(28,90%,55%,.40)'},B:{nome:'Baixa',cor:'hsla(355,75%,58%,.38)'},X:{nome:'Falta',cor:'hsla(0,0%,45%,.38)'}};
+/* categorias de ausência criadas pela obra (ST.ausTipos = [{k,sg,nome,cor}]) juntam-se às de base */
+var AUS_BASE=null;
+function ausSync(){
+  if(!AUS_BASE)AUS_BASE={T:JSON.parse(JSON.stringify(AUS_T)),S:JSON.parse(JSON.stringify(AUS2)),I:JSON.parse(JSON.stringify(AUS_IMP))};
+  Object.keys(AUS_T).forEach(function(k){ if(!AUS_BASE.T[k])delete AUS_T[k] });
+  ((typeof ST!=='undefined'&&ST&&ST.ausTipos)||[]).forEach(function(x){ AUS_T[x.k]={nome:x.nome,cor:x.cor}; AUS2[x.k]=x.sg; AUS_IMP[x.k]=x.imp||'#e6e6e6' });
+  /* uma ausência com categoria que já não existe continua a aparecer */
+  ((typeof ST!=='undefined'&&ST&&ST.ausencias)||[]).forEach(function(a){ if(!AUS_T[a.tipo]){ AUS_T[a.tipo]={nome:a.tipo,cor:'hsla(0,0%,60%,.35)'}; AUS2[a.tipo]=AUS2[a.tipo]||String(a.tipo).slice(0,2) } }) }
+var AUS_CORES=[['hsla(190,70%,45%,.40)','#c4e8ef'],['hsla(48,95%,50%,.45)','#fbecb0'],['hsla(320,60%,60%,.40)','#f2cfe4'],['hsla(160,55%,40%,.40)','#c2e4d6'],['hsla(240,45%,60%,.40)','#d3d6f1'],['hsla(15,80%,55%,.40)','#f8d2c4']];
+var ausNova=null;
 var ausPincel={tipo:'F',cc:''};
 function ausDe(moId,data){ var a=ST.ausencias||[]; for(var i=0;i<a.length;i++)if(a[i].moId===moId&&a[i].data===data)return a[i]; return null }
 function ausTira(moId,data){ ST.ausencias=(ST.ausencias||[]).filter(function(x){ return !(x.moId===moId&&x.data===data) }) }
@@ -3368,12 +3379,12 @@ function renderAus(){
   var catAnt=null, porDia={}; dias.forEach(function(d){ porDia[d]={p:0,a:0} });
   pess.forEach(function(m){
     if(m.cat!==catAnt){ catAnt=m.cat; h+='<tr class="grp"><td colspan="'+(dias.length+2)+'" style="text-align:left">'+esc(m.cat||'Sem categoria')+'</td></tr>' }
-    var cnt={F:0,C:0,D:0,T:0,B:0,P:0}, tcc={};
+    var cnt={P:0}, tcc={}; Object.keys(AUS_T).forEach(function(k){ cnt[k]=0 });
     h+='<tr><td class="stick escNome">'+numColab(m)+esc(m.nome||m.cat)+'</td>';
     dias.forEach(function(d){
       var a=ausDe(m.id,d), pt=pontoDe(m.id,d), fd=[0,6].indexOf(dtJ(d).getDay())>=0, txt='', st='', tt=diaSem(d)+' '+ptbr(d), cls='diaCel ausC'+(fd?' fds':'');
       if(pt){ cnt.P++; porDia[d].p++ }
-      if(a){ cnt[a.tipo]++; porDia[d].a++; if(a.cc)tcc[a.cc]=(tcc[a.cc]||0)+1; txt=a.tipo; st='background:'+AUS_T[a.tipo].cor; tt+=' — '+AUS_T[a.tipo].nome+(a.cc?' para '+a.cc:''); if(pt){ cls+=' ausConf'; tt+=' · atenção: também tem ponto neste dia' } }
+      if(a){ cnt[a.tipo]=(cnt[a.tipo]||0)+1; porDia[d].a++; if(a.cc)tcc[a.cc]=(tcc[a.cc]||0)+1; txt=a.tipo; st='background:'+AUS_T[a.tipo].cor; tt+=' — '+AUS_T[a.tipo].nome+(a.cc?' para '+a.cc:''); if(pt){ cls+=' ausConf'; tt+=' · atenção: também tem ponto neste dia' } }
       else if(pt){ txt='P'; cls+=' ausP'; tt+=' — trabalhou ('+(pt.turno==='noite'?'noite':'dia')+')' }
       if(a&&a.tipo==='T'&&!a.cc){ cls+=' ausSemCc'; tt+=' — falta o centro de custo (clica com o pincel T e o centro de custo escrito)' }
       h+='<td class="'+cls+'" data-aus="'+m.id+'|'+d+'" style="'+st+'" title="'+esc(tt)+'">'+txt+(a&&a.tipo==='T'?'<span class="ausN'+(a.cc?'':' ausCcF')+'">'+(a.cc?CCN[a.cc]:'?')+'</span>':'')+'</td>';
@@ -3667,7 +3678,7 @@ var PTOIMP_K='prodPtoImp';
 function ccNumeros(){ var L=(ST.ausencias||[]).filter(function(a){ return a.tipo==='T'&&a.cc&&noPer(a.data) }).sort(function(a,b){ return a.data<b.data?-1:a.data>b.data?1:0 }), m={}, n=0;
   L.forEach(function(a){ if(!m[a.cc])m[a.cc]=++n }); return m }
 function ccLegenda(M){ var ks=Object.keys(M).sort(function(a,b){ return M[a]-M[b] }); return ks.map(function(k){ return '<b>'+M[k]+'</b> = '+esc(k) }).join(' · ') }
-var AUS_IMP={F:'#cdeac0',C:'#cfe2f7',D:'#e2d8f1',T:'#fde0bd',B:'#f7c6c6'};
+var AUS_IMP={F:'#cdeac0',C:'#cfe2f7',D:'#e2d8f1',T:'#fde0bd',B:'#f7c6c6',X:'#d9d9d9'};
 function imprimePontoEscolha(){
   var o={pto:1,ext:1,desl:1,km:1,aus:1}; try{ var g=JSON.parse(localStorage.getItem(PTOIMP_K)||'null'); if(g)o=g }catch(e){}
   previsualiza({titulo:'Ponto · '+ptoPerLbl(),horizontal:true,op:o,
@@ -3748,7 +3759,7 @@ function grpPto(k,nome,n,cols,topo){
 }
 /* ---------- PONTO POR HORÁRIOS (modo «Horas»): horário do dia (D, N, …), horas extra com entrada e saída,
    e a separação automática em horas diurnas e noturnas (janela noturna 22:00–07:00, como na lei) ---------- */
-var AUS2={F:'Fé',C:'Cp',D:'Ds',T:'Tr',B:'Bx'};
+var AUS2={F:'Fé',C:'Cp',D:'Ds',T:'Tr',B:'Bx',X:'Fa'};
 var ptoHorVista='tudo', ptoPincel='N', ptoHorNovo=null, ptoDiaW=null, ptoHorGerir=false;
 var HOR_CORES=[215,45,268,160,330,28,190,95];
 function horPadrao(){ return [{k:'N',e:'22:00',s:'06:00',p:0},{k:'D',e:'08:30',s:'17:30',p:1}] }
@@ -3790,8 +3801,18 @@ function horasHtml(dias,diretosMO){
     '<button class="phChip phNovo" data-hnovo="1">+ Novo horário</button>'+(L.length>2?'<button class="phChip phNovo" data-hgerir="1">Apagar horários…</button>':'')+'</div></div>'+
     '<div class="phGr"><span class="phLb">Pincel · ausências</span><div class="phChips">'+
     Object.keys(AUS_T).map(function(k){ return '<button class="phChip'+(ptoPincel==='a:'+k?' on':'')+'" data-hp="a:'+k+'" style="background:'+AUS_T[k].cor+'"><b>'+AUS2[k]+'</b> '+esc(AUS_T[k].nome)+'</button>' }).join('')+
-    '<button class="phChip'+(ptoPincel==='x'?' on':'')+'" data-hp="x">Apagar</button></div></div>'+
+    '<button class="phChip'+(ptoPincel==='x'?' on':'')+'" data-hp="x">Apagar</button><button class="phChip phNovo" data-anova="1">+ Categoria</button>'+((ST.ausTipos||[]).length?'<button class="phChip phNovo" data-agerir="1">Apagar categorias…</button>':'')+'</div></div>'+
     '<div class="phGr" style="margin-left:auto"><span class="phLb">Ver</span><span class="modos"><button data-hv="tudo"'+(tudo?' class="on"':'')+'>Tudo</button><button data-hv="hx"'+(!tudo?' class="on"':'')+'>Horário e extra</button></span></div></div>';
+  if(ausNova){
+    h+='<div class="phNovoBox"><b>Nova categoria de ausência</b>'+
+      fld('Sigla','<input id="aNs" maxlength="2" style="width:56px" value="'+esc(ausNova.sg)+'" placeholder="ex.: Fo">')+
+      fld('Nome','<input id="aNn" style="width:200px" value="'+esc(ausNova.nome)+'" placeholder="ex.: Formação">')+
+      fld('Cor','<span style="display:inline-flex;gap:4px">'+AUS_CORES.map(function(c,i){ return '<button type="button" data-acor="'+i+'" style="width:26px;height:26px;border-radius:6px;border:2px solid '+(ausNova.c===i?'var(--ink)':'transparent')+';background:'+c[0]+'" aria-label="Cor '+(i+1)+'"></button>' }).join('')+'</span>')+
+      '<button class="pri" data-anovaok="1">Criar</button><button data-anovafecha="1">Cancelar</button>'+(ausNova.erro?'<span class="msgErro">'+esc(ausNova.erro)+'</span>':'')+'</div>' }
+  if(ausNova&&ausNova.gerir){ h=h.replace(/<div class="phNovoBox"><b>Nova categoria[\s\S]*$/,'');
+    h+='<div class="phNovoBox"><b>Categorias criadas na obra</b>'+(ST.ausTipos||[]).map(function(x){ var n=(ST.ausencias||[]).filter(function(a){return a.tipo===x.k}).length;
+      return '<span style="display:inline-flex;gap:6px;align-items:center;margin-right:12px"><i style="font-style:normal;font-weight:700;padding:1px 5px;border-radius:3px;background:'+x.cor+'">'+esc(x.sg)+'</i>'+esc(x.nome)+' <span class="hint">('+n+' dias)</span>'+(n?'':'<button data-aapaga="'+esc(x.k)+'">Apagar</button>')+'</span>' }).join('')+
+      '<span class="hint">Só se apagam as que não estão usadas.</span><button data-anovafecha="1">Fechar</button></div>' }
   if(ptoHorNovo){
     var w=hParte(ptoHorNovo.e,ptoHorNovo.s), cnt='';
     if(w){ var q=horNormal({e:ptoHorNovo.e,s:ptoHorNovo.s,p:ptoHorNovo.p}); cnt='= '+f2(q.d+q.n)+' h por dia: '+f2(q.d)+' diurnas e '+f2(q.n)+' noturnas.' }
@@ -3902,6 +3923,19 @@ function phClique(e){
     if(ST.horarios.length<=2)ptoHorGerir=false;
     render(); toast('Horário '+kA+' apagado'+(afet.length?'; '+afet.length+' dias passaram para '+para:'')+'.'+(bloq.length?' Atenção: '+bloq.length+' desses dias estão em partes diárias bloqueadas.':'')); return true }
   if(t.closest('[data-hnovofecha]')){ ptoHorNovo=null; renderPtoMes(); return true }
+  if(t.closest('[data-anova]')){ ausNova={sg:'',nome:'',c:0}; ptoHorNovo=null; renderPtoMes(); setTimeout(function(){ var x=$('#aNs'); if(x)x.focus() },20); return true }
+  if(t.closest('[data-agerir]')){ ausNova={gerir:1}; renderPtoMes(); return true }
+  if(t.closest('[data-anovafecha]')){ ausNova=null; renderPtoMes(); return true }
+  if(t.closest('[data-acor]')){ ausNova.sg=$('#aNs').value; ausNova.nome=$('#aNn').value; ausNova.c=+t.closest('[data-acor]').dataset.acor; renderPtoMes(); return true }
+  if(t.closest('[data-aapaga]')){ var kk=t.closest('[data-aapaga]').dataset.aapaga; ST.ausTipos=(ST.ausTipos||[]).filter(function(x){return x.k!==kk}); delete AUS_T[kk]; ausSync(); toast('Categoria apagada.'); renderPtoMes(); return true }
+  if(t.closest('[data-anovaok]')){ var sg=String($('#aNs').value||'').trim(), nm=String($('#aNn').value||'').trim();
+    ausNova.sg=sg; ausNova.nome=nm;
+    if(!sg||!nm){ ausNova.erro='Escreve a sigla e o nome.'; renderPtoMes(); return true }
+    var usado=Object.keys(AUS2).some(function(k){ return String(AUS2[k]).toLowerCase()===sg.toLowerCase() })||horLista().some(function(h){ return h.k.toLowerCase()===sg.toLowerCase() });
+    if(usado){ ausNova.erro='Essa sigla já existe.'; renderPtoMes(); return true }
+    var k='U'+(1+(ST.ausTipos||[]).length), q=1; while(AUS_T[k]){ q++; k='U'+((ST.ausTipos||[]).length+q) }
+    var cr=AUS_CORES[ausNova.c||0]; ST.ausTipos=(ST.ausTipos||[]).concat([{k:k,sg:sg,nome:nm,cor:cr[0],imp:cr[1]}]); ausSync();
+    ausNova=null; ptoPincel='a:'+k; toast('Categoria «'+nm+'» criada.'); renderPtoMes(); return true }
   if(t.closest('[data-hnovook]')){ var n=ptoHorNovo; n.k=String($('#phNk').value||'').trim().toUpperCase(); n.e=$('#phNe').value; n.s=$('#phNs').value; n.p=$('#phNp').value;
     if(!n.k){ n.erro='Escolhe um código (ex.: N2).'; renderPtoMes(); return true }
     if(horPor(n.k)){ n.erro='Já há um horário '+n.k+'.'; renderPtoMes(); return true }
@@ -3990,6 +4024,7 @@ function phDiaGuarda(){
 })();
 function ptoPoe(h){ var b=$('#ptoBox'), r=guardaFoco(b); b.innerHTML=h; r() }
 function renderPtoMes(){
+  try{ ausSync() }catch(e){}
   var ano=0, mesN=0; var dias=ptoDatas();
   $('#ptoMesLbl').textContent=ptoPerLbl();
   $$('#ptoModos [data-pm]').forEach(function(b){ b.classList.toggle('on',b.dataset.pm===ptoModo) });

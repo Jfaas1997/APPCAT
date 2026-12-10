@@ -1985,9 +1985,15 @@ function tabelaOS(L,okq){
   if(!linhas.length&&!soltos.length)return '<p class="hint" style="margin:14px">'+(OSLISTA.length||L.length?'Nada com esse texto.':'Ainda não há OS. Carrega o PDF da OS: a OS e os períodos são criados sozinhos.')+'</p>';
   const per=x=>{const p=(x.os_periodos||[]).slice().sort((a,b)=>a.inicio<b.inicio?-1:1);return p.length?'<b>'+p.length+'</b> <span class="hint">'+diaCurto(p[0].inicio)+(p.length>1?' → '+diaCurto(p[p.length-1].inicio):'')+'</span>':'<span class="hint">sem períodos</span>'};
   const bt=(f,i,n)=>'<button data-da="'+esc(f.path)+'" title="'+esc(f.nome)+'">Abrir'+(n>1?' '+(i+1):'')+'</button>';
+  /* agrupadas por semana (a mais recente primeiro); dentro da semana, por n.º de OS */
+  const semK=x=>String(x.semana||'').trim()||'~',grupos=new Map();
+  linhas.sort((a,b)=>semK(b.x).localeCompare(semK(a.x))||(+b.x.numero||0)-(+a.x.numero||0)).forEach(r=>{const k=semK(r.x);(grupos.get(k)||grupos.set(k,[]).get(k)).push(r)});
+  const semTit=k=>{if(k==='~')return 'Sem semana';const m=k.match(/^(\d{4})\D*(\d{1,2})$/);return m?'Semana '+(+m[2])+' <span style="font-weight:400;opacity:.75">· '+m[1]+'</span>':'Semana '+esc(k)};
+  const linhaOS=({x,fs})=>'<tr><td><b>'+esc(x.numero)+'</b></td><td>'+esc(x.semana||'—')+'</td><td>'+per(x)+'</td><td>'+(fs.length?fs.map(f=>esc(f.nome)).join('<br>'):'<span class="hint">sem ficheiro</span>')+'</td>'
+      +'<td class="ac">'+fs.map((f,i)=>bt(f,i,fs.length)).join('')+'<button data-pdt="'+x.id+'">Criar PDT</button><button data-op="'+x.id+'">Períodos</button><button class="perigo" data-od="'+x.id+'">Apagar</button></td></tr>';
   return '<table><thead><tr><th>OS</th><th>Semana</th><th>Períodos</th><th>Ficheiro</th><th></th></tr></thead><tbody>'
-    +linhas.map(({x,fs})=>'<tr><td><b>'+esc(x.numero)+'</b></td><td>'+esc(x.semana||'—')+'</td><td>'+per(x)+'</td><td>'+(fs.length?fs.map(f=>esc(f.nome)).join('<br>'):'<span class="hint">sem ficheiro</span>')+'</td>'
-      +'<td class="ac">'+fs.map((f,i)=>bt(f,i,fs.length)).join('')+'<button data-pdt="'+x.id+'">Criar PDT</button><button data-op="'+x.id+'">Períodos</button><button class="perigo" data-od="'+x.id+'">Apagar</button></td></tr>').join('')
+    +[...grupos.entries()].map(([k,rs])=>'<tr class="semOS"><td colspan="5" style="background:var(--ink);color:var(--sheet);font-weight:700;padding:7px 12px">'+semTit(k)+' <span style="font-weight:400;opacity:.75">· '+rs.length+' OS · '+rs.reduce((t,r)=>t+(r.x.os_periodos||[]).length,0)+' períodos</span></td></tr>'+rs.map(linhaOS).join('')).join('')
+    +(soltos.length?'<tr class="semOS"><td colspan="5" style="background:var(--soft,#eee);font-weight:700;padding:7px 12px">Ficheiros sem OS lida</td></tr>':'')
     +soltos.map(f=>'<tr><td><span class="hint">—</span></td><td></td><td></td><td>'+esc(f.nome)+'</td><td class="ac">'+bt(f,0,1)+'<button class="perigo" data-dd="'+esc(f.path)+'">Apagar</button></td></tr>').join('')
     +'</tbody></table>'}
 async function docsObra(o){
@@ -2024,9 +2030,15 @@ async function docsObra(o){
   }
   if(DOCCAT!=='pdia')h+='<p class="hint" style="margin-top:12px">Estes ficheiros ficam disponíveis no telemóvel da equipa. Cada um aparece na OS a que o ligares (escreve «OS 4104» no nome).</p>';
   el.innerHTML=h;
-  const sobe=async fs=>{let k=0,criou=false;for(const f of fs){
+  const sobe=async fs=>{let k=0,criou=false;const nesta=new Set();for(const f of fs){
       if(f.size>50*1048576){aviso(f.name+' tem mais de 50 MB.',true);continue}
       let nm=f.name,au=null;
+      /* não deixa carregar a mesma OS duas vezes (um aditamento, «ADT», conta como documento novo) */
+      if(DOCCAT==='os'){const adt=/(^|[^a-z])\d?ADT|aditamento/i.test(f.name),nomeIg=todos.some(x=>x.cat==='os'&&x.nome===nomeSeguro(f.name)||x.cat==='os'&&x.nome.endsWith(nomeSeguro(f.name)));
+        let num=osDoc(f.name);if(!num&&/\.pdf$/i.test(f.name)){try{num=analisaOS(await textoPdf(await f.arrayBuffer()),f.name).numero||''}catch(e){}}
+        const jaF=num&&!adt&&(todos.some(x=>x.cat==='os'&&String(x.os)===String(num)&&!/(^|[^a-z])\d?ADT|aditamento/i.test(x.nome))||nesta.has(String(num)));
+        if(nomeIg||jaF){aviso((num?'OS '+num:f.name)+' já está carregada: não a guardei outra vez. Para a substituir, apaga primeiro a que lá está.',true);continue}
+        if(num&&!adt)nesta.add(String(num))}
       if(DOCCAT==='os'){au=await autoOS(o,f);if(au.msg)aviso(au.msg,!!au.erro);if(au.novo)criou=true;if(au.numero&&osDoc(nm)!==String(au.numero))nm='OS '+au.numero+' '+nm}
       const r=await sb.storage.from('documentos').upload(o.id+'/'+DOCCAT+'/'+crypto.randomUUID().slice(0,8)+'__'+nomeSeguro(nm),f,{contentType:f.type||'application/octet-stream'});
       if(r.error){aviso(f.name+': '+erroTxt(r.error),true);continue}
@@ -2266,6 +2278,22 @@ function analisaOS(linhas,nomeFich){
     r.periodos.push({dia:d,ini:hi,fim:hf,trab:trab.join(','),on:true})});
   if(!r.semana&&r.periodos.length){const d=new Date(r.periodos[0].dia+'T12:00:00');const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=t.getUTCFullYear();r.semana=y+'/'+Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)}
   return r}
+/* pergunta qual é o nosso trabalho, com a OS à vista (PDF ao lado) e o trabalho da Somafel já escolhido */
+async function osPerguntaTrab(a,file,tr){
+  let tb=[],nosso='';
+  try{const oc=osCompleta(await itensPdf(await file.arrayBuffer()));tb=oc.trabalhos||[];nosso=osNossoTrab(oc)}catch(e){}
+  if(!nosso&&tr.length===1)nosso=tr[0];
+  const url=URL.createObjectURL(file),w=janela('OS '+a.numero+': qual é o nosso trabalho?',true);
+  w.corpo.innerHTML='<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start">'
+    +'<iframe src="'+url+'#view=FitH" title="OS '+esc(a.numero)+'" style="width:100%;height:70vh;border:1px solid var(--rule);border-radius:6px;background:#fff"></iframe>'
+    +'<div><p class="hint" style="margin-top:0">Cada empreiteiro tem o seu trabalho. Ficam só os períodos do trabalho escolhido.</p>'
+    +tr.map(n=>{const t=tb.find(x=>String(x.n)===String(n));return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--rule);border-radius:6px;margin-bottom:6px;cursor:pointer"><input type="radio" name="osTr" value="'+esc(n)+'"'+(String(n)===String(nosso)?' checked':'')+' style="width:auto;flex:none;margin:3px 0 0"><span style="text-align:left;flex:1;color:var(--ink);font-size:14px;line-height:1.35"><b>('+esc(n)+')</b> '+esc(t?(t.empreiteiro||t.desc):'')+(t&&t.linha?'<br><span class="hint">'+esc(t.linha)+'</span>':'')+(String(n)===String(nosso)?'<br><span class="hint">parece ser o nosso</span>':'')+'</span></label>'}).join('')
+    +'<label style="display:flex;gap:8px;align-items:center;padding:8px;cursor:pointer;color:var(--ink);font-size:14px;text-align:left"><input type="radio" name="osTr" value=""'+(nosso?'':' checked')+' style="width:auto;flex:none;margin:0"><span style="flex:1">Todos (apago depois os que não são nossos)</span></label>'
+    +'<div class="bt" style="margin-top:10px"><button id="osTrC">Cancelar</button><button class="pri" id="osTrOk">Aplicar</button></div></div></div>';
+  return await new Promise(res=>{let feito=false;const fim=v=>{if(feito)return;feito=true;URL.revokeObjectURL(url);w.fecha();res(v)};
+    w.corpo.querySelector('#osTrOk').onclick=()=>{const r=w.corpo.querySelector('input[name="osTr"]:checked');fim(r?r.value:'')};
+    w.corpo.querySelector('#osTrC').onclick=()=>fim('');
+    const ob=new MutationObserver(()=>{if(!document.body.contains(w.corpo)){ob.disconnect();fim('')}});ob.observe(document.body,{childList:true,subtree:true})})}
 /* ficheiro de OS carregado nos documentos: lê o PDF e cria a OS e os períodos sozinho */
 async function autoOS(o,file){
   if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')return {};
@@ -2276,8 +2304,7 @@ async function autoOS(o,file){
     if(ja.length)return {numero:a.numero,msg:'OS '+a.numero+' já existia: o PDF ficou guardado e a OS não foi alterada.'};
     let ps=a.periodos.filter(p=>p.dia&&p.ini&&p.fim),meu='';
     const tr=[...new Set(ps.flatMap(p=>String(p.trab||'').split(/[,; ]+/).filter(Boolean)))].sort((x,y)=>x-y);
-    if(tr.length){const v=await formulario('OS '+a.numero+': qual é o nosso trabalho?',[{id:'t',rotulo:'Nº do nosso trabalho (a OS tem: '+tr.join(', ')+')',ph:'ex.: '+tr[0]}],'Aplicar');
-      meu=v&&v.t?String(v.t).trim():'';
+    if(tr.length){meu=await osPerguntaTrab(a,file,tr);
       if(meu)ps=ps.filter(p=>!p.trab||String(p.trab).split(/[,; ]+/).includes(meu)).map(p=>Object.assign({},p,{trab:meu}))}
     const os=(await ok(sb.from('os_interdicoes').insert({obra_id:o.id,numero:a.numero,semana:a.semana||null}).select('id')))[0];
     if(ps.length)await ok(sb.from('os_periodos').insert(ps.map(p=>{const ini=new Date(p.dia+'T'+p.ini),fi=new Date(p.dia+'T'+p.fim);if(fi<=ini)fi.setDate(fi.getDate()+1);return {os_id:os.id,inicio:ini.toISOString(),fim:fi.toISOString(),trabalhos:p.trab||null}})));
