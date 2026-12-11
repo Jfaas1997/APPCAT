@@ -6728,7 +6728,7 @@ function qsaEditorRip(p,D){
   h+='</tbody></table></div></div>';
   h+='<!--qsaImp--><div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
     '<button class="pri" data-qsa-imp="1">Imprimir</button><button class="pri" data-qsa-guarda="1" title="Guarda o PDF na pasta da obra no OneDrive (10.QUALIDADE › … › Registos) e bloqueia o registo">Guardar no OneDrive</button><button data-qsa-pdf="1">Descarregar PDF</button>'+
-    '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir o assinado…':'Anexar o RIP assinado…')+'</button>'+
+    '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir o assinado…':'Anexar o RIP assinado…')+'</button>'+'<button data-qsa-rm="'+qsaAberto+'" title="Tirar este registo da parte diária">Apagar registo</button>'+
     (D.R.anexo?'<button data-qsa-veranexo="1">Ver o assinado</button>':'<span class="hint">Imprime, assina e anexa a digitalização. Fica também em Qualidade, Seg. e Amb.</span>')+'</div></div>';
   return h }
 /* escolher as rubricas de um modelo a partir dos artigos que existem */
@@ -6810,7 +6810,7 @@ function qsaEditorHtml0(p){
   h+='<div class="box"><div class="bh">Observações</div><div class="bb p"><textarea data-qk="obs" rows="2" style="width:100%" placeholder="'+(m.rncObs?'Esta folha não tem coluna de RNC: o n.º do RNC escreve-se aqui sozinho quando há NC.':'Observações da ficha')+'">'+esc(D.obs)+'</textarea></div></div>';
   h+='<!--qsaImp--><div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
     '<button class="pri" data-qsa-imp="1">Imprimir</button><button class="pri" data-qsa-guarda="1" title="Guarda o PDF na pasta da obra no OneDrive (10.QUALIDADE › … › Registos) e bloqueia o registo">Guardar no OneDrive</button><button data-qsa-pdf="1">Descarregar PDF</button>'+
-    '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir a assinada…':'Anexar a ficha assinada…')+'</button>'+
+    '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir a assinada…':'Anexar a ficha assinada…')+'</button>'+'<button data-qsa-rm="'+qsaAberto+'" title="Tirar este registo da parte diária">Apagar registo</button>'+
     (D.R.anexo?'<button data-qsa-veranexo="1">Ver a assinada</button><span class="hint">anexada a '+esc(ptbr(String(D.R.anexoEm||'').slice(0,10)))+'</span>':'<span class="hint">Imprime, assina e anexa a digitalização (PDF ou foto). Fica também em Qualidade › Fichas de controlo.</span>')+
     '</div></div>';
   return h }
@@ -6979,7 +6979,7 @@ function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
       Ru.bloq=false; Ru.hist=Ru.hist||[]; Ru.hist.push({d:new Date().toISOString(),a:'desbloqueado',m:mo}); qsaDesbl=false; render(); toast('Registo desbloqueado. Fica registado o motivo.'); return }
     var rm=e.target.closest('[data-qsa-rm]'); if(rm){ var pp=porId(ST.pd,pdAberta); if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&pp.qsa[rm.dataset.qsaRm].bloq){ var cb=rm.dataset.qsaRm, Rb=pp.qsa[cb];   /* impresso/guardado: apaga-se na mesma, com aviso, e fica registado no histórico da parte diária */
       if(!confirm('O registo '+qsaNome(cb)+' n.º '+(Rb.num||'')+' já foi impresso ou guardado.\n\nApagar mesmo assim? Fica anotado no histórico da parte diária.'+(qsaLinsPD(pp,cb).length?'\n\nNão volta a aparecer sozinho nesta parte diária.':'')))return;
-      pp.hist=pp.hist||[]; pp.hist.push({d:new Date().toISOString(),a:'registo apagado',m:qsaNome(cb)+' n.º '+(Rb.num||'')}); delete pp.qsa[cb]; if(qsaLinsPD(pp,cb).length){ pp.qsaFora=pp.qsaFora||{}; pp.qsaFora[cb]=1 } if(qsaAberto===cb)qsaAberto=null; render(); return } if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?'+(qsaLinsPD(pp,rm.dataset.qsaRm).length?'\n\nNão volta a aparecer sozinho nesta parte diária (podes voltar a acrescentá-lo em «+ Adicionar registo…»).':''))){ var cr=rm.dataset.qsaRm; delete pp.qsa[cr]; if(qsaLinsPD(pp,cr).length){ pp.qsaFora=pp.qsaFora||{}; pp.qsaFora[cr]=1 } render() } return }
+      pp.hist=pp.hist||[]; pp.hist.push({d:new Date().toISOString(),a:'registo apagado',m:qsaNome(cb)+' n.º '+(Rb.num||'')}); delete pp.qsa[cb]; if(qsaLinsPD(pp,cb).length){ pp.qsaFora=pp.qsaFora||{}; pp.qsaFora[cb]=1 } if(qsaAberto===cb)qsaAberto=null; render(); pdPrevAtualiza(); return } if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?'+(qsaLinsPD(pp,rm.dataset.qsaRm).length?'\n\nNão volta a aparecer sozinho nesta parte diária (podes voltar a acrescentá-lo em «+ Adicionar registo…»).':''))){ var cr=rm.dataset.qsaRm; delete pp.qsa[cr]; if(qsaLinsPD(pp,cr).length){ pp.qsaFora=pp.qsaFora||{}; pp.qsaFora[cr]=1 } if(qsaAberto===cr)qsaAberto=null; render(); pdPrevAtualiza() } return }
     var t=e.target.closest('[data-qsa-abre],[data-qsa-volta],[data-qsa-c],[data-qsa-imp],[data-qsa-guarda],[data-qsa-pdf],[data-qsa-anexa],[data-qsa-veranexo]'); if(!t)return;
     var p=porId(ST.pd,pdAberta); if(!p)return;
     if(t.dataset.qsaAbre){ qsaAbre(t.dataset.qsaAbre); return }
