@@ -1403,7 +1403,7 @@ async function vQsa(){
   if(S.vista!=='qsa'||!S.obra||S.obra.id!==o.id)return;
   S.QSA={G,PD};qsaPinta()}
 function qsaRegistos(PD){const R=[];(PD||[]).forEach(p=>{Object.keys(p.qsa||{}).forEach(c=>{const q=p.qsa[c];if(!q)return;const nc=Object.values(q.v||{}).some(v=>Object.values(v||{}).includes('NC'));
-  R.push({c,num:q.num||'',pd:p.num||'',data:q.data||p.data||'',nc,anexo:q.anexo||'',anexoEm:q.anexoEm||''})})});R.sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.num.localeCompare(a.num));return R}
+  R.push({c,pid:p.id,num:q.num||'',pd:p.num||'',bloq:!!q.bloq,data:q.data||p.data||'',nc,anexo:q.anexo||'',anexoEm:q.anexoEm||''})})});R.sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.num.localeCompare(a.num));return R}
 /* agrupa o arquivo como na maqueta: um procedimento por pasta PO; numa pasta sem PO (ex.: Segurança), um por documento (o PDF e o Excel do mesmo RIP juntos) */
 const QSA_AR={Q:['Qualidade','#DCE7FB','#1E3F7A'],S:['Segurança','#FDEDE4','#9A3412'],A:['Ambiente','#E3F4EA','#17663A']};
 const qsaArea=p=>/segur/i.test(p)?'S':/ambient/i.test(p)?'A':'Q';
@@ -1462,7 +1462,7 @@ function qsaPinta(){
       (rv.length?'<table class="ctab"><thead><tr><th>Data</th><th>Modelo</th><th>N.º</th><th>Parte diária</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>'+
         rv.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>'+qsaNomeM(r.c)+'</b></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
           '<td>'+(r.nc?'<span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#FDEDE4;color:#9A3412">não conforme</span>':'<span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">conforme</span>')+'</td>'+
-          '<td>'+(r.anexo?'assinada':'<span class="hint">por assinar</span>')+'</td><td style="width:110px">'+(r.anexo?'<button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="'+qsaNomeM(r.c)+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
+          '<td>'+(r.anexo?'assinada':r.bloq?'impresso · <span class="hint">por assinar</span>':'<span class="hint">por imprimir</span>')+'</td><td style="white-space:nowrap"><button class="sm" data-qreg="'+esc(r.pid)+'|'+esc(r.c)+'" title="Abre o registo na parte diária, com a pré-visualização">Abrir</button>'+(r.anexo?' <button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="'+qsaNomeM(r.c)+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
         :'<p class="hint" style="margin:12px 14px">Sem registos'+(msel?' deste modelo':'')+'. Aparecem quando uma parte diária tem rubricas ligadas a um modelo, ou quando se acrescentam à mão na parte diária.</p>')+'</div></div>';
   }
   box.innerHTML=h;qsaLiga()}
@@ -1473,6 +1473,7 @@ function qsaLiga(){
   box.querySelectorAll('[data-qsel]').forEach(b=>b.onclick=()=>{QSA.sel=b.dataset.qsel;qsaPinta()});
   box.querySelectorAll('[data-qm]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-qab]'))return;QSA.msel=b.dataset.qm===QSA.msel?'':b.dataset.qm;qsaPinta()});
   const qi=$('#qsaQ');if(qi)qi.oninput=()=>{QSA.q=qi.value;const p=qi.selectionStart;qsaPinta();const n=$('#qsaQ');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
+  box.querySelectorAll('[data-qreg]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [pd,c]=b.dataset.qreg.split('|');try{localStorage.setItem('somafel:abreRegisto',JSON.stringify({obra:S.obra.id,pd,c,t:Date.now()}))}catch(er){}vai('prod',S.obra.id)});
   box.querySelectorAll('[data-qab]').forEach(b=>b.onclick=e=>{e.stopPropagation();const n=b.dataset.qn||'';if(/\.(pdf|png|jpe?g|webp)$/i.test(b.dataset.qab))abreBib(b.dataset.qab,n);else sb.storage.from('documentos').createSignedUrl(b.dataset.qab,600).then(r=>{if(r.data)window.open(r.data.signedUrl,'_blank')})});
   box.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!await confirmar('Apagar «'+tituloBib(b.dataset.qn)+'» desta obra?','Apagar'))return;const r=await sb.storage.from('documentos').remove([b.dataset.qdel]);if(r.error){aviso(erroTxt(r.error),true);return}vQsa()});
   const bp=$('#qsaPasta');if(bp)bp.onclick=()=>qsaCarrega(true);
