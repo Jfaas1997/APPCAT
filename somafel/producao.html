@@ -7027,6 +7027,16 @@ function eqPorTipo(p,tp){
   return r;
 }
 function pdContratoN(){ if(ST.pdContrato)return ST.pdContrato; var ns=[]; String(ST.contrato||'').replace(/\b\d{6,}\b/g,function(m){ if(ns.indexOf(m)<0)ns.push(m); return m }); return ns.length?ns[0]:(ST.contrato||'') }
+/* para imprimir: junta as linhas da mesma rubrica (mesmo contrato), soma as quantidades e fica com o poste/PK inicial e final do conjunto */
+function pdLinAgrupa(lin){
+  var out=[], idx={};
+  lin.forEach(function(l){ if(!l)return; var aberta=l.frenteId&&(l.estado||'fechada')==='aberta';
+    if(!l.cod||aberta){ out.push(l); return }
+    var k=(l.origem||'contrato')+'|'+l.cod, g=idx[k];
+    if(!g){ g=idx[k]={cod:l.cod,origem:l.origem,des:l.des,un:l.un,qt:num(l.qt)||0,pks:[]}; out.push(g) } else g.qt+=num(l.qt)||0;
+    [l.pki,l.pkf].forEach(function(v){ v=String(v||'').trim(); if(v&&g.pks.indexOf(v)<0)g.pks.push(v) }) });
+  out.forEach(function(g){ if(!g.pks)return; g.pks.sort(function(a,b){ return naturalCmp(a,b) }); g.pki=g.pks[0]||''; g.pkf=g.pks.length>1?g.pks[g.pks.length-1]:''; if(!g.qt)g.qt='' });
+  return out }
 /* modelo da parte diária: o mesmo do Excel «GERADOR DE PD N» (imp-026), numa folha A4 */
 function pdModeloHtml(p){
   var tn=lower(tipoNome(p.tipo)), marcas=[['CATENÁRIA',/catenár|catenar/.test(tn)||(p.tipo||'cat')==='cat'],['VIA',/\bvia\b/.test(tn)]];
@@ -7036,7 +7046,7 @@ function pdModeloHtml(p){
   var cli=p.cli?p.cli:(function(){ var cl=[]; (p.lin||[]).forEach(function(l){ if(!l.cod)return; var c=clienteDe(l.origem); if(c&&cl.indexOf(c)<0)cl.push(c) }); return cl.length?cl.join(' / '):(ST.cliente||'') })();
   /* folha A4: 278 mm de altura útil; o rodapé fica sempre no fundo. Os trabalhos que não cabem passam para folhas seguintes (continuação). */
   var outros=Math.max(0,(p.ints||[]).length-2)*5.2+Math.max(0,Math.max((p.lev||[]).length,(p.apl||[]).length)-5)*5.2+Math.max(0,Object.keys(pessoalPD(p)).length+(p.mo||[]).length-8,eqPorTipo(p,'P').length-8,eqPorTipo(p,'L').length-8)*4.6;
-  var lin=p.lin||[], cap1=11+Math.max(0,Math.floor((268-242-outros)/5.4)), capN=33;
+  var lin=pdLinAgrupa(p.lin||[]), cap1=11+Math.max(0,Math.floor((268-242-outros)/5.4)), capN=33;
   var grupos=[lin.slice(0,Math.max(cap1,lin.length<=cap1?lin.length:cap1))];
   for(var g=cap1;g<lin.length;g+=capN)grupos.push(lin.slice(g,g+capN));
   var nF=grupos.length, est=242+outros+Math.max(0,grupos[0].length-11)*5.4;
