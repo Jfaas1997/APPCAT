@@ -6746,13 +6746,14 @@ function qsaSelPinta(){ var S=qsaSelS, box=$('#qsaSelBox'); if(!S||!box)return; 
   var n=Object.keys(S.sel).length;
   var h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h3 style="margin:0;flex:1">'+esc(qsaNome(S.cod))+' · '+esc(QSA_M[S.cod].tit)+'</h3><span class="chip">'+n+' escolhida'+(n===1?'':'s')+'</span></div>'+
     '<div style="display:flex;gap:8px;margin-bottom:8px"><input id="qsaSelQ" value="'+esc(S.q)+'" placeholder="Procurar por código ou designação…" style="flex:1"><button data-qss="todos">Marcar as visíveis</button><button data-qss="nenhum">Limpar</button></div>'+
-    '<div style="max-height:56vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table><tbody>';
+    '<div id="qsaSelL" style="max-height:56vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table><tbody>';
   if(!lista.length)h+='<tr><td><div class="empty">Nenhum artigo encontrado.</div></td></tr>';
   lista.forEach(function(a){ var c=String(a.cod).trim(), on=!!S.sel[c];
     h+='<tr style="cursor:pointer'+(on?';background:var(--okbg,#E3F4EA)':'')+'" data-qsc="'+esc(c)+'"><td class="w1"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1" style="pointer-events:none"></td><td class="mono w1" style="white-space:nowrap">'+esc(c)+'</td><td>'+esc(a.des||'')+'</td><td class="w1 hint">'+esc(a.un||'')+'</td></tr>' });
   h+='</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button data-qss="cancela">Cancelar</button><button class="pri" data-qss="ok">Guardar</button></div>';
   var foco=document.activeElement&&document.activeElement.id==='qsaSelQ', car=foco?document.activeElement.selectionStart:0;
-  box.innerHTML=h; if(foco){ var i=$('#qsaSelQ'); i.focus(); try{ i.setSelectionRange(car,car) }catch(e){} } }
+  var L0=$('#qsaSelL'), st=L0?L0.scrollTop:0;   /* mantém a lista onde estava ao marcar várias */
+  box.innerHTML=h; var L1=$('#qsaSelL'); if(L1)L1.scrollTop=st; if(foco){ var i=$('#qsaSelQ'); i.focus(); try{ i.setSelectionRange(car,car) }catch(e){} } }
 (function(){ var ov=$('#qsaSel'); if(!ov)return;
   ov.addEventListener('click',function(e){ var S=qsaSelS; if(!S)return;
     if(e.target===ov){ ov.hidden=true; qsaSelS=null; return }
@@ -7252,14 +7253,14 @@ function pivPinta(){ var box=$('#pdImpVBox'); if(!PIV||!box)return; var l=pivLis
     '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="hint" style="margin-right:4px">O que imprimir:</span>'+tb('pd','Partes diárias',T.pd)+tb('rip','RIP',T.rip)+tb('imp','Fichas de controlo',T.imp)+tb('tudo','Tudo',tudo)+'</div>'+
     '<div class="fields" style="align-items:end;margin-bottom:8px">'+fld('De','<input type="date" id="pivDe" value="'+esc(PIV.de)+'">')+fld('Até','<input type="date" id="pivAte" value="'+esc(PIV.ate)+'">')+
     '<button data-piv="per">Marcar este período</button><button data-piv="nenhum">Limpar</button></div>'+
-    '<div style="max-height:52vh;overflow:auto;border:1px solid var(--rule);border-radius:8px"><table><tbody>';
+    '<div id="pivL" style="max-height:52vh;overflow:auto;border:1px solid var(--rule);border-radius:8px"><table><tbody>';
   l.forEach(function(p){ var on=!!PIV.sel[p.id], fal=pdFalta(p);
     h+='<tr data-pivp="'+p.id+'" style="cursor:pointer'+(on?';background:var(--okbg)':'')+'"><td class="w1"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1" style="pointer-events:none"></td>'+
       '<td class="w1 mono" style="white-space:nowrap">'+esc(p.num||'')+'</td><td class="w1" style="white-space:nowrap">'+esc(diaSem(p.data))+', '+esc(ptbr(p.data))+'</td><td class="hint">'+esc(p.turno==='noite'?'noite':'dia')+'</td>'+
       '<td class="w1" style="white-space:nowrap">'+pivRegsTxt(p)+'</td>'+
       '<td class="w1">'+(p.bloq?'<span class="chip ok">impressa</span>':'')+(fal.length?' <span class="chip warn" title="Falta '+esc(fal.join(', '))+'">incompleta</span>':'')+'</td></tr>' });
   h+='</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><span class="hint" style="flex:1;align-self:center">Guardar ou imprimir bloqueia o que ainda não estava bloqueado.</span><button data-piv="cancela">Cancelar</button><button class="pri" data-piv="guarda"'+(n&&(T.pd||T.rip||T.imp)?'':' disabled')+' title="Guarda os PDF na pasta da obra no OneDrive">Guardar no OneDrive</button><button class="pri" data-piv="imp"'+(n&&(T.pd||T.rip||T.imp)?'':' disabled')+'>Imprimir</button></div>';
-  box.innerHTML=h }
+  var L0=$('#pivL'), st=L0?L0.scrollTop:0; box.innerHTML=h; var L1=$('#pivL'); if(L1)L1.scrollTop=st }
 function pivRegs(p,T){ T=T||PIV.t; try{ qsaGarante(p) }catch(e){} return qsaCods(p).filter(function(c){ return QSA_M[c].rip?T.rip:T.imp }) }
 function pivRegsTxt(p){ var c=qsaCods(p), r=c.filter(function(x){ return QSA_M[x].rip }).length, f=c.length-r;
   return (r?'<span class="chip none" title="'+esc(c.filter(function(x){ return QSA_M[x].rip }).map(qsaNome).join(', '))+'">'+r+' RIP</span> ':'')+(f?'<span class="chip none" title="'+esc(c.filter(function(x){ return !QSA_M[x].rip }).map(qsaNome).join(', '))+'">'+f+' ficha'+(f===1?'':'s')+'</span>':'') }
