@@ -6864,10 +6864,11 @@ async function qsaImprime(p,cod){
   if(!R.bloq&&!confirm('Ao imprimir, o registo '+qsaNome(cod)+' fica BLOQUEADO: só se altera com um desbloqueio justificado.\n\nImprimir e bloquear?'))return;
   var arqH=await arqPronto(); if(arqH)arqRegisto(arqH,p,cod);
   R.hist=R.hist||[]; R.hist.push({d:new Date().toISOString(),a:R.bloq?'reimpresso':'impresso'}); R.bloq=true; R.impEm=R.hist[R.hist.length-1].d; qsaDesbl=false; render();
-  try{ toast('A preparar a folha…'); var b=await qsaGeraPdf(p,cod), u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
-    var f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u; document.body.appendChild(f);
-    f.onload=function(){ setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print() }catch(e){ window.open(u,'_blank') } setTimeout(function(){ f.remove() },60000) },300) } }
+  try{ toast('A preparar a folha…'); imprimePdfBytes(await qsaGeraPdf(p,cod)) }
   catch(e){ toast((e&&e.message)||String(e)) } }
+function imprimePdfBytes(b){ var u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
+  var f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u; document.body.appendChild(f);
+  f.onload=function(){ setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print() }catch(e){ window.open(u,'_blank') } setTimeout(function(){ f.remove() },60000) },300) } }
 async function qsaDescarrega(p,cod){
   try{ var b=await qsaGeraPdf(p,cod), u=URL.createObjectURL(new Blob([b],{type:'application/pdf'})), a=document.createElement('a'); a.href=u; a.download=qsaNomeFich(p,cod); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u) },30000) }
   catch(e){ toast((e&&e.message)||String(e)) } }
@@ -7163,19 +7164,50 @@ function pivLista(){ var cliF=cliAtual(), mc=multiCli();
   return ST.pd.filter(function(p){ return !p.fat&&!pdAuto(p)&&(p.tipo||'cat')===flt.tipo&&(!mc||pdCli(p)===cliF) })
     .sort(function(a,b){ return (b.data||'').localeCompare(a.data||'')||naturalCmp(String(b.num||''),String(a.num||'')) }) }
 function pivAbre(){ var l=pivLista(); if(!l.length){ toast('Não há partes diárias para imprimir.'); return }
-  var ate=l[0].data||hoje(); PIV={sel:{},de:ate,ate:ate}; $('#pdImpV').hidden=false; pivPinta() }
+  var ate=l[0].data||hoje(); PIV={sel:{},de:ate,ate:ate,t:{pd:1}}; $('#pdImpV').hidden=false; pivPinta() }
 function pivPinta(){ var box=$('#pdImpVBox'); if(!PIV||!box)return; var l=pivLista(), n=Object.keys(PIV.sel).length;
-  var h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h3 style="margin:0;flex:1">Imprimir várias partes diárias</h3><span class="chip">'+n+' escolhida'+(n===1?'':'s')+'</span></div>'+
+  var T=PIV.t, tudo=T.pd&&T.rip&&T.imp, tb=function(k,nome,on){ return '<button data-pivt="'+k+'" class="'+(on?'pri':'')+'" style="border-radius:999px">'+nome+'</button>' };
+  var h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h3 style="margin:0;flex:1">Imprimir várias</h3><span class="chip">'+n+' parte'+(n===1?'':'s')+' diária'+(n===1?'':'s')+'</span></div>'+
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="hint" style="margin-right:4px">O que imprimir:</span>'+tb('pd','Partes diárias',T.pd)+tb('rip','RIP',T.rip)+tb('imp','Fichas de controlo',T.imp)+tb('tudo','Tudo',tudo)+'</div>'+
     '<div class="fields" style="align-items:end;margin-bottom:8px">'+fld('De','<input type="date" id="pivDe" value="'+esc(PIV.de)+'">')+fld('Até','<input type="date" id="pivAte" value="'+esc(PIV.ate)+'">')+
     '<button data-piv="per">Marcar este período</button><button data-piv="nenhum">Limpar</button></div>'+
     '<div style="max-height:52vh;overflow:auto;border:1px solid var(--rule);border-radius:8px"><table><tbody>';
   l.forEach(function(p){ var on=!!PIV.sel[p.id], fal=pdFalta(p);
     h+='<tr data-pivp="'+p.id+'" style="cursor:pointer'+(on?';background:var(--okbg)':'')+'"><td class="w1"><input type="checkbox"'+(on?' checked':'')+' tabindex="-1" style="pointer-events:none"></td>'+
       '<td class="w1 mono" style="white-space:nowrap">'+esc(p.num||'')+'</td><td class="w1" style="white-space:nowrap">'+esc(diaSem(p.data))+', '+esc(ptbr(p.data))+'</td><td class="hint">'+esc(p.turno==='noite'?'noite':'dia')+'</td>'+
+      '<td class="w1" style="white-space:nowrap">'+pivRegsTxt(p)+'</td>'+
       '<td class="w1">'+(p.bloq?'<span class="chip ok">impressa</span>':'')+(fal.length?' <span class="chip warn" title="Falta '+esc(fal.join(', '))+'">incompleta</span>':'')+'</td></tr>' });
-  h+='</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><span class="hint" style="flex:1;align-self:center">As que ainda não foram impressas ficam bloqueadas.</span><button data-piv="cancela">Cancelar</button><button class="pri" data-piv="imp"'+(n?'':' disabled')+'>Imprimir '+(n||'')+'</button></div>';
+  h+='</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><span class="hint" style="flex:1;align-self:center">O que ainda não foi impresso (partes diárias e registos) fica bloqueado.</span><button data-piv="cancela">Cancelar</button><button class="pri" data-piv="imp"'+(n&&(T.pd||T.rip||T.imp)?'':' disabled')+'>Imprimir</button></div>';
   box.innerHTML=h }
-async function pivImprime(){ var ps=pivLista().filter(function(p){ return PIV.sel[p.id] }).reverse(); if(!ps.length)return; var arqH=await arqPronto();
+function pivRegs(p,T){ T=T||PIV.t; try{ qsaGarante(p) }catch(e){} return qsaCods(p).filter(function(c){ return QSA_M[c].rip?T.rip:T.imp }) }
+function pivRegsTxt(p){ var c=qsaCods(p), r=c.filter(function(x){ return QSA_M[x].rip }).length, f=c.length-r;
+  return (r?'<span class="chip none" title="'+esc(c.filter(function(x){ return QSA_M[x].rip }).map(qsaNome).join(', '))+'">'+r+' RIP</span> ':'')+(f?'<span class="chip none" title="'+esc(c.filter(function(x){ return !QSA_M[x].rip }).map(qsaNome).join(', '))+'">'+f+' ficha'+(f===1?'':'s')+'</span>':'') }
+/* partes diárias e/ou registos: com registos sai tudo num só PDF, pela ordem de cada parte diária */
+async function pivImprimeTudo(ps,T){
+  var regs=[]; ps.forEach(function(p){ pivRegs(p,T).forEach(function(c){ regs.push([p,c]) }) });
+  if(!regs.length){ toast('As partes diárias escolhidas não têm '+(T.rip&&T.imp?'registos':T.rip?'RIP':'fichas de controlo')+'.',4000); return }
+  var novosR=regs.filter(function(x){ return !x[0].qsa[x[1]].bloq }), novasP=T.pd?ps.filter(function(p){ return !p.bloq }):[];
+  if(!confirm('Imprimir '+(T.pd?ps.length+' parte'+(ps.length===1?'':'s')+' diária'+(ps.length===1?'':'s')+' e ':'')+regs.length+' registo'+(regs.length===1?'':'s')+'?'+
+    ((novosR.length+novasP.length)?'\n\nFica'+(novosR.length+novasP.length===1?'':'m')+' BLOQUEADO'+(novosR.length+novasP.length===1?'':'S')+' o que ainda não tinha sido impresso ('+(novasP.length?novasP.length+' parte'+(novasP.length===1?'':'s')+' diária'+(novasP.length===1?'':'s'):'')+(novasP.length&&novosR.length?' e ':'')+(novosR.length?novosR.length+' registo'+(novosR.length===1?'':'s'):'')+').':'')))return;
+  var arqH=await arqPronto(), L=await qsaLib(), out=await L.PDFDocument.create(), n=0, tot=(T.pd?ps.length:0)+regs.length;
+  try{
+    for(var i=0;i<ps.length;i++){ var p=ps[i];
+      if(T.pd){ toast('A preparar '+(++n)+' de '+tot+'…'); var d=await L.PDFDocument.load(await pdPdfBytes(p)); (await out.copyPages(d,d.getPageIndices())).forEach(function(pg){ out.addPage(pg) }) }
+      var cs=pivRegs(p,T);
+      for(var j=0;j<cs.length;j++){ toast('A preparar '+(++n)+' de '+tot+'…'); var d2=await L.PDFDocument.load(await qsaGeraPdf(p,cs[j])); (await out.copyPages(d2,d2.getPageIndices())).forEach(function(pg){ out.addPage(pg) }) } }
+    var tit=(T.pd?'PD':'')+(T.rip?(T.pd?'+':'')+'RIP':'')+(T.imp?((T.pd||T.rip)?'+':'')+'IMPOS':'')+'_'+ps[0].data+(ps.length>1?'_a_'+ps[ps.length-1].data:'');
+    try{ out.setTitle(tit) }catch(e){}
+    imprimePdfBytes(await out.save()) }
+  catch(e){ toast('Não consegui preparar a impressão: '+((e&&e.message)||e),6000); return }
+  var agora=new Date().toISOString();
+  if(T.pd)ps.forEach(function(p){ bloqueiaPD(p,p.bloq?'reimpressa':'impressa') });
+  regs.forEach(function(x){ var R=x[0].qsa[x[1]]; R.hist=R.hist||[]; R.hist.push({d:agora,a:R.bloq?'reimpresso':'impresso'}); R.bloq=true; R.impEm=agora });
+  $('#pdImpV').hidden=true; PIV=null; render();
+  if(arqH){ if(T.pd)await arqPD(arqH,ps); for(var k=0;k<regs.length;k++)await arqRegisto(arqH,regs[k][0],regs[k][1]) } }
+async function pivImprime(){ var ps=pivLista().filter(function(p){ return PIV.sel[p.id] }).reverse(); if(!ps.length)return;
+  var T=PIV.t; if(!T.pd&&!T.rip&&!T.imp){ toast('Escolhe o que imprimir: partes diárias, RIP ou fichas de controlo.'); return }
+  if(T.rip||T.imp){ await pivImprimeTudo(ps,T); return }
+  var arqH=await arqPronto();
   var novas=ps.filter(function(p){ return !p.bloq }), inc=ps.filter(function(p){ return pdFalta(p).length });
   if(!confirm('Imprimir '+ps.length+' parte'+(ps.length===1?'':'s')+' diária'+(ps.length===1?'':'s')+'?'+(novas.length?'\n\n'+novas.length+' ainda não impressa'+(novas.length===1?'':'s')+' fica'+(novas.length===1?'':'m')+' BLOQUEADA'+(novas.length===1?'':'S')+'.':'')+(inc.length?'\n\nAtenção: '+inc.length+' está'+(inc.length===1?'':'ão')+' incompleta'+(inc.length===1?'':'s')+' ('+inc.map(function(p){return p.num}).join(', ')+').':'')))return;
   $('#print').innerHTML=ps.map(function(p){ return '<div class="pivFolha">'+pdModeloHtml(p)+'</div>' }).join('');
@@ -7183,6 +7215,7 @@ async function pivImprime(){ var ps=pivLista().filter(function(p){ return PIV.se
   $('#pdImpV').hidden=true; PIV=null; render(); arqPD(arqH,ps) }
 (function(){ var ov=$('#pdImpV'); if(!ov)return;
   ov.addEventListener('click',function(e){ if(!PIV)return; if(e.target===ov){ ov.hidden=true; PIV=null; return }
+    var tt=e.target.closest('[data-pivt]'); if(tt){ var k=tt.dataset.pivt, T=PIV.t; if(k==='tudo'){ var on=!(T.pd&&T.rip&&T.imp); PIV.t={pd:on?1:0,rip:on?1:0,imp:on?1:0} } else T[k]=T[k]?0:1; pivPinta(); return }
     var r=e.target.closest('[data-pivp]'); if(r){ var id=r.dataset.pivp; if(PIV.sel[id])delete PIV.sel[id]; else PIV.sel[id]=1; pivPinta(); return }
     var b=e.target.closest('[data-piv]'); if(!b)return; var a=b.dataset.piv;
     if(a==='cancela'){ ov.hidden=true; PIV=null; return }
