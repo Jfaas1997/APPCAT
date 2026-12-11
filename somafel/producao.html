@@ -1980,6 +1980,10 @@ function renderRes(){
      fld('Valor por km (€)','<input class="num" id="valorKm" style="width:90px" inputmode="decimal" value="'+esc(ST.valorKm!=null&&ST.valorKm!==''?String(ST.valorKm).replace('.',','):'')+'" placeholder="0,36">')+
      '<span class="hint" style="margin-bottom:6px;flex-basis:100%">Os km escrevem-se no Ponto (modo «Km» ou no Detalhe). O custo dos km entra no custo de pessoal de cada auto.</span></div></div>';
 
+  /* arquivo no OneDrive: a pasta da obra ligada neste computador */
+  if(!ARQ.lido||ARQ.k!==arqChave())arqLe().then(function(){ if(vista==='res')renderRes() });
+  h+='<div class="rvc"><h4>Arquivo no OneDrive</h4><div class="sub">Liga a pasta desta obra no OneDrive (ex.: 01.OBRAS › 4002437 - …). Cada parte diária e cada registo de qualidade ou segurança que imprimires fica lá em PDF: 09.PRODUÇÃO › (especialidade, ex.: 01.CATENÁRIA) › Partes diárias › ano; 10.QUALIDADE › Qualidade (ou Segurança) › Registos. Só neste computador (Chrome ou Edge).</div>'+
+     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">'+(ARQ.h?'<span class="chip ok">Ligada: '+esc(ARQ.nome)+'</span><button id="bArqLiga">Trocar pasta…</button><button id="bArqDes">Desligar</button>':'<span class="hint">Nenhuma pasta ligada neste computador.</span><button class="pri" id="bArqLiga">Ligar pasta da obra…</button>')+'</div></div>';
   /* qualidade: que rubricas geram cada ficha de controlo */
   h+='<div class="rvc defW"><div style="display:flex;align-items:center;gap:10px"><h4 style="flex:1">Qualidade e Segurança · fichas de controlo (IMPOS) e RIP</h4><button id="bQsaSug" title="Procura nos artigos do contrato pelas designações (consolas, fio de contacto, isolador de secção, pórtico rígido)">Sugerir pelas designações</button></div>'+
      '<div class="sub">Quando uma parte diária tem uma destas rubricas, gera o registo (um por ficha ou RIP e por parte diária), já preenchido. Escreve os códigos ou o início dos códigos, separados por vírgulas (ex.: «3.2.1, 3.2.2» ou «3.2»). O modelo é o PDF original da pasta da Qualidade.</div>'+
@@ -2004,6 +2008,8 @@ function renderRes(){
   $('#resBox').innerHTML=h;
   bind('#resBox','click',function(e){
     var qsb=e.target.closest('[data-qsasel]'); if(qsb){ qsaSelAbre(qsb.dataset.qsasel); return }
+    if(e.target.closest('#bArqLiga')){ arqLiga(); return }
+    if(e.target.closest('#bArqDes')){ arqDesliga(); return }
     if(e.target.closest('#bQsaSug')){ var RX={'034':/consola/i,'042':/fio de contacto|cabo de suspens|feeder|desbobin/i,'043':/isolador(es)? de sec/i,'044':/p[óo]rtico r[íi]gido/i,
         R10:/(montagem|coloca[çc][ãa]o|implanta[çc][ãa]o|levantamento) de poste|consola|espia|amarra/i,R11:/pendul|regula[çc]|liga[çc](ão|ões) el/i,R15:/pr[ée][ -]?montag/i,R16:/desmont/i,R23:/fio de contacto|cabo de suspens|feeder|desbobin|lan[çc]amento de cabo/i,
         R25:/seccionador|equipamento(s)? el|interruptor|transformador/i,R27:/levantamento|geom[ée]tric/i,R28:/isolador(es)? de sec/i,R29:/p[óo]rtico/i,R31:/transfer[êe]ncia/i},
@@ -2143,14 +2149,15 @@ function pdBloqId(id){ return !!id&&pdBloq(porId(ST.pd,id)) }
 function avisoBloq(p){ toast('A parte diária '+(p&&p.num||'')+' está bloqueada porque já foi impressa. Desbloqueia-a primeiro, dentro da própria parte diária.') }
 function bloqueiaPD(p,acao){ p.bloq=true; p.impEm=new Date().toISOString(); p.hist=p.hist||[]; p.hist.push({d:p.impEm,a:acao||'impressa'}) }
 var pdDesbl=false;
-function imprimeEBloqueia(p){
+async function imprimeEBloqueia(p){
   if(!p){ toast('Abre primeiro uma parte diária.'); return }
+  var arqH=await arqPronto();
   if(!p.bloq){
     var fal=pdFalta(p);
     if(!confirm('Ao imprimir, a parte diária '+(p.num||'')+' fica BLOQUEADA: só se altera com um desbloqueio justificado.'+(fal.length?'\n\nAtenção: está incompleta (falta '+fal.join(', ')+').':'')+'\n\nImprimir e bloquear?'))return;
     imprimePD(p); bloqueiaPD(p,'impressa');
   } else { imprimePD(p); bloqueiaPD(p,'reimpressa') }
-  pdDesbl=false; render();
+  pdDesbl=false; render(); arqPD(arqH,[p]);
 }
 /* faturação sem parte diária: um registo escondido por dia e tipo (conta na produção e nos autos; não é parte diária) */
 var rmSemPD=false;
@@ -6814,6 +6821,7 @@ function qsaPrevAtualiza(){
       fr.src=qsaUrl+'#toolbar=0&navpanes=0&view=FitH'; fr.hidden=false; if(msg)msg.hidden=true }
     catch(e){ fr.hidden=true; if(msg){ msg.hidden=false; msg.textContent=(e&&e.message)||String(e) } } },450) }
 async function qsaImprime(p,cod){
+  var arqH=await arqPronto(); if(arqH)arqRegisto(arqH,p,cod);
   try{ toast('A preparar a folha…'); var b=await qsaGeraPdf(p,cod), u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
     var f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u; document.body.appendChild(f);
     f.onload=function(){ setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print() }catch(e){ window.open(u,'_blank') } setTimeout(function(){ f.remove() },60000) },300) } }
@@ -7088,12 +7096,12 @@ function pivPinta(){ var box=$('#pdImpVBox'); if(!PIV||!box)return; var l=pivLis
       '<td class="w1">'+(p.bloq?'<span class="chip ok">impressa</span>':'')+(fal.length?' <span class="chip warn" title="Falta '+esc(fal.join(', '))+'">incompleta</span>':'')+'</td></tr>' });
   h+='</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><span class="hint" style="flex:1;align-self:center">As que ainda não foram impressas ficam bloqueadas.</span><button data-piv="cancela">Cancelar</button><button class="pri" data-piv="imp"'+(n?'':' disabled')+'>Imprimir '+(n||'')+'</button></div>';
   box.innerHTML=h }
-function pivImprime(){ var ps=pivLista().filter(function(p){ return PIV.sel[p.id] }).reverse(); if(!ps.length)return;
+async function pivImprime(){ var ps=pivLista().filter(function(p){ return PIV.sel[p.id] }).reverse(); if(!ps.length)return; var arqH=await arqPronto();
   var novas=ps.filter(function(p){ return !p.bloq }), inc=ps.filter(function(p){ return pdFalta(p).length });
   if(!confirm('Imprimir '+ps.length+' parte'+(ps.length===1?'':'s')+' diária'+(ps.length===1?'':'s')+'?'+(novas.length?'\n\n'+novas.length+' ainda não impressa'+(novas.length===1?'':'s')+' fica'+(novas.length===1?'':'m')+' BLOQUEADA'+(novas.length===1?'':'S')+'.':'')+(inc.length?'\n\nAtenção: '+inc.length+' está'+(inc.length===1?'':'ão')+' incompleta'+(inc.length===1?'':'s')+' ('+inc.map(function(p){return p.num}).join(', ')+').':'')))return;
   $('#print').innerHTML=ps.map(function(p){ return '<div class="pivFolha">'+pdModeloHtml(p)+'</div>' }).join('');
   imprimeQuandoPronto(); ps.forEach(function(p){ bloqueiaPD(p,p.bloq?'reimpressa':'impressa') });
-  $('#pdImpV').hidden=true; PIV=null; render() }
+  $('#pdImpV').hidden=true; PIV=null; render(); arqPD(arqH,ps) }
 (function(){ var ov=$('#pdImpV'); if(!ov)return;
   ov.addEventListener('click',function(e){ if(!PIV)return; if(e.target===ov){ ov.hidden=true; PIV=null; return }
     var r=e.target.closest('[data-pivp]'); if(r){ var id=r.dataset.pivp; if(PIV.sel[id])delete PIV.sel[id]; else PIV.sel[id]=1; pivPinta(); return }
@@ -7106,6 +7114,71 @@ function pivImprime(){ var ps=pivLista().filter(function(p){ return PIV.sel[p.id
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ov.hidden){ ov.hidden=true; PIV=null } });
   $('#bPdImpV').addEventListener('click',pivAbre);
 })();
+/* ---------- arquivo no OneDrive: a pasta da obra (ligada neste PC, Chrome/Edge) recebe o PDF de cada parte diária e de cada registo impresso ----------
+   09.PRODUÇÃO/Partes diárias/<ano>/  ·  10.QUALIDADE/Qualidade/Registos/<IMPOS.xxx>/<ano>/  ·  10.QUALIDADE/Segurança/Registos/<RIP nn>/<ano>/ */
+var ARQ={h:null,nome:'',lido:false,avisou:false};
+function arqChave(){ return 'pastaObra:'+((typeof NM!=='undefined'&&NM.ob&&NM.ob.id)||'local') }
+async function arqLe(){ if(ARQ.k!==arqChave()){ ARQ.k=arqChave(); ARQ.h=null; ARQ.nome=''; ARQ.lido=false } if(ARQ.lido)return ARQ.h; ARQ.lido=true; try{ var h=await idbGet(arqChave()); if(h&&h.kind==='directory'){ ARQ.h=h; ARQ.nome=h.name } }catch(e){} return ARQ.h }
+async function arqLiga(){
+  if(!window.showDirectoryPicker){ toast('Para arquivar no OneDrive use o Chrome ou o Edge no computador.',4000); return }
+  var h; try{ h=await window.showDirectoryPicker({mode:'readwrite',id:'somafel-obra'}) }catch(e){ return }
+  ARQ.k=arqChave(); ARQ.h=h; ARQ.nome=h.name; ARQ.lido=true; try{ await idbSet(arqChave(),h) }catch(e){}
+  toast('Pasta ligada: '+h.name+'. As partes diárias e os registos impressos ficam lá arquivados.',4500); try{ render() }catch(e){} }
+async function arqDesliga(){ ARQ.h=null; ARQ.nome=''; try{ await idbSet(arqChave(),null) }catch(e){} try{ render() }catch(e){} }
+/* pede (ou confirma) a autorização de escrita; chamar logo no clique de imprimir */
+async function arqPronto(){
+  var h=await arqLe(); if(!h){ if(!ARQ.avisou&&window.showDirectoryPicker){ ARQ.avisou=true; toast('Dica: liga a pasta da obra no OneDrive (Resumo › Definições › Arquivo) e o que imprimires fica lá arquivado.',5000) } return null }
+  try{ var p=await h.queryPermission({mode:'readwrite'}); if(p!=='granted')p=await h.requestPermission({mode:'readwrite'}); return p==='granted'?h:null }catch(e){ return null } }
+function arqNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'') }
+/* entra (ou cria) numa subpasta; procura primeiro uma que já exista com o mesmo número («09.») ou o mesmo nome sem acentos */
+async function arqSub(dir,nome){
+  var pre=(nome.match(/^\d+\./)||[''])[0], alvo=arqNorm(nome);
+  try{ for await (var e of dir.values()){ if(e.kind!=='directory')continue; if((pre&&e.name.indexOf(pre)===0)||arqNorm(e.name)===alvo)return e } }catch(x){}
+  return dir.getDirectoryHandle(nome,{create:true}) }
+function arqNomeF(s){ return String(s||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim() }
+async function arqGrava(h,caminho,nome,bytes){
+  var d=h, feito=[];
+  for(var i=0;i<caminho.length;i++){ var c=caminho[i];
+    if(c.charAt(0)==='~'){ /* subpasta da especialidade, se existir (ex.: 01.CATENÁRIA); senão fica onde está */
+      var alvo=arqNorm(c.slice(1)), ach=null; if(!alvo)continue;
+      try{ for await (var e of d.values()){ if(e.kind==='directory'&&arqNorm(e.name).indexOf(alvo)>=0){ ach=e; break } } }catch(x){}
+      if(ach){ d=ach; feito.push(ach.name) } continue }
+    d=await arqSub(d,c); feito.push(d.name) }
+  var f=await d.getFileHandle(arqNomeF(nome),{create:true}), w=await f.createWritable(); await w.write(new Blob([bytes],{type:'application/pdf'})); await w.close();
+  return feito.join(' › ') }
+function arqLibs(){
+  var js=function(u,ok){ return ok()?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement('script'); s.src=u; s.onload=res; s.onerror=function(){ rej(new Error('Sem internet para gerar o PDF.')) }; document.head.appendChild(s) }) };
+  return js('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',function(){ return !!window.html2canvas })
+    .then(function(){ return js('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){ return !!window.jspdf }) }) }
+/* PDF da parte diária: a mesma folha da impressão, em A4 */
+async function pdPdfBytes(p){
+  await arqLibs();
+  var fr=document.createElement('iframe'); fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:hidden';
+  document.body.appendChild(fr);
+  try{
+    await new Promise(function(ok){ fr.onload=ok; fr.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#print{display:block;font-size:11px;width:210mm;min-height:297mm;box-sizing:border-box;padding:8mm 9mm}'+pdPrevEstilos()+'</style></head><body><div id="print">'+pdModeloHtml(p)+'</div></body></html>' });
+    var d=fr.contentDocument; await Promise.all([].map.call(d.images,function(im){ return im.complete?0:new Promise(function(r){ im.onload=im.onerror=r }) }));
+    var el=d.getElementById('print'), cv=await html2canvas(el,{scale:2,backgroundColor:'#fff',windowWidth:794});
+    var pdf=new jspdf.jsPDF({unit:'mm',format:'a4'}), W=210, H=297, alt=cv.height*W/cv.width;
+    if(alt<=H+1)pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,W,alt);
+    else if(alt<=H*1.08){ var w2=W*H/alt; pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-w2)/2,0,w2,H) }   /* um pouco maior que A4: encolhe para caber numa folha */
+    else{ var pxPag=Math.floor(cv.width*H/W); for(var y=0,n=0;y<cv.height;y+=pxPag,n++){ var c2=document.createElement('canvas'); c2.width=cv.width; c2.height=Math.min(pxPag,cv.height-y); c2.getContext('2d').drawImage(cv,0,-y);
+      if(n)pdf.addPage(); pdf.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',0,0,W,c2.height*W/cv.width) } }
+    return new Uint8Array(pdf.output('arraybuffer')) }
+  finally{ fr.remove() } }
+function arqAno(p){ return String(p.data||'').slice(0,4)||String(new Date().getFullYear()) }
+async function arqPD(h,ps){
+  if(!h||!ps.length)return; var ok=0, onde='';
+  for(var i=0;i<ps.length;i++){ var p=ps[i];
+    try{ onde=await arqGrava(h,['09.PRODUÇÃO','~'+tipoNome(p.tipo||'cat'),'Partes diárias',arqAno(p)],String(p.num||'PD').replace(/\s+/g,'')+' '+p.data+(p.turno==='noite'?' noite':'')+'.pdf',await pdPdfBytes(p)); ok++ }
+    catch(e){ toast('Não consegui arquivar '+(p.num||'a parte diária')+': '+((e&&e.message)||e),5000) } }
+  if(ok)toast((ok===1?'Arquivada':ok+' arquivadas')+' no OneDrive: '+ARQ.nome+' › '+onde,4000) }
+async function arqRegisto(h,p,cod){
+  if(!h)return; var m=QSA_M[cod]; if(!m)return;
+  try{ var b=await qsaGeraPdf(p,cod), cam=m.rip?['10.QUALIDADE','Segurança','Registos',qsaNome(cod),arqAno(p)]:['10.QUALIDADE','Qualidade','Registos',qsaNome(cod),arqAno(p)];
+    var onde=await arqGrava(h,cam,qsaNomeFich(p,cod),b); toast('Registo arquivado no OneDrive: '+ARQ.nome+' › '+onde,4000) }
+  catch(e){ toast('Não consegui arquivar o registo: '+((e&&e.message)||e),5000) } }
+
 function imprimePD(p){
   if(!p){ toast('Abre primeiro uma parte diária.'); return }
   $('#print').innerHTML=pdModeloHtml(p);
