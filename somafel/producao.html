@@ -711,7 +711,11 @@ fieldset.lockfs .box,fieldset.lockfs .fields{opacity:.72}
   #print .pdm .obs b{display:block;margin-bottom:.8mm}
   #print .pdm .sg{display:flex;gap:16mm;margin-top:9mm;padding:0 12mm}
   #print .pdm .sg>div{flex:1;border-top:.8pt solid #000;text-align:center;font-weight:700;padding-top:1mm}
-  #print .pdm .rod{margin-top:2mm;font-size:6pt;color:#333}
+  #print .pdm{display:flex;flex-direction:column;height:278mm;box-sizing:border-box;overflow:hidden}
+  #print .pdm+.pdm{break-before:page;page-break-before:always}
+  #print .pdm .rod{margin-top:auto;padding-top:2mm;font-size:6pt;color:#333;display:flex;justify-content:space-between}
+  #print .pdm .cont{text-align:right;font-size:6.5pt;font-style:italic;margin:-1.6mm 0 1.4mm}
+  #print .pdm .contT{font-weight:700;font-size:7.5pt;margin:1mm 0 1.2mm}
 }
 
 /* ===== escolher pessoal e equipamento num painel ===== */
@@ -6908,7 +6912,7 @@ function pdPrevAtualiza(){
       var t=dd.createElement('div'); t.innerHTML=html; patchFilhos(pe,t); pe._html=html;   /* só o que mudou (o logótipo e o resto ficam), sem piscar */
       mede(); return }
     fr._pronto=false;
-    fr.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#print{display:block;font-size:11px;width:210mm;min-height:297mm;box-sizing:border-box;padding:8mm 9mm}'+pdPrevEstilos()+'</style></head><body><div id="print">'+pdModeloHtml(p)+'</div></body></html>';
+    fr.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#print{display:block;font-size:11px;width:210mm;min-height:297mm;box-sizing:border-box;padding:8mm 9mm}'+pdPrevEstilos()+'#print .pdm+.pdm{position:relative;margin-top:18mm}#print .pdm+.pdm:before{content:\'\';position:absolute;left:-9mm;right:-9mm;top:-9mm;border-top:4px solid #bbb}</style></head><body><div id="print">'+pdModeloHtml(p)+'</div></body></html>';
     fr.onload=function(){ fr._pronto=true; try{ fr.contentDocument.getElementById('print')._html=pdModeloHtml(p) }catch(e){} mede() };
   },500) }
 $('#bPdPrev').addEventListener('click',function(){ var a=$('#pdPrev'); if(pdPrevAberta()){ pdPrevFecha(); return } a.hidden=false; document.body.classList.add('comPrev'); pdPrevAtualiza() });
@@ -7030,16 +7034,23 @@ function pdModeloHtml(p){
   var dt=String(p.data||'').split('-');
   function ln(v,cl){ return '<u'+(cl?' class="'+cl+'"':'')+'>'+(v?esc(v):'&nbsp;')+'</u>' }
   var cli=p.cli?p.cli:(function(){ var cl=[]; (p.lin||[]).forEach(function(l){ if(!l.cod)return; var c=clienteDe(l.origem); if(c&&cl.indexOf(c)<0)cl.push(c) }); return cl.length?cl.join(' / '):(ST.cliente||'') })();
-  /* cabe sempre numa folha: com muitas linhas, a folha encolhe um pouco (base ≈ 242 mm; há 270 mm úteis) */
-  var est=242+Math.max(0,(p.lin||[]).length-11)*5.4+Math.max(0,(p.ints||[]).length-2)*5.2+Math.max(0,Math.max((p.lev||[]).length,(p.apl||[]).length)-5)*5.2+Math.max(0,Object.keys(pessoalPD(p)).length+(p.mo||[]).length-8,eqPorTipo(p,'P').length-8,eqPorTipo(p,'L').length-8)*4.6;
-  var h='<div class="pdm"'+(est>268?' style="zoom:'+(268/est).toFixed(3)+'"':'')+'>';
-  h+='<div class="cx"><div class="logoL"><img src="'+LOGO_PD+'" alt=""></div><div class="tit">PARTE DIÁRIA FACTURAÇÃO</div>'+
+  /* folha A4: 278 mm de altura útil; o rodapé fica sempre no fundo. Os trabalhos que não cabem passam para folhas seguintes (continuação). */
+  var outros=Math.max(0,(p.ints||[]).length-2)*5.2+Math.max(0,Math.max((p.lev||[]).length,(p.apl||[]).length)-5)*5.2+Math.max(0,Object.keys(pessoalPD(p)).length+(p.mo||[]).length-8,eqPorTipo(p,'P').length-8,eqPorTipo(p,'L').length-8)*4.6;
+  var lin=p.lin||[], cap1=11+Math.max(0,Math.floor((268-242-outros)/5.4)), capN=33;
+  var grupos=[lin.slice(0,Math.max(cap1,lin.length<=cap1?lin.length:cap1))];
+  for(var g=cap1;g<lin.length;g+=capN)grupos.push(lin.slice(g,g+capN));
+  var nF=grupos.length, est=242+outros+Math.max(0,grupos[0].length-11)*5.4;
+  function folha(i,z){ return '<div class="pdm"'+(z<1?' style="zoom:'+z.toFixed(3)+';height:'+(278/z).toFixed(1)+'mm"':'')+'>' }
+  function rod(i){ return '<div class="rod"><span>imp-026-dp-parte diária de faturação3-(pt)</span>'+(nF>1?'<span>Folha '+(i+1)+' de '+nF+'</span>':'')+'</div>' }
+  var h=folha(0,est>268?268/est:1), cab='';
+  cab+='<div class="cx"><div class="logoL"><img src="'+LOGO_PD+'" alt=""></div><div class="tit">PARTE DIÁRIA FACTURAÇÃO</div>'+
      '<div class="hd"><div class="l"><div class="des">'+esc(ST.pdDesig||ST.nome||'')+'</div><div>Contratos: '+esc(pdContratoN())+'</div><div>CLIENTE: '+esc(cli)+'</div></div>'+
      '<div class="r"><b>PDF</b><div class="fl"><span>FICHA N.º:</span><u>'+(p.ficha?esc(p.ficha):'&nbsp;')+'</u><span>D.A.E.:</span><u>'+(p.dae?esc(p.dae):'&nbsp;')+'</u></div></div></div></div>';
-  h+='<div class="tp">'+marcas.map(function(m){ return '<span>'+esc(m[0])+'<span class="cb">'+(m[1]?'X':'')+'</span></span>' }).join('')+'</div>';
+  cab+='<div class="tp">'+marcas.map(function(m){ return '<span>'+esc(m[0])+'<span class="cb">'+(m[1]?'X':'')+'</span></span>' }).join('')+'</div>';
   var tpI=(ST.tipos||[]).filter(function(t){ return t.id===(p.tipo||'cat') })[0], numI=(tpI&&tpI.semNum)?(tpI.prefixo||''):p.num;
-  h+='<div class="ac"><span>Nº '+ln(numI)+'</span><span>DE '+ln(dt.length===3?dt[2]+'/'+dt[1]+'/'+dt[0]:'')+'</span></div>';
+  cab+='<div class="ac"><span>Nº '+ln(numI)+'</span><span>DE '+ln(dt.length===3?dt[2]+'/'+dt[1]+'/'+dt[0]:'')+'</span></div>';
 
+  h+=cab;
   /* interdições: O.S. · entre (de / até) · horas previstas (início / fim) · horas efetivas (início / fim) · observações */
   var ints=(p.ints||[]).map(function(id){return porId(ST.int,id)}).filter(Boolean);
   h+='<div class="box"><table class="tI"><colgroup><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:6.5%"><col style="width:35%"></colgroup>'+
@@ -7051,15 +7062,16 @@ function pdModeloHtml(p){
   h+='</table></div>';
 
   /* trabalhos */
-  h+='<div class="box"><table class="tW"><colgroup><col style="width:14.5%"><col style="width:54.3%"><col style="width:5.4%"><col style="width:5.4%"><col style="width:10.2%"><col style="width:10.2%"></colgroup>'+
+  function tabTrab(lin,minR){ var h='<div class="box"><table class="tW"><colgroup><col style="width:14.5%"><col style="width:54.3%"><col style="width:5.4%"><col style="width:5.4%"><col style="width:10.2%"><col style="width:10.2%"></colgroup>'+
      '<tr><th rowspan="2">N.º ARTº</th><th rowspan="2">DESIGNAÇÃO</th><th rowspan="2">UNID.</th><th rowspan="2">QUANT.</th><th colspan="2">PK/ POSTE</th></tr><tr><th>INICIO</th><th>FIM</th></tr>';
-  var lin=p.lin||[];
-  for(var k2=0;k2<Math.max(11,lin.length);k2++){ var l=lin[k2];
+  for(var k2=0;k2<Math.max(minR,lin.length);k2++){ var l=lin[k2];
     if(!l){ h+='<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>'; continue }
     var a=look(l.cod,l.origem), aberta=l.frenteId&&(l.estado||'fechada')==='aberta';
     h+='<tr><td>'+esc(l.cod||'')+'</td><td>'+esc(a?a.des:(l.des||''))+(a&&a.tc&&(l.origem||'contrato')!=='contrato'?' <b>('+esc(tcTxt(a.tc))+')</b>':'')+(aberta?' (em curso)':'')+'</td><td class="num">'+esc(a?a.un:(l.un||''))+'</td><td class="num">'+(aberta?'—':qtf(l.qt))+'</td><td>'+esc(l.pki||'')+'</td><td>'+esc(l.pkf||'')+'</td></tr>';
   }
-  h+='</table></div>';
+  h+='</table></div>'; return h }
+  h+=tabTrab(grupos[0],11);
+  if(nF>1)h+='<div class="cont">continua na folha seguinte</div>';
 
   h+='<div class="box obs"><b>OBSERVAÇÕES:</b>'+esc(p.obs||'')+'</div>';
 
@@ -7087,8 +7099,10 @@ function pdModeloHtml(p){
     h+='<tr><td>'+esc(dx)+'</td><td>'+esc(tx)+'</td><td class="num">'+qx+'</td><td>'+esc(y?y.nome:'')+'</td><td>'+esc(y?y.tipo:'')+'</td><td class="num">'+(y?qtf(y.qt):'')+'</td></tr>';
   }
   h+='</table></div>';
-  h+='<div class="sg"><div>CONSÓRCIO</div><div>FISCALIZAÇÃO / INFRAESTRUTURAS DE PORTUGAL</div></div>';
-  h+='<div class="rod">imp-026-dp-parte diária de faturação3-(pt)</div></div>';
+  var sg='<div class="sg"><div>CONSÓRCIO</div><div>FISCALIZAÇÃO / INFRAESTRUTURAS DE PORTUGAL</div></div>';
+  h+=sg+rod(0)+'</div>';
+  /* folhas de continuação: o mesmo cabeçalho, os trabalhos que faltam, assinaturas e rodapé */
+  for(var fi=1;fi<nF;fi++)h+=folha(fi,1)+cab+'<div class="contT">TRABALHOS (continuação · folha '+(fi+1)+' de '+nF+')</div>'+tabTrab(grupos[fi],0)+sg+rod(fi)+'</div>';
   return h;
 }
 /* imprimir várias partes diárias de uma vez (uma por folha); as que ainda não estão bloqueadas ficam bloqueadas, como na impressão de uma */
@@ -7171,12 +7185,10 @@ async function pdPdfBytes(p){
   try{
     await new Promise(function(ok){ fr.onload=ok; fr.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#print{display:block;font-size:11px;width:210mm;min-height:297mm;box-sizing:border-box;padding:8mm 9mm}'+pdPrevEstilos()+'</style></head><body><div id="print">'+pdModeloHtml(p)+'</div></body></html>' });
     var d=fr.contentDocument; await Promise.all([].map.call(d.images,function(im){ return im.complete?0:new Promise(function(r){ im.onload=im.onerror=r }) }));
-    var el=d.getElementById('print'), cv=await html2canvas(el,{scale:2,backgroundColor:'#fff',windowWidth:794});
-    var pdf=new jspdf.jsPDF({unit:'mm',format:'a4'}), W=210, H=297, alt=cv.height*W/cv.width;
-    if(alt<=H+1)pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,W,alt);
-    else if(alt<=H*1.08){ var w2=W*H/alt; pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-w2)/2,0,w2,H) }   /* um pouco maior que A4: encolhe para caber numa folha */
-    else{ var pxPag=Math.floor(cv.width*H/W); for(var y=0,n=0;y<cv.height;y+=pxPag,n++){ var c2=document.createElement('canvas'); c2.width=cv.width; c2.height=Math.min(pxPag,cv.height-y); c2.getContext('2d').drawImage(cv,0,-y);
-      if(n)pdf.addPage(); pdf.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',0,0,W,c2.height*W/cv.width) } }
+    /* uma página A4 por folha do modelo (a 1.ª e as de continuação), nas margens da impressão */
+    var fs=[].slice.call(d.querySelectorAll('#print .pdm')), pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});
+    for(var i=0;i<fs.length;i++){ var cv=await html2canvas(fs[i],{scale:2,backgroundColor:'#fff',windowWidth:794}), W=192, alt=cv.height*W/cv.width;
+      if(i)pdf.addPage(); if(alt>281){ var w2=W*281/alt; pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',9+(W-w2)/2,8,w2,281) } else pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',9,8,W,alt) }
     return new Uint8Array(pdf.output('arraybuffer')) }
   finally{ fr.remove() } }
 function arqAno(p){ return String(p.data||'').slice(0,4)||String(new Date().getFullYear()) }
