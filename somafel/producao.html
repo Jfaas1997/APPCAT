@@ -6631,7 +6631,7 @@ function qsaLinhas(p,cod){
   return out }
 function qsaNome(c){ var m=QSA_M[c]; return m&&m.rip?'RIP '+m.n:'IMPOS.'+c }
 function qsaLinsPD(p,cod){ var prefs=qsaPrefixos(cod); return prefs.length?(p.lin||[]).filter(function(l){ return l.cod&&!l.semRub&&qsaBate(l.cod,prefs) }):[] }
-function qsaCods(p){ return Object.keys(QSA_M).filter(function(c){ var R=p.qsa&&p.qsa[c]; return qsaLinsPD(p,c).length||(R&&(R.anexo||R.manual)) }) }
+function qsaCods(p){ var fora=p.qsaFora||{}; return Object.keys(QSA_M).filter(function(c){ var R=p.qsa&&p.qsa[c]; if(R&&(R.anexo||R.manual))return true; return !fora[c]&&qsaLinsPD(p,c).length }) }
 /* registo acrescentado à mão: se não houver rubricas ligadas, usa as linhas da parte diária com PK/poste */
 function qsaLinsUso(p,cod){ var ls=qsaLinsPD(p,cod), R=p.qsa&&p.qsa[cod]; if(!ls.length&&R&&R.manual)ls=(p.lin||[]).filter(function(l){ return !l.semRub&&String(l.pki||'').trim() }); return ls }
 /* cria o registo (com n.º) na primeira vez que a parte diária tem uma rubrica ligada à ficha */
@@ -6724,7 +6724,7 @@ function qsaBoxPD(p){
   cods.forEach(function(c){ var D=qsaDados(p,c); if(!D)return;
     h+='<tr><td class="w1 mono"><b>'+esc(qsaNome(c))+'</b></td><td>'+esc(D.m.tit)+'</td><td class="w1 mono">n.º '+esc(D.num)+'</td>'+
        '<td class="w1"><span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span></td>'+
-       '<td class="w1" style="white-space:nowrap"><button class="pri" data-qsa-abre="'+c+'">Abrir</button>'+(D.R.manual&&!qsaLinsPD(p,c).length?' <button class="x" data-qsa-rm="'+c+'" title="Tirar este registo da parte diária">×</button>':'')+'</td></tr>' });
+       '<td class="w1" style="white-space:nowrap"><button class="pri" data-qsa-abre="'+c+'">Abrir</button>'+' <button class="x" data-qsa-rm="'+c+'" title="Tirar este registo da parte diária">×</button>'+'</td></tr>' });
   return h+'</tbody></table></div></div>' }
 
 function qsaEditorHtml0(p){
@@ -6908,7 +6908,7 @@ function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
       if(mo.length<5){ toast('Escreve o motivo do desbloqueio.'); return }
       if(!Du||cf!==String(Du.num)){ toast('O número não corresponde. Escreve «'+(Du?Du.num:'')+'».'); return }
       Ru.bloq=false; Ru.hist=Ru.hist||[]; Ru.hist.push({d:new Date().toISOString(),a:'desbloqueado',m:mo}); qsaDesbl=false; render(); toast('Registo desbloqueado. Fica registado o motivo.'); return }
-    var rm=e.target.closest('[data-qsa-rm]'); if(rm){ var pp=porId(ST.pd,pdAberta); if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&pp.qsa[rm.dataset.qsaRm].bloq){ toast('Este registo já foi impresso: desbloqueia-o primeiro.'); return } if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?')){ delete pp.qsa[rm.dataset.qsaRm]; render() } return }
+    var rm=e.target.closest('[data-qsa-rm]'); if(rm){ var pp=porId(ST.pd,pdAberta); if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&pp.qsa[rm.dataset.qsaRm].bloq){ toast('Este registo já foi impresso: desbloqueia-o primeiro.'); return } if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?'+(qsaLinsPD(pp,rm.dataset.qsaRm).length?'\n\nNão volta a aparecer sozinho nesta parte diária (podes voltar a acrescentá-lo em «+ Adicionar registo…»).':''))){ var cr=rm.dataset.qsaRm; delete pp.qsa[cr]; if(qsaLinsPD(pp,cr).length){ pp.qsaFora=pp.qsaFora||{}; pp.qsaFora[cr]=1 } render() } return }
     var t=e.target.closest('[data-qsa-abre],[data-qsa-volta],[data-qsa-c],[data-qsa-imp],[data-qsa-pdf],[data-qsa-anexa],[data-qsa-veranexo]'); if(!t)return;
     var p=porId(ST.pd,pdAberta); if(!p)return;
     if(t.dataset.qsaAbre){ qsaAbre(t.dataset.qsaAbre); return }
@@ -6921,7 +6921,7 @@ function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
       R.v[t.dataset.qsaC]=R.v[t.dataset.qsaC]||{}; R.v[t.dataset.qsaC][t.dataset.qf]=cic[t.textContent.trim()]||'C'; render(); return }
   });
   W.addEventListener('change',function(e){ var t=e.target; if(!t.dataset||!t.dataset.qsaAdd||!t.value)return; var p=porId(ST.pd,pdAberta), c=t.value; t.value=''; if(!p||!QSA_M[c])return;
-    p.qsa=p.qsa||{}; if(!p.qsa[c]){ ST.qsaNum=ST.qsaNum||{}; ST.qsaNum[c]=(+ST.qsaNum[c]||0)+1; p.qsa[c]={num:('00'+ST.qsaNum[c]).slice(-3),v:{},rnc:{},obs:'',manual:true} }
+    p.qsa=p.qsa||{}; if(p.qsaFora&&p.qsaFora[c])delete p.qsaFora[c]; if(!p.qsa[c]){ ST.qsaNum=ST.qsaNum||{}; ST.qsaNum[c]=(+ST.qsaNum[c]||0)+1; p.qsa[c]={num:('00'+ST.qsaNum[c]).slice(-3),v:{},rnc:{},obs:'',manual:true} }
     qsaAbre(c) });
   W.addEventListener('input',function(e){ var t=e.target, p=porId(ST.pd,pdAberta); if(!p||!qsaAberto||!p.qsa||!p.qsa[qsaAberto])return; var R=p.qsa[qsaAberto]; if(R.bloq)return;
     if(t.dataset.qk){ if(t.type==='date'&&dataAdiada(t,function(){ R.data=t.value; render() },R.data))return; R[t.dataset.qk]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
