@@ -6820,15 +6820,17 @@ async function qsaGeraPdf(p,cod){
   return await doc.save() }
 async function qsaGeraRip(p,cod,D){
   var L=await qsaLib(), doc=await L.PDFDocument.load(await qsaBytes(cod)), font=await doc.embedFont(L.StandardFonts.HelveticaBold), cor=L.rgb(0,0,0), m=D.m;
-  var put=function(pi,s,x,y,sz,centro){ s=qsaTxt(s); if(!s||pi>=doc.getPageCount())return; var pg=doc.getPage(pi), H=pg.getHeight(); sz=sz||7; var w=font.widthOfTextAtSize(s,sz);
-    pg.drawText(s,{x:centro?x-w/2:x,y:H-y-sz*0.36,size:sz,font:font,color:cor}) };
+  var put=function(pi,s,x,y,sz,centro,sobe){ s=qsaTxt(s); if(!s||pi>=doc.getPageCount())return; var pg=doc.getPage(pi), H=pg.getHeight(); sz=sz||7; var w=font.widthOfTextAtSize(s,sz);
+    pg.drawText(s,{x:centro?x-w/2:x,y:H-y-sz*0.36+(sobe||0),size:sz,font:font,color:cor}) };
   var fit=function(s,max,sz){ s=qsaTxt(s); while(s&&font.widthOfTextAtSize(s,sz)>max)s=s.slice(0,-2)+'…'; return s };
   D.rows.forEach(function(r,i){ var q=m.rows[i]; if(!q)return; put(q[0],r.vals.c,m.c,q[1],7.5,true);
     if(r.vals.obs)put(q[0],fit(r.vals.obs,(m.x-m.obs)*2-14,6),m.obs,q[1],6,true);
     if(r.nc){ put(q[0],'X',m.x,q[1],7.5,true); if(r.rnc)put(q[0],r.rnc,m.rnc,q[1],6.5,true) } });
   var lp=m.pg-1, dd=String(D.data||'').split('-');
-  put(lp,D.os,m.os[0],m.os[1],7); put(lp,D.ini,m.ini[0],m.ini[1],7); put(lp,D.fin,m.fin[0],m.fin[1],7); put(lp,D.chefe,m.nome[0],m.nome[1],7);
-  if(dd.length===3){ put(lp,dd[2],m.d[0][0],m.d[0][1],7,true); put(lp,dd[1],m.d[1][0],m.d[1][1],7,true); put(lp,dd[0],m.d[2][0],m.d[2][1],7,true) }
+  /* campos do rodapé: escritos por cima do traço (não em cima dele) */
+  var S=2.6, Z=6.5;
+  put(lp,D.os,m.os[0],m.os[1],Z,0,S); put(lp,D.ini,m.ini[0],m.ini[1],Z,0,S); put(lp,D.fin,m.fin[0],m.fin[1],Z,0,S); put(lp,D.chefe,m.nome[0],m.nome[1],Z,0,S);
+  if(dd.length===3){ put(lp,dd[2],m.d[0][0],m.d[0][1],Z,true,S); put(lp,dd[1],m.d[1][0],m.d[1][1],Z,true,S); put(lp,dd[0],m.d[2][0],m.d[2][1],Z,true,S) }
   try{ doc.setTitle(qsaNomeFich(p,cod).replace(/\.pdf$/,'')) }catch(e){}
   return await doc.save() }
 function qsaNomeFich(p,cod){ var D=qsaDados(p,cod); return qsaNome(cod).replace(/\s+/g,'')+'_'+(D?D.num:'')+'_'+p.data+'.pdf' }
