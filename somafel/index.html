@@ -264,6 +264,7 @@ tr.lnk{cursor:pointer}tr.lnk:focus-visible{outline:2px solid var(--acc,#0b5cad)}
 #sPessN{background:#c0392b;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:auto}
 tr.rbCap td{font-weight:650;background:var(--soft)}tr.rbCap.n1 td{text-transform:uppercase;background:color-mix(in srgb,var(--brand) 14%,transparent)}tr.rbCap.n3 td,tr.rbCap.n4 td{font-weight:550;color:var(--muted)}
 /* Qualidade, Seg. e Amb.: ocupa o ecrã disponível; listas com scroll próprio; em ecrãs estreitos fica numa coluna */
+.vzQ{max-width:none!important;width:100%}   /* Qualidade: usa a largura toda do ecrã */
 .qsaG{display:grid;gap:14px;align-items:start}
 .qsaGp{grid-template-columns:minmax(0,1fr) clamp(270px,28vw,400px)}
 .qsaGf{grid-template-columns:clamp(250px,30vw,420px) minmax(0,1fr)}
@@ -1380,7 +1381,7 @@ try{const st=document.createElement('style');st.id='ln-css';st.textContent=LN_CS
 async function vProj(){const o=S.obra;DOCCACHE.velho=true;if(!PROJCATS.includes(DOCCAT))DOCCAT='pecas_projeto';titulo('Projeto',o.centro_custo);$('#hSub').textContent=o.nome;const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="mod"><div id="docs"></div></div></div>';docsObra(o)}
 /* ---------- Qualidade, Segurança e Ambiente: arquivo da pasta da Qualidade da obra e registos de controlo das partes diárias ---------- */
 const QSA={tab:'proc',sel:null,ar:'',q:'',msel:''};
-const QSA_TIT={'034':'Monitorização · colocação de consolas','042':'Lançamento de cabo de suspensão / fio de contacto / feeder','043':'Montagem / regularização de isolador de secção','044':'Colocação de pórtico rígido',
+const QSA_TIT={'032':'Monitorização · pré-montagem de postes de catenária','033':'Monitorização · pré-montagem de consolas (estaleiro)','035':'Colocação de postes · 2.ª fase (selagem)','036':'Colocação de postes · 1.ª fase (pré-posicionamento)','037':'Monitorização · pré-montagem de consolas','045':'Regulação das amarrações','046':'Regulação de aparelho tensor','047':'Regulação de catenária','048':'Regulação de consolas','062':'Ensaios de continuidade de CDTE','034':'Monitorização · colocação de consolas','042':'Lançamento de cabo de suspensão / fio de contacto / feeder','043':'Montagem / regularização de isolador de secção','044':'Colocação de pórtico rígido',
   R10:'Montagem de postes de catenária, consolas, espias e amarrações',R11:'Pendulagem, regulação de catenária e ligações elétricas',R14:'Montagem e desmontagem de varas de terra',R15:'Pré-montagens de materiais de catenária',R16:'Desmontagem de catenária',R23:'Desbobinagem de cabos',R24:'Desbobinagem de catenária',R25:'Instalação de equipamentos elétricos',R27:'Levantamento de parâmetros geométricos da catenária',R28:'Montagem de isoladores de secção',R29:'Montagem de pórticos rígidos e flexíveis',R31:'Transferência de catenária'};
 const qsaNomeM=c=>c.charAt(0)==='R'?'RIP '+c.slice(1):'IMPOS.'+c;
 const qsaTipo=n=>/IMPOS/i.test(n)?['IMPOS','Ficha de controlo']:/^RIP/i.test(n)?['RIP','Registo de inspeção e prevenção']:/^PTRE/i.test(n)?['PTRE','Procedimento de trabalho']:/(^|[^A-Z])ME[._ -]?\d/i.test(n)?['ME','Método de execução']:/PMM/i.test(n)?['PMM','Plano de monitorização e medição']:/plano[ _]de[ _]controlo/i.test(n)?['PCR','Plano de controlo e receção']:['DOC','Documento'];
@@ -1396,7 +1397,7 @@ async function qsaArvore(o){
   G.sort((a,b)=>(a.pasta?0:1)-(b.pasta?0:1)||a.nome.localeCompare(b.nome,'pt',{numeric:true}));return G}
 async function vQsa(){
   const o=S.obra;titulo('Qualidade, Segurança e Ambiente',o.centro_custo);$('#hSub').textContent=o.nome;
-  const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="qsaBox">'+Mov.skel(4)+'</div></div>';
+  const pg=$('#pg');pg.innerHTML='<div class="vz vz2 vzQ"><div id="qsaBox">'+Mov.skel(4)+'</div></div>';
   let G=[],PD=[];
   try{const [g,d]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd').eq('obra_id',o.id).eq('app','producao').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[]}
   catch(e){$('#qsaBox').innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}

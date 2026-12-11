@@ -2022,7 +2022,7 @@ function renderRes(){
     var qsb=e.target.closest('[data-qsasel]'); if(qsb){ qsaSelAbre(qsb.dataset.qsasel); return }
     if(e.target.closest('#bArqLiga')){ arqLiga(); return }
     if(e.target.closest('#bArqDes')){ arqDesliga(); return }
-    if(e.target.closest('#bQsaSug')){ var RX={'034':/consola/i,'042':/fio de contacto|cabo de suspens|feeder|desbobin/i,'043':/isolador(es)? de sec/i,'044':/p[óo]rtico r[íi]gido/i,
+    if(e.target.closest('#bQsaSug')){ var RX={'032':/pr[ée][ -]?montagem de poste/i,'033':/pr[ée][ -]?montagem de consola/i,'035':/selagem|betonagem de poste/i,'036':/(coloca[çc][ãa]o|implanta[çc][ãa]o|levantamento) de poste/i,'037':/pr[ée][ -]?montagem de consola/i,'045':/regula[çc][ãa]o.*amarra|amarra[çc][õo]es/i,'046':/aparelho tensor|contrapeso/i,'047':/regula[çc][ãa]o de caten/i,'048':/regula[çc][ãa]o de consola/i,'062':/continuidade|cdte|cabo de terra/i,'034':/consola/i,'042':/fio de contacto|cabo de suspens|feeder|desbobin/i,'043':/isolador(es)? de sec/i,'044':/p[óo]rtico r[íi]gido/i,
         R10:/(montagem|coloca[çc][ãa]o|implanta[çc][ãa]o|levantamento) de poste|consola|espia|amarra/i,R11:/pendul|regula[çc]|liga[çc](ão|ões) el/i,R15:/pr[ée][ -]?montag/i,R16:/desmont/i,R14:/vara(s)? de terra/i,R23:/cabo de suspens|feeder|cabo(s)? de|lan[çc]amento de cabo/i,R24:/fio de contacto|catenár|desbobin/i,
         R25:/seccionador|equipamento(s)? el|interruptor|transformador/i,R27:/levantamento|geom[ée]tric/i,R28:/isolador(es)? de sec/i,R29:/p[óo]rtico/i,R31:/transfer[êe]ncia/i},
         nao=/desmont|retirad|remo[çc]|levantamento/i, sim={R16:1,R27:1}, tot=0;
@@ -6610,7 +6610,44 @@ var QSA_M={
     nc:[818,857],obs:[55,975,800],chefe:[292,1106,1130]},
   '044':{tit:'Colocação de pórtico rígido',loc:2,locN:'Pórtico: poste – poste',num:[748,162],rows:[518.5,25.29,14],locX:[77,142],
     campos:[['vao','Medida do vão (m)','txt',233],['comp','Comprimento do pórtico','cnc',346],['fer','Ferragens de fixação','cnc',460],['ctir','Comprimento dos tirantes','cnc',574],['tcab','Tipo de cabo dos tirantes','cnc',688]],
-    nc:[764,812],obs:[55,913,780],chefe:[292,1052,1076]}
+    nc:[764,812],obs:[55,913,780],chefe:[292,1052,1076]},
+  /* fichas acrescentadas a 11/12/2026 (pasta nova da Qualidade). Posições em px de uma folha 910×1287 (a folha deitada é esticada para este quadro) */
+  '032':{tit:'Monitorização · pré-montagem de postes de catenária',loc:1,locN:'Poste n.º',num:[658,212],pk:[258,212],rows:[516.9,23.77,22],locX:[124.2],
+    campos:[['tipo','Montagem · tipo','txt',243.5],['dim','Dimensões','cnc',351.5],['conj','Conjunto','cnc',449],['ident','Identificação','cnc',562.8]],obsCol:730.5},
+  '033':{tit:'Monitorização · pré-montagem de consolas (estaleiro)',loc:1,locSz:6,locN:'Poste n.º',num:[610,175.4],pk:[170,175.4],rows:[703,41,9],locX:[90],
+    campos:[['ti','Tirante 19x26 (m)','txt',140],['tic','Tirante C/NC','cnc',174],['co1','Consola 30x38 (m)','txt',204.8],['co2','Consola 40x49 (m)','txt',240.2],['coc','Consola C/NC','cnc',271],
+      ['ab1','Antib. 24x32 (m)','txt',303],['ab2','Antib. 34x42 (m)','txt',340.5],['ab3','Antib. 30x38 (m)','txt',376],['ab4','Antib. 40x49 (m)','txt',410],['abc','Antib. C/NC','cnc',440],
+      ['soa','Sobreel. A 19x26 (m)','txt',471],['sob','Sobreel. B 19x26 (m)','txt',505.5],['soc','Sobreel. C 24x32 (m)','txt',541],['soC','Sobreel. C/NC','cnc',572.5],
+      ['br1','Braço tipo I–XI','txt',603],['br2','Braço tipo II/III','txt',639],['br3','Braço tipo I reg. (m)','txt',677.5],['brc','Braço C/NC','cnc',712.8],
+      ['su','Susp. rígida 40x49 (m)','txt',744.8],['suc','Susp. C/NC','cnc',775],['cc','Cota C (m)','txt',804.5],['ccc','Cota C C/NC','cnc',834]],obs:[430,1106,400]},
+  '035':{tit:'Colocação de postes · 2.ª fase (selagem)',loc:1,locN:'Poste n.º',num:[658,212],pk:[258,212],rows:[518.9,23.75,20],locX:[124.2],rmm:[165,1036],
+    campos:[['cf','Contra flecha (mm)','txt',249],['cfc','Contra flecha C/NC','cnc',389.8],['ver','Verticalidade','cnc',546.5]],obsCol:730.5},
+  '036':{tit:'Colocação de postes · 1.ª fase (pré-posicionamento)',loc:1,locN:'Poste n.º',num:[658,212],pk:[258,212],rows:[540.4,23.76,21],locX:[124.2],rmm:[165,1088.6],
+    campos:[['id','Identificação','txt',221.8],['idc','Identificação C/NC','cnc',292.2],['proj','Implantação proj. (m)','txt',357.2],['real','Implantação real (m)','txt',422],['impc','Implantação C/NC','cnc',487],
+      ['cf','Contra flecha (mm)','txt',551.8],['cfc','Contra flecha C/NC','cnc',616.8],['fix','Fixações e segurança','cnc',742.2]],obs:[72,1131,760],rncObs:1},
+  '037':{tit:'Monitorização · pré-montagem de consolas',loc:1,locSz:6,locN:'Poste n.º',num:[612,201],pk:[168,201],rows:[726,41.05,9],locX:[87.5],
+    campos:[['ti','Tirante 19x26 (m)','txt',138.5],['tic','Tirante C/NC','cnc',172.5],['co1','Consola 30x38 (m)','txt',203],['co2','Consola 40x49 (m)','txt',239],['coc','Consola C/NC','cnc',270.5],
+      ['ab1','Antib. 24x32 (m)','txt',302.8],['ab2','Antib. 34x42 (m)','txt',340.2],['ab3','Antib. 30x38 (m)','txt',376],['ab4','Antib. 40x49 (m)','txt',410.2],['abc','Antib. C/NC','cnc',440.5],
+      ['soa','Sobreel. A 19x26 (m)','txt',471.8],['sob','Sobreel. B 19x26 (m)','txt',506.5],['soc','Sobreel. C 24x32 (m)','txt',542],['soC','Sobreel. C/NC','cnc',574],
+      ['br1','Braço tipo I–XI','txt',605],['br2','Braço tipo II/III','txt',641],['br3','Braço tipo I reg. (m)','txt',679.5],['brc','Braço C/NC','cnc',715],
+      ['su','Susp. rígida 40x49 (m)','txt',747],['suc','Susp. C/NC','cnc',777.2],['cc','Cota C (m)','txt',807.2],['ccc','Cota C C/NC','cnc',837.5]],obs:[430,1129.5,400]},
+  '045':{tit:'Regulação das amarrações',loc:1,locN:'Poste n.º',num:[750,161],rows:[536.1,25.25,18],locX:[98.5],
+    campos:[['temp','Temperatura (ºC)','txt',205.8],['vao','Vão médio (m)','txt',316],['tcs','Tensão CS/feeder (daN)','txt',420.5],['tfc','Tensão fio de contacto (daN)','txt',510.8],['tcdt','Tensão Cdt (daN)','txt',591.2],['res','Resultado (C/NC)','cnc',null]],
+    obsCol:688.8,nc:[764.8,813.5],chefe:[292,1063,1087.5]},
+  '046':{tit:'Regulação de aparelho tensor',loc:1,locN:'Poste n.º',num:[750,161],rows:[499.6,25.25,18],locX:[118.8],
+    campos:[['cx','Cota x (cm)','txt',227],['cy','Cota y (cm)','txt',335.2],['temp','Temperatura (ºC)','txt',438.5],['dpf','Dist. ao ponto fixo (m)','txt',552.2],['res','Resultado (C/NC)','cnc',null]],
+    obsCol:682.8,nc:[764.8,813.5],chefe:[292,1026,1050.4]},
+  '047':{tit:'Regulação de catenária',loc:1,locN:'Poste n.º',num:[750,161],rows:[544.1,25.25,18],locX:[118.8],
+    campos:[['abs','Abertura na suspensão (m)','txt',221.8],['afs','Altura F.C. suspensão (m)','txt',313.8],['dss','Desalinhamento suspensão (cm)','txt',394.8],['afv','Altura F.C. ½ vão (m)','txt',476],['dsv','Desalinhamento ½ vão (cm)','txt',568.2],['res','Resultado (C/NC)','cnc',null]],
+    obsCol:682.8,nc:[764.8,813.5],chefe:[292,1071,1095.4]},
+  '048':{tit:'Regulação de consolas',loc:1,locSz:6,locN:'Consola n.º',num:[790,199.6],rows:[611,38.5,8],locX:[70],
+    campos:[['temp','Temp. (ºC)','txt',128],['de','Antidesliz. esquerda (m)','txt',180.5],['ds','Antidesliz. simples (m)','txt',239],['dd','Antidesliz. direita (m)','txt',294],
+      ['sp','Simples +','txt',342.5],['s0','Simples 0','txt',388],['sm','Simples −','txt',430.5],['ep','Dupla esq. +','txt',469.5],['e0','Dupla esq. 0','txt',508.5],['em','Dupla esq. −','txt',546],
+      ['rp','Dupla dir. +','txt',581.5],['r0','Dupla dir. 0','txt',615],['rm','Dupla dir. −','txt',647],['res','Resultado (C/NC)','cnc',null]],
+    obsCol:721.5,nc:[793,831.8],chefe:[282,997,1031.5],chefeD:[293,320,361]},
+  '062':{tit:'Ensaios de continuidade de CDTE',loc:2,locN:'Km início – km fim',num:[733,159],dae:[722,171.6],rows:[713.4,20.8,17],locX:[146.8,207],
+    campos:[['via','Lado / via','txt',83],['lt','L total secção (m)','txt',267.5],['tf','Tensão fonte (V)','txt',332],['cf','Corrente fonte (A)','txt',400.5],['rs','Resistência secção (mΩ)','txt',471.8],['mr','Resistência (mΩ/m)','txt',545.2],['cl','Corrente lida (A)','txt',611.2],['res','C/NC','cnc',663.8]],
+    obsCol:772.5,chefe:[180,1108.4,1124],chefeD1:1}
 };
 /* Segurança: RIP (registo de inspeção e prevenção), um por atividade. Posições em pontos do PDF (guardado do Excel), a partir do canto superior esquerdo;
    cada linha de risco é [página, y]. Os textos dos riscos vêm do Excel do RIP carregado na Qualidade (não ficam no código). */
@@ -6839,13 +6876,13 @@ async function qsaGeraPdf(p,cod){
     if(m.rmm&&D.rmm)put(D.rmm,m.rmm[0],m.rmm[1],8);
     if(m.pk&&D.pk)put(D.pk,m.pk[0],m.pk[1],9);
     rows.forEach(function(r,i){ var y=m.rows[0]+i*m.rows[1];
-      if(m.loc===1)put(r.loc,m.locX[0],y,8,true); else { put(r.a,m.locX[0],y,8,true); put(r.b,m.locX[1],y,8,true) }
-      m.campos.forEach(function(f){ put(r.vals[f[0]],f[3],y,8,true) });
+      if(m.loc===1)put(r.loc,m.locX[0],y,m.locSz||8,true); else { put(r.a,m.locX[0],y,8,true); put(r.b,m.locX[1],y,8,true) }
+      m.campos.forEach(function(f){ if(f[3]!=null)put(r.vals[f[0]],f[3],y,8,true) });
       if(m.nc&&r.nc){ put('X',m.nc[0],y,8,true); put(r.rnc,m.nc[1],y,7.5,true) }
-      if(m.obsCol&&r.nc)put('Ver RNC',m.obsCol,y,7,true) });
+      if(m.obsCol&&r.nc)put(r.rnc?'RNC n.º '+r.rnc:'Ver RNC',m.obsCol,y,7,true) });
     if(m.obs&&obsTxt){ var sz=8, max=m.obs[2]*k, linhas=[], cur=''; qsaTxt(obsTxt).split(/\s+/).forEach(function(w){ var t=cur?cur+' '+w:w; if(font.widthOfTextAtSize(t,sz)>max&&cur){ linhas.push(cur); cur=w } else cur=t }); if(cur)linhas.push(cur);
       linhas.slice(0,3).forEach(function(t,li){ put(t,m.obs[0],m.obs[1]+li*26,sz) }) }
-    if(m.chefe){ put(D.chefe,m.chefe[0],m.chefe[1],8.5); var dd=String(D.data||'').split('-'); if(dd.length===3){ put(dd[2],302,m.chefe[2],8.5,true); put(dd[1],342,m.chefe[2],8.5,true); put(dd[0],400,m.chefe[2],8.5,true) } }
+    if(m.chefe){ put(D.chefe,m.chefe[0],m.chefe[1],8.5); var dd=String(D.data||'').split('-'), cx=m.chefeD||[302,342,400]; if(dd.length===3){ if(m.chefeD1)put(dd[2]+'/'+dd[1]+'/'+dd[0],m.chefe[0],m.chefe[2],8.5); else { put(dd[2],cx[0],m.chefe[2],8.5,true); put(dd[1],cx[1],m.chefe[2],8.5,true); put(dd[0],cx[2],m.chefe[2],8.5,true) } } }
   });
   try{ doc.setTitle(qsaNomeFich(p,cod).replace(/\.pdf$/,'')) }catch(e){}
   return await doc.save() }
