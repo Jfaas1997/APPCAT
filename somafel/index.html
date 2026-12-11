@@ -263,6 +263,15 @@ button.sm{padding:4px 10px;font-size:12.5px}
 tr.lnk{cursor:pointer}tr.lnk:focus-visible{outline:2px solid var(--acc,#0b5cad)}
 #sPessN{background:#c0392b;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:auto}
 tr.rbCap td{font-weight:650;background:var(--soft)}tr.rbCap.n1 td{text-transform:uppercase;background:color-mix(in srgb,var(--brand) 14%,transparent)}tr.rbCap.n3 td,tr.rbCap.n4 td{font-weight:550;color:var(--muted)}
+/* Qualidade, Seg. e Amb.: ocupa o ecrã disponível; listas com scroll próprio; em ecrãs estreitos fica numa coluna */
+.qsaG{display:grid;gap:14px;align-items:start}
+.qsaGp{grid-template-columns:minmax(0,1fr) clamp(270px,28vw,400px)}
+.qsaGf{grid-template-columns:clamp(250px,30vw,420px) minmax(0,1fr)}
+.qsaL{padding:0!important;overflow:auto;max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px)}
+.qsaL thead th{position:sticky;top:0;z-index:1;background:var(--sheet)}
+.qsaA{position:sticky;top:8px;max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);overflow:auto}
+.qsaL .ctab td,.qsaL .ctab th{overflow-wrap:anywhere}
+@media(max-width:860px){.qsaG{grid-template-columns:minmax(0,1fr)!important}.qsaL,.qsaA{max-height:none;position:static}}
 </style>
 <link rel="stylesheet" href="movimento.css">
 <style>.vz>*,#m.entra>*,tbody tr,.lin,.jan>*{animation:none!important}.card.obra:hover,.obra:hover,.card.obra:active,.obra:active{transform:none!important;box-shadow:none}.so{transition:background .15s,border-color .15s}.pg.entra{animation:entra .18s ease-out}</style>
@@ -1427,18 +1436,18 @@ function qsaPinta(){
   let h='<div style="display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:12px">'+tab('proc','Procedimentos',P.length)+tab('fich','Fichas de controlo',regs.length)+'</div>'+
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">'+
     [['','Todas'],['Q','Qualidade'],['S','Segurança'],['A','Ambiente']].map(a=>'<button data-qa="'+a[0]+'" style="'+btn(ar===a[0])+'">'+a[1]+' <span style="opacity:.6;font-family:var(--mono);font-size:11.5px">'+nAr(a[0])+'</span></button>').join('')+
-    '<input id="qsaQ" value="'+esc(QSA.q||'')+'" placeholder="Procurar por código ou título…" style="width:240px;margin-left:6px">'+
+    '<input id="qsaQ" value="'+esc(QSA.q||'')+'" placeholder="Procurar por código ou título…" style="flex:1 1 180px;max-width:300px;min-width:140px;margin-left:6px">'+
     '<span style="flex:1"></span>'+(ger?'<button class="sm" id="qsaFic">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta da Qualidade, da Segurança ou do Ambiente da obra">Carregar pasta…</button>':'')+'</div>';
   if(QSA.tab==='proc'){
     if(!P.length){h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da <b>Qualidade</b> (cada PO é um procedimento: ME, IMPOS, PMM, plano de controlo), a da <b>Segurança</b> (PTRE e RIP, em PDF e Excel) e a do <b>Ambiente</b>. As fichas IMPOS e os RIP passam a ser os modelos dos registos das partes diárias.</p></div>';box.innerHTML=h;qsaLiga();return}
     const sel=vis.find(p=>p.k===QSA.sel)||vis[0];
-    h+='<div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start"><div class="card" style="padding:0;overflow:hidden"><table class="ctab"><thead><tr><th style="width:80px">Código</th><th>Procedimento / documento</th><th style="width:96px">Área</th><th style="width:200px">Documentos</th><th style="width:96px">Data</th></tr></thead><tbody>'+
+    h+='<div class="qsaG qsaGp"><div class="card qsaL"><table class="ctab"><thead><tr><th style="width:80px">Código</th><th>Procedimento / documento</th><th style="width:96px">Área</th><th style="width:200px">Documentos</th><th style="width:96px">Data</th></tr></thead><tbody>'+
       (vis.length?vis.map(p=>'<tr data-qsel="'+esc(p.k)+'" style="cursor:pointer'+(sel&&p.k===sel.k?';background:var(--verdbg)':'')+'"><td class="mono"><b>'+esc(p.cod)+'</b></td><td>'+esc(p.tit)+'</td>'+
         '<td><span style="font-size:12px;padding:2px 8px;border-radius:999px;font-weight:600;background:'+QSA_AR[p.ar][1]+';color:'+QSA_AR[p.ar][2]+'">'+QSA_AR[p.ar][0]+'</span></td>'+
         '<td><span style="display:flex;gap:4px;flex-wrap:wrap">'+p.tipos.map(qsaChip).join('')+'</span></td><td class="mono hint">'+esc(p.data)+'</td></tr>').join(''):'<tr><td colspan="5" class="hint">Nada encontrado.</td></tr>')+
       '</tbody></table></div>';
     if(sel){const mod=Object.keys(modelos).filter(c=>sel.fic.some(f=>f.path===modelos[c].path));
-      h+='<aside class="card" style="display:flex;flex-direction:column;gap:10px"><div class="mono hint">'+esc(sel.cod)+' · '+esc(QSA_AR[sel.ar][0])+'</div><b style="font-size:16px;line-height:1.3">'+esc(sel.tit)+'</b>'+
+      h+='<aside class="card qsaA" style="display:flex;flex-direction:column;gap:10px"><div class="mono hint">'+esc(sel.cod)+' · '+esc(QSA_AR[sel.ar][0])+'</div><b style="font-size:16px;line-height:1.3">'+esc(sel.tit)+'</b>'+
         '<div class="hint" style="text-transform:uppercase;letter-spacing:.06em;font-size:11.5px">Documentos</div>'+
         sel.fic.map(f=>{const t=qsaTipo(f.n),rv=qsaRev(f.n);return '<div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px"><span style="display:flex;gap:6px;align-items:center">'+qsaChip(t[0]==='DOC'?((f.n.match(/\.([A-Za-z0-9]+)$/)||['','DOC'])[1].toUpperCase()):t[0])+'<span class="hint" style="font-size:12px">'+esc(t[1])+(rv!=null?' · rev. '+rv:'')+'</span><span class="mono hint" style="margin-left:auto;font-size:11.5px">'+esc(qsaData(f.n))+'</span></span>'+
           '<span style="font-size:13px">'+esc(tituloBib(f.n))+'</span><span style="display:flex;gap:6px"><button class="sm" data-qab="'+esc(f.path)+'" data-qn="'+esc(f.n)+'">Abrir</button>'+(ger?'<button class="sm" data-qdel="'+esc(f.path)+'" data-qn="'+esc(f.n)+'">Apagar</button>':'')+'</span></div>'}).join('')+
@@ -1447,9 +1456,9 @@ function qsaPinta(){
   }else{
     const mods=Object.keys(QSA_TIT).filter(c=>!ar||arOf(c)===ar), msel=QSA.msel&&mods.includes(QSA.msel)?QSA.msel:'';
     const rv=regs.filter(r=>(!ar||arOf(r.c)===ar)&&(!msel||r.c===msel)&&(!q||(qsaNomeM(r.c)+' '+r.num+' '+r.pd).toLowerCase().includes(q)));
-    h+='<div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start"><div class="card" style="padding:0;overflow:hidden"><div style="padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px"><b>Modelos</b><span class="hint" style="font-size:12px">clica para filtrar os registos</span></div>'+
+    h+='<div class="qsaG qsaGf"><div class="card qsaL"><div style="padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px"><b>Modelos</b><span class="hint" style="font-size:12px">clica para filtrar os registos</span></div>'+
       mods.map(c=>{const m=modelos[c],n=regs.filter(r=>r.c===c).length;return '<div data-qm="'+c+'" style="display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule);cursor:pointer'+(msel===c?';background:var(--verdbg)':'')+'"><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span><b class="mono">'+qsaNomeM(c)+'</b> <span class="mono hint" style="font-size:11.5px">'+n+' registo'+(n===1?'':'s')+'</span></span><span style="font-size:12.5px">'+esc(QSA_TIT[c])+'</span>'+(m?'':'<span style="font-size:11.5px;color:var(--red)">'+(c.charAt(0)==='R'?'falta o PDF (guardado do Excel)':'falta carregar')+'</span>')+'</span>'+(m?'<button class="sm" data-qab="'+esc(m.path)+'" data-qn="'+esc(m.n)+'" title="Imprimir em branco">Em branco</button>':'')+'</div>'}).join('')+'</div>'+
-      '<div class="card" style="padding:0;overflow:hidden"><div style="padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px"><b>Registos das partes diárias</b>'+(msel?'<span class="chip">'+qsaNomeM(msel)+'</span><button class="sm" data-qm="">Ver todos</button>':'')+'</div>'+
+      '<div class="card qsaL"><div style="padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px"><b>Registos das partes diárias</b>'+(msel?'<span class="chip">'+qsaNomeM(msel)+'</span><button class="sm" data-qm="">Ver todos</button>':'')+'</div>'+
       (rv.length?'<table class="ctab"><thead><tr><th>Data</th><th>Modelo</th><th>N.º</th><th>Parte diária</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>'+
         rv.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>'+qsaNomeM(r.c)+'</b></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
           '<td>'+(r.nc?'<span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#FDEDE4;color:#9A3412">não conforme</span>':'<span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">conforme</span>')+'</td>'+
