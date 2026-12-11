@@ -1399,11 +1399,14 @@ async function vQsa(){
   const o=S.obra;titulo('Qualidade, Segurança e Ambiente',o.centro_custo);$('#hSub').textContent=o.nome;
   const pg=$('#pg');pg.innerHTML='<div class="vz vz2 vzQ"><div id="qsaBox">'+Mov.skel(4)+'</div></div>';
   let G=[],PD=[];
-  try{const [g,d]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd').eq('obra_id',o.id).eq('app','producao').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[]}
+  try{const [g,d]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd,map:dados->st->qsaMap').eq('obra_id',o.id).eq('app','producao').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[];QSA.map=(d&&d.data&&d.data.map)||{}}
   catch(e){$('#qsaBox').innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
   if(S.vista!=='qsa'||!S.obra||S.obra.id!==o.id)return;
   S.QSA={G,PD};qsaPinta()}
-function qsaRegistos(PD){const R=[];(PD||[]).forEach(p=>{Object.keys(p.qsa||{}).forEach(c=>{const q=p.qsa[c];if(!q)return;const nc=Object.values(q.v||{}).some(v=>Object.values(v||{}).includes('NC'));
+/* um registo conta se a parte diária ainda tem rubricas dessa ficha (como na Produção), se foi acrescentado à mão, ou se já foi impresso/guardado/assinado */
+function qsaAtivo(p,c,q){if(q.anexo||q.manual||q.bloq)return true;if((p.qsaFora||{})[c])return false;const pr=String((QSA.map||{})[c]||'').split(/[,;\n]+/).map(x=>x.replace(/\s+/g,'').toUpperCase()).filter(Boolean);
+  return pr.length&&(p.lin||[]).some(l=>{const k=String(l.cod||'').replace(/\s+/g,'').toUpperCase();return k&&!l.semRub&&pr.some(x=>k.indexOf(x)===0)})}
+function qsaRegistos(PD){const R=[];(PD||[]).forEach(p=>{Object.keys(p.qsa||{}).forEach(c=>{const q=p.qsa[c];if(!q||!qsaAtivo(p,c,q))return;const nc=Object.values(q.v||{}).some(v=>Object.values(v||{}).includes('NC'));
   R.push({c,pid:p.id,num:q.num||'',pd:p.num||'',bloq:!!q.bloq,data:q.data||p.data||'',nc,anexo:q.anexo||'',anexoEm:q.anexoEm||''})})});R.sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.num.localeCompare(a.num));return R}
 /* agrupa o arquivo como na maqueta: um procedimento por pasta PO; numa pasta sem PO (ex.: Segurança), um por documento (o PDF e o Excel do mesmo RIP juntos) */
 const QSA_AR={Q:['Qualidade','#DCE7FB','#1E3F7A'],S:['Segurança','#FDEDE4','#9A3412'],A:['Ambiente','#E3F4EA','#17663A']};

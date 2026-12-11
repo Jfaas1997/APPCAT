@@ -6775,12 +6775,16 @@ function qsaBoxPD(p){
   var add=falta.length?'<select data-qsa-add="1" title="Acrescentar um registo de qualidade ou de segurança a esta parte diária" style="max-width:260px"><option value="">+ Adicionar registo…</option>'+
     (qq.length?'<optgroup label="Qualidade">'+qq.map(opt).join('')+'</optgroup>':'')+(ss.length?'<optgroup label="Segurança">'+ss.map(opt).join('')+'</optgroup>':'')+'</select>':'';
   var h='<div class="box"><div class="bh">Registos de qualidade e segurança<span class="sp"></span><span class="hint">'+(temMapa?'gerados pelas rubricas · já preenchidos com esta parte diária':'liga as rubricas em Resumo › Definições, ou acrescenta à mão')+'</span>'+add+'</div><div class="bb">';
-  if(!cods.length)return h+'<div class="empty">Sem registos nesta parte diária.</div></div></div>';
+  var velhos=Object.keys(p.qsa||{}).filter(function(c){ return QSA_M[c]&&cods.indexOf(c)<0 });   /* registos que ficaram sem rubricas desta ficha (ligações mudadas): podem tirar-se */
+  if(!cods.length&&!velhos.length)return h+'<div class="empty">Sem registos nesta parte diária.</div></div></div>';
   h+='<table><tbody>';
   cods.forEach(function(c){ var D=qsaDados(p,c); if(!D)return;
     h+='<tr><td class="w1 mono"><b>'+esc(qsaNome(c))+'</b></td><td>'+esc(D.m.tit)+'</td><td class="w1 mono">n.º '+esc(D.num)+'</td>'+
        '<td class="w1"><span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span></td>'+
        '<td class="w1" style="white-space:nowrap"><button class="pri" data-qsa-abre="'+c+'">Abrir</button>'+' <button class="x" data-qsa-rm="'+c+'" title="Tirar este registo da parte diária">×</button>'+'</td></tr>' });
+  velhos.forEach(function(c){ var R=p.qsa[c];
+    h+='<tr style="opacity:.75"><td class="w1 mono"><b>'+esc(qsaNome(c))+'</b></td><td>'+esc(QSA_M[c].tit)+' <span class="hint">· esta parte diária já não tem rubricas desta ficha</span></td><td class="w1 mono">n.º '+esc(R.num||'')+'</td>'+
+       '<td class="w1">'+(R.bloq?'<span class="chip none">🔒 bloqueado</span>':'')+'</td><td class="w1" style="white-space:nowrap"><button class="x" data-qsa-rm="'+c+'" title="Tirar este registo da parte diária">×</button></td></tr>' });
   return h+'</tbody></table></div></div>' }
 
 function qsaEditorHtml0(p){
