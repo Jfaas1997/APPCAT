@@ -1370,7 +1370,7 @@ const LN_CSS='.lnCard{padding:14px 16px}.lnBar{display:flex;gap:10px;align-items
 try{const st=document.createElement('style');st.id='ln-css';st.textContent=LN_CSS;document.head.appendChild(st)}catch(e){}
 async function vProj(){const o=S.obra;DOCCACHE.velho=true;if(!PROJCATS.includes(DOCCAT))DOCCAT='pecas_projeto';titulo('Projeto',o.centro_custo);$('#hSub').textContent=o.nome;const pg=$('#pg');pg.innerHTML='<div class="vz vz2"><div id="mod"><div id="docs"></div></div></div>';docsObra(o)}
 /* ---------- Qualidade, Segurança e Ambiente: arquivo da pasta da Qualidade da obra e registos de controlo das partes diárias ---------- */
-const QSA={tab:'proc',sel:null};
+const QSA={tab:'proc',sel:null,ar:'',q:'',msel:''};
 const QSA_TIT={'034':'Monitorização · colocação de consolas','042':'Lançamento de cabo de suspensão / fio de contacto / feeder','043':'Montagem / regularização de isolador de secção','044':'Colocação de pórtico rígido',
   R10:'Montagem de postes de catenária, consolas, espias e amarrações',R11:'Pendulagem, regulação de catenária e ligações elétricas',R15:'Pré-montagens de materiais de catenária',R16:'Desmontagem de catenária',R23:'Desbobinagem de cabos',R25:'Instalação de equipamentos elétricos',R27:'Levantamento de parâmetros geométricos da catenária',R28:'Montagem de isoladores de secção',R29:'Montagem de pórticos rígidos e flexíveis',R31:'Transferência de catenária'};
 const qsaNomeM=c=>c.charAt(0)==='R'?'RIP '+c.slice(1):'IMPOS.'+c;
@@ -1395,36 +1395,77 @@ async function vQsa(){
   S.QSA={G,PD};qsaPinta()}
 function qsaRegistos(PD){const R=[];(PD||[]).forEach(p=>{Object.keys(p.qsa||{}).forEach(c=>{const q=p.qsa[c];if(!q)return;const nc=Object.values(q.v||{}).some(v=>Object.values(v||{}).includes('NC'));
   R.push({c,num:q.num||'',pd:p.num||'',data:q.data||p.data||'',nc,anexo:q.anexo||'',anexoEm:q.anexoEm||''})})});R.sort((a,b)=>String(b.data).localeCompare(String(a.data))||b.num.localeCompare(a.num));return R}
+/* agrupa o arquivo como na maqueta: um procedimento por pasta PO; numa pasta sem PO (ex.: Segurança), um por documento (o PDF e o Excel do mesmo RIP juntos) */
+const QSA_AR={Q:['Qualidade','#DCE7FB','#1E3F7A'],S:['Segurança','#FDEDE4','#9A3412'],A:['Ambiente','#E3F4EA','#17663A']};
+const qsaArea=p=>/segur/i.test(p)?'S':/ambient/i.test(p)?'A':'Q';
+const QSA_TC={ME:'#DCE7FB|#1E3F7A',IMPOS:'#FFF1BF|#5C4A00',PCR:'#E3F4EA|#17663A',PMM:'#FDEDE4|#9A3412',RIP:'#FDEDE4|#9A3412',PTRE:'#EDE4FB|#4B2A8A',DOC:'#EEF0F3|#3A4250'};
+const qsaChip=t=>{const c=(QSA_TC[t]||QSA_TC.DOC).split('|');return '<span style="font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px;background:'+c[0]+';color:'+c[1]+'">'+t+'</span>'};
+function qsaProcs(G){
+  const R=[];
+  G.forEach(g=>{const ar=qsaArea(g.pasta||g.nome),mpo=g.nome.match(/^PO\s*0*(\d+)/i);
+    if(mpo){const tit=g.nome.replace(/^PO\s*\d+\s*[-–]?\s*(dpc\s*[-–]\s*)?/i,'').replace(/^\s*[-–]\s*/,'');
+      R.push({k:g.pasta,cod:'PO '+String(mpo[1]).padStart(2,'0'),tit:tit.charAt(0).toUpperCase()+tit.slice(1),ar,fic:g.fic,pasta:g.nome});return}
+    const por={};g.fic.forEach(f=>{const st=f.n.replace(/\.[A-Za-z0-9]+$/,'');(por[st]=por[st]||[]).push(f)});
+    Object.keys(por).forEach(st=>{const n=st.replace(/_/g,' '),rp=n.match(/^RIP[^0-9]{0,8}(\d{1,3})/i),pt=n.match(/^PTRE\s*(\d+)/i);
+      const cod=rp?'RIP '+rp[1]:pt?'PTRE '+pt[1]:(qsaTipo(st)[0]!=='DOC'?qsaTipo(st)[0]:'—');
+      const tit=n.replace(/^RIP[^0-9]{0,8}\d{1,3}\s*[-–]?\s*/i,'').replace(/^PTRE\s*\d+\s*/i,'').replace(/^\s*[-–_]\s*/,'');
+      R.push({k:g.pasta+'|'+st,cod,tit:tit||n,ar,fic:por[st],pasta:g.nome})})});
+  R.forEach(r=>{r.data=r.fic.map(f=>qsaData(f.n)).filter(Boolean).sort().pop()||'';
+    r.tipos=[...new Set(r.fic.map(f=>{const t=qsaTipo(f.n)[0];return t==='DOC'?(f.n.match(/\.([A-Za-z0-9]+)$/)||['','DOC'])[1].toUpperCase():t}))]});
+  return R.sort((a,b)=>'QSA'.indexOf(a.ar)-'QSA'.indexOf(b.ar)||naturalCmp(a.cod,b.cod))}
+const naturalCmp=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true,sensitivity:'base'});
 function qsaPinta(){
   const box=$('#qsaBox');if(!box||!S.QSA)return;const {G,PD}=S.QSA,ger=gestor();
   const modelos={};G.forEach(g=>g.fic.forEach(f=>{const rp=f.n.match(/^RIP[^0-9]{0,8}(\d{1,3})(?!\d)/i);if(rp&&/\.pdf$/i.test(f.n)&&QSA_TIT['R'+rp[1]]){modelos['R'+rp[1]]={...f,rev:0,po:g.nome};return}
     const m=f.n.match(/IMPOS[._ -]+[A-Z0-9]+[._ -]+\d+[._ -]+(\d{3})[._ -]+(\d+)/i);if(m&&/\.pdf$/i.test(f.n)&&(!modelos[m[1]]||+m[2]>modelos[m[1]].rev))modelos[m[1]]={...f,rev:+m[2],po:g.nome}}));
-  const regs=qsaRegistos(PD),nDoc=G.reduce((a,g)=>a+g.fic.length,0);
-  let h='<div class="sec" style="margin-top:0"><div class="ctabs" role="tablist"><button data-qt="proc" class="'+(QSA.tab==='proc'?'on':'')+'">Procedimentos <span>'+nDoc+'</span></button><button data-qt="fich" class="'+(QSA.tab==='fich'?'on':'')+'">Fichas e registos <span>'+regs.length+'</span></button></div><span class="sp"></span>'+
-    (ger&&QSA.tab==='proc'?'<button class="sm" id="qsaFic" title="Ficheiros soltos para uma pasta (PO) que escolhes">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta «Qualidade» da obra: cada subpasta (PO 01, PO 02…) fica um procedimento">Carregar pasta…</button>':'')+'</div>';
+  const regs=qsaRegistos(PD),P=qsaProcs(G),q=(QSA.q||'').toLowerCase().trim(),ar=QSA.ar||'';
+  const arOf=c=>c.charAt(0)==='R'?'S':'Q';
+  const vis=P.filter(p=>(!ar||p.ar===ar)&&(!q||(p.cod+' '+p.tit+' '+p.fic.map(f=>f.n).join(' ')).toLowerCase().includes(q)));
+  const btn=(on)=>'font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:999px;cursor:pointer;'+(on?'background:var(--ink);color:var(--sheet);border:1px solid var(--ink);font-weight:600':'background:var(--sheet);color:var(--ink);border:1px solid var(--rule)');
+  const tab=(k,n,c)=>'<button data-qt="'+k+'" style="font:inherit;font-size:14.5px;padding:10px 14px;border:0;border-bottom:3px solid '+(QSA.tab===k?'#F9D115':'transparent')+';background:transparent;color:var(--ink);cursor:pointer;'+(QSA.tab===k?'font-weight:600':'')+'">'+n+' <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">'+c+'</span></button>';
+  const nAr=k=>QSA.tab==='proc'?P.filter(p=>!k||p.ar===k).length:regs.filter(r=>!k||arOf(r.c)===k).length;
+  let h='<div style="display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:12px">'+tab('proc','Procedimentos',P.length)+tab('fich','Fichas de controlo',regs.length)+'</div>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">'+
+    [['','Todas'],['Q','Qualidade'],['S','Segurança'],['A','Ambiente']].map(a=>'<button data-qa="'+a[0]+'" style="'+btn(ar===a[0])+'">'+a[1]+' <span style="opacity:.6;font-family:var(--mono);font-size:11.5px">'+nAr(a[0])+'</span></button>').join('')+
+    '<input id="qsaQ" value="'+esc(QSA.q||'')+'" placeholder="Procurar por código ou título…" style="width:240px;margin-left:6px">'+
+    '<span style="flex:1"></span>'+(ger?'<button class="sm" id="qsaFic">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta da Qualidade, da Segurança ou do Ambiente da obra">Carregar pasta…</button>':'')+'</div>';
   if(QSA.tab==='proc'){
-    if(!G.length)h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos da Qualidade nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da Qualidade (por exemplo <b>10.QUALIDADE › Qualidade</b>): cada subpasta é um procedimento operativo (PO) com os seus documentos — método de execução (ME), ficha de controlo (IMPOS), plano de monitorização e medição (PMM) e plano de controlo e receção. As fichas IMPOS passam a ser os modelos dos registos das partes diárias.</p></div>';
-    G.forEach(g=>{
-      h+='<div class="card" style="margin-bottom:10px;padding:0;overflow:hidden"><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule)"><b>'+esc(g.nome)+'</b><span class="hint">'+g.fic.length+' documento'+(g.fic.length===1?'':'s')+'</span></div>'+
-        '<table class="ctab"><tbody>'+g.fic.map(f=>{const t=qsaTipo(f.n),rv=qsaRev(f.n);
-          return '<tr><td style="width:70px"><span class="chip" title="'+esc(t[1])+'">'+t[0]+'</span></td><td><button class="lk" data-qab="'+esc(f.path)+'" data-qn="'+esc(f.n)+'" style="text-align:left">'+esc(tituloBib(f.n))+'</button></td>'+
-            '<td class="hint" style="width:70px">'+(rv!=null?'rev. '+rv:'')+'</td><td class="mono hint" style="width:96px">'+esc(qsaData(f.n))+'</td>'+
-            (ger?'<td style="width:40px"><button class="x" data-qdel="'+esc(f.path)+'" data-qn="'+esc(f.n)+'" title="Apagar">×</button></td>':'')+'</tr>'}).join('')+'</tbody></table></div>'});
+    if(!P.length){h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da <b>Qualidade</b> (cada PO é um procedimento: ME, IMPOS, PMM, plano de controlo), a da <b>Segurança</b> (PTRE e RIP, em PDF e Excel) e a do <b>Ambiente</b>. As fichas IMPOS e os RIP passam a ser os modelos dos registos das partes diárias.</p></div>';box.innerHTML=h;qsaLiga();return}
+    const sel=vis.find(p=>p.k===QSA.sel)||vis[0];
+    h+='<div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start"><div class="card" style="padding:0;overflow:hidden"><table class="ctab"><thead><tr><th style="width:80px">Código</th><th>Procedimento / documento</th><th style="width:96px">Área</th><th style="width:200px">Documentos</th><th style="width:96px">Data</th></tr></thead><tbody>'+
+      (vis.length?vis.map(p=>'<tr data-qsel="'+esc(p.k)+'" style="cursor:pointer'+(sel&&p.k===sel.k?';background:var(--verdbg)':'')+'"><td class="mono"><b>'+esc(p.cod)+'</b></td><td>'+esc(p.tit)+'</td>'+
+        '<td><span style="font-size:12px;padding:2px 8px;border-radius:999px;font-weight:600;background:'+QSA_AR[p.ar][1]+';color:'+QSA_AR[p.ar][2]+'">'+QSA_AR[p.ar][0]+'</span></td>'+
+        '<td><span style="display:flex;gap:4px;flex-wrap:wrap">'+p.tipos.map(qsaChip).join('')+'</span></td><td class="mono hint">'+esc(p.data)+'</td></tr>').join(''):'<tr><td colspan="5" class="hint">Nada encontrado.</td></tr>')+
+      '</tbody></table></div>';
+    if(sel){const mod=Object.keys(modelos).filter(c=>sel.fic.some(f=>f.path===modelos[c].path));
+      h+='<aside class="card" style="display:flex;flex-direction:column;gap:10px"><div class="mono hint">'+esc(sel.cod)+' · '+esc(QSA_AR[sel.ar][0])+'</div><b style="font-size:16px;line-height:1.3">'+esc(sel.tit)+'</b>'+
+        '<div class="hint" style="text-transform:uppercase;letter-spacing:.06em;font-size:11.5px">Documentos</div>'+
+        sel.fic.map(f=>{const t=qsaTipo(f.n),rv=qsaRev(f.n);return '<div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px"><span style="display:flex;gap:6px;align-items:center">'+qsaChip(t[0]==='DOC'?((f.n.match(/\.([A-Za-z0-9]+)$/)||['','DOC'])[1].toUpperCase()):t[0])+'<span class="hint" style="font-size:12px">'+esc(t[1])+(rv!=null?' · rev. '+rv:'')+'</span><span class="mono hint" style="margin-left:auto;font-size:11.5px">'+esc(qsaData(f.n))+'</span></span>'+
+          '<span style="font-size:13px">'+esc(tituloBib(f.n))+'</span><span style="display:flex;gap:6px"><button class="sm" data-qab="'+esc(f.path)+'" data-qn="'+esc(f.n)+'">Abrir</button>'+(ger?'<button class="sm" data-qdel="'+esc(f.path)+'" data-qn="'+esc(f.n)+'">Apagar</button>':'')+'</span></div>'}).join('')+
+        (mod.length?'<div class="hint" style="font-size:12.5px">Modelo de registo nas partes diárias: <b>'+mod.map(qsaNomeM).join(', ')+'</b> (liga-se às rubricas em Produção › Resumo › Definições).</div>':'')+'</aside>'}
+    h+='</div>';
   }else{
-    const linM=c=>{const m=modelos[c],R=c.charAt(0)==='R';return '<tr><td class="mono" style="width:100px"><b>'+qsaNomeM(c)+'</b></td><td>'+esc(QSA_TIT[c])+'</td><td class="hint">'+(m?esc(m.po)+(R?'':' · rev. '+m.rev):'<span style="color:var(--warn,#9A3412)">'+(R?'falta o PDF (guardado a partir do Excel)':'falta carregar')+'</span>')+'</td><td style="width:120px">'+(m?'<button class="sm" data-qab="'+esc(m.path)+'" data-qn="'+esc(m.n)+'">Em branco</button>':'')+'</td></tr>'};
-    h+='<div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 4px">Modelos</h3><p class="hint" style="margin:0 0 8px">Fichas IMPOS (Qualidade) e RIP (Segurança) carregados aqui. Na Produção (Resumo › Definições) liga-se cada modelo às rubricas; a parte diária gera o registo já preenchido, sobre o PDF original. Num RIP carrega o PDF (guardado a partir do Excel) e também o Excel, de onde vêm os nomes dos riscos.</p><table class="ctab"><tbody>'+
-      '<tr><td colspan="4" class="hint"><b>Qualidade</b></td></tr>'+Object.keys(QSA_TIT).filter(c=>c.charAt(0)!=='R').map(linM).join('')+
-      '<tr><td colspan="4" class="hint"><b>Segurança</b></td></tr>'+Object.keys(QSA_TIT).filter(c=>c.charAt(0)==='R').map(linM).join('')+'</tbody></table></div>';
-    h+='<div class="card"><h3 style="margin:0 0 8px">Registos das partes diárias</h3>'+(regs.length?'<table class="ctab"><thead><tr><th>Data</th><th>Ficha</th><th>N.º</th><th>Parte diária</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>'+
-      regs.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>'+qsaNomeM(r.c)+'</b> <span class="hint">'+esc(QSA_TIT[r.c]||'')+'</span></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
-        '<td>'+(r.nc?'<span class="chip" style="background:#FDEDE4;color:#9A3412">não conforme</span>':'<span class="chip" style="background:#E3F4EA;color:#17663A">conforme</span>')+'</td>'+
-        '<td>'+(r.anexo?'assinada':'<span class="hint">por assinar</span>')+'</td><td style="width:110px">'+(r.anexo?'<button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="'+qsaNomeM(r.c)+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
-      :'<p class="hint" style="margin:0">Ainda não há registos. Aparecem aqui quando uma parte diária tem rubricas ligadas a uma ficha.</p>')+'</div>';
+    const mods=Object.keys(QSA_TIT).filter(c=>!ar||arOf(c)===ar), msel=QSA.msel&&mods.includes(QSA.msel)?QSA.msel:'';
+    const rv=regs.filter(r=>(!ar||arOf(r.c)===ar)&&(!msel||r.c===msel)&&(!q||(qsaNomeM(r.c)+' '+r.num+' '+r.pd).toLowerCase().includes(q)));
+    h+='<div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start"><div class="card" style="padding:0;overflow:hidden"><div style="padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px"><b>Modelos</b><span class="hint" style="font-size:12px">clica para filtrar os registos</span></div>'+
+      mods.map(c=>{const m=modelos[c],n=regs.filter(r=>r.c===c).length;return '<div data-qm="'+c+'" style="display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule);cursor:pointer'+(msel===c?';background:var(--verdbg)':'')+'"><span style="display:flex;flex-direction:column;flex:1;min-width:0"><span><b class="mono">'+qsaNomeM(c)+'</b> <span class="mono hint" style="font-size:11.5px">'+n+' registo'+(n===1?'':'s')+'</span></span><span style="font-size:12.5px">'+esc(QSA_TIT[c])+'</span>'+(m?'':'<span style="font-size:11.5px;color:var(--red)">'+(c.charAt(0)==='R'?'falta o PDF (guardado do Excel)':'falta carregar')+'</span>')+'</span>'+(m?'<button class="sm" data-qab="'+esc(m.path)+'" data-qn="'+esc(m.n)+'" title="Imprimir em branco">Em branco</button>':'')+'</div>'}).join('')+'</div>'+
+      '<div class="card" style="padding:0;overflow:hidden"><div style="padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px"><b>Registos das partes diárias</b>'+(msel?'<span class="chip">'+qsaNomeM(msel)+'</span><button class="sm" data-qm="">Ver todos</button>':'')+'</div>'+
+      (rv.length?'<table class="ctab"><thead><tr><th>Data</th><th>Modelo</th><th>N.º</th><th>Parte diária</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>'+
+        rv.map(r=>'<tr><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono"><b>'+qsaNomeM(r.c)+'</b></td><td class="mono">'+esc(r.num)+'</td><td class="mono">'+esc(r.pd)+'</td>'+
+          '<td>'+(r.nc?'<span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#FDEDE4;color:#9A3412">não conforme</span>':'<span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">conforme</span>')+'</td>'+
+          '<td>'+(r.anexo?'assinada':'<span class="hint">por assinar</span>')+'</td><td style="width:110px">'+(r.anexo?'<button class="sm" data-qab="'+esc(r.anexo)+'" data-qn="'+qsaNomeM(r.c)+' n.º '+esc(r.num)+'">Ver assinada</button>':'')+'</td></tr>').join('')+'</tbody></table>'
+        :'<p class="hint" style="margin:12px 14px">Sem registos'+(msel?' deste modelo':'')+'. Aparecem quando uma parte diária tem rubricas ligadas a um modelo, ou quando se acrescentam à mão na parte diária.</p>')+'</div></div>';
   }
-  box.innerHTML=h;
+  box.innerHTML=h;qsaLiga()}
+function qsaLiga(){
+  const box=$('#qsaBox');
   box.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{QSA.tab=b.dataset.qt;qsaPinta()});
-  box.querySelectorAll('[data-qab]').forEach(b=>b.onclick=()=>{const n=b.dataset.qn||'';if(/\.(pdf|png|jpe?g|webp)$/i.test(b.dataset.qab))abreBib(b.dataset.qab,n);else sb.storage.from('documentos').createSignedUrl(b.dataset.qab,600).then(r=>{if(r.data)window.open(r.data.signedUrl,'_blank')})});
-  box.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async()=>{if(!await confirmar('Apagar «'+tituloBib(b.dataset.qn)+'» da Qualidade desta obra?','Apagar'))return;const r=await sb.storage.from('documentos').remove([b.dataset.qdel]);if(r.error){aviso(erroTxt(r.error),true);return}vQsa()});
+  box.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{QSA.ar=b.dataset.qa;qsaPinta()});
+  box.querySelectorAll('[data-qsel]').forEach(b=>b.onclick=()=>{QSA.sel=b.dataset.qsel;qsaPinta()});
+  box.querySelectorAll('[data-qm]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-qab]'))return;QSA.msel=b.dataset.qm===QSA.msel?'':b.dataset.qm;qsaPinta()});
+  const qi=$('#qsaQ');if(qi)qi.oninput=()=>{QSA.q=qi.value;const p=qi.selectionStart;qsaPinta();const n=$('#qsaQ');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
+  box.querySelectorAll('[data-qab]').forEach(b=>b.onclick=e=>{e.stopPropagation();const n=b.dataset.qn||'';if(/\.(pdf|png|jpe?g|webp)$/i.test(b.dataset.qab))abreBib(b.dataset.qab,n);else sb.storage.from('documentos').createSignedUrl(b.dataset.qab,600).then(r=>{if(r.data)window.open(r.data.signedUrl,'_blank')})});
+  box.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!await confirmar('Apagar «'+tituloBib(b.dataset.qn)+'» desta obra?','Apagar'))return;const r=await sb.storage.from('documentos').remove([b.dataset.qdel]);if(r.error){aviso(erroTxt(r.error),true);return}vQsa()});
   const bp=$('#qsaPasta');if(bp)bp.onclick=()=>qsaCarrega(true);
   const bf=$('#qsaFic');if(bf)bf.onclick=()=>qsaCarrega(false);
 }
