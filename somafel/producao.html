@@ -6879,19 +6879,22 @@ function pdPrevAtualiza(){
   if(!pdPrevAberta())return; pdPrevTabs();
   var fq=$('#qsaFr'), fp=$('#pdPrevFr'), hi=$('#pdPrevHint');
   if(qsaAberto){ fp.style.display='none'; if(hi)hi.textContent='modelo original da Qualidade, com os valores escritos'; qsaPrevAtualiza(); return }
-  fp.style.display=''; if(fq)fq.hidden=true; var qm=$('#qsaMsg'); if(qm)qm.hidden=true; if(hi)hi.textContent='como sai na impressão · atualiza ao preencher · não bloqueia';
+  if(fp.style.display)fp.style.display=''; if(fq&&!fq.hidden)fq.hidden=true; var qm=$('#qsaMsg'); if(qm&&!qm.hidden)qm.hidden=true; var ht='como sai na impressão · atualiza ao preencher · não bloqueia'; if(hi&&hi.textContent!==ht)hi.textContent=ht;
   clearTimeout(pdPrevT);
   pdPrevT=setTimeout(function(){
     var p=porId(ST.pd,pdAberta), fr=$('#pdPrevFr'); if(!p||!fr){ pdPrevFecha(); return }
     var mede=function(){ try{ var d=fr.contentDocument, w=d.documentElement.scrollWidth, h=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight);
-      var cx=$('#pdPrev .pdPrevScroll'), k=Math.min(1,(cx.clientWidth-32)/w); fr.style.width=w+'px'; fr.style.height=h+'px'; fr.style.transform='scale('+k+')';
-      fr.style.marginBottom=(-(1-k)*h)+'px'; fr.style.marginLeft=Math.max(0,((cx.clientWidth-32)-w*k)/2)+'px' }catch(e){} };
+      var cx=$('#pdPrev .pdPrevScroll'), k=Math.min(1,(cx.clientWidth-32)/w), S={width:w+'px',height:h+'px',transform:'scale('+k+')',marginBottom:(-(1-k)*h)+'px',marginLeft:Math.max(0,((cx.clientWidth-32)-w*k)/2)+'px'};
+      Object.keys(S).forEach(function(n){ if(fr.style[n]!==S[n])fr.style[n]=S[n] }) }catch(e){} };
     /* já aberta: troca só o conteúdo da folha (sem recarregar, não pisca) */
-    var dd=fr._pronto&&fr.contentDocument, pe=dd&&dd.getElementById('print'); if(pe){ pe.innerHTML=pdModeloHtml(p); mede(); return }
+    var dd=fr._pronto&&fr.contentDocument, pe=dd&&dd.getElementById('print');
+    if(pe){ var html=pdModeloHtml(p); if(pe._html===html)return;   /* nada mudou na folha: não mexe */
+      var t=dd.createElement('div'); t.innerHTML=html; patchFilhos(pe,t); pe._html=html;   /* só o que mudou (o logótipo e o resto ficam), sem piscar */
+      mede(); return }
     fr._pronto=false;
     fr.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#print{display:block;font-size:11px;width:210mm;min-height:297mm;box-sizing:border-box;padding:8mm 9mm}'+pdPrevEstilos()+'</style></head><body><div id="print">'+pdModeloHtml(p)+'</div></body></html>';
-    fr.onload=function(){ fr._pronto=true; mede() };
-  },250) }
+    fr.onload=function(){ fr._pronto=true; try{ fr.contentDocument.getElementById('print')._html=pdModeloHtml(p) }catch(e){} mede() };
+  },500) }
 $('#bPdPrev').addEventListener('click',function(){ var a=$('#pdPrev'); if(pdPrevAberta()){ pdPrevFecha(); return } a.hidden=false; document.body.classList.add('comPrev'); pdPrevAtualiza() });
 $('#pdPrevX').addEventListener('click',pdPrevFecha);
 $('#pdPrevImp').addEventListener('click',function(){ var p=porId(ST.pd,pdAberta); if(qsaAberto&&p){ qsaImprime(p,qsaAberto); return } imprimeEBloqueia(p) });
