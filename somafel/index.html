@@ -1494,7 +1494,9 @@ function qsaCarrega(pasta){
   inp.onchange=async()=>{let fs=[...inp.files].filter(f=>!/^\./.test(f.name)&&!/^~\$/.test(f.name)&&!/thumbs\.db$/i.test(f.name)&&!/\.msg$/i.test(f.name));if(!fs.length)return;
     if(pasta){ /* de cada documento só a revisão mais recente; sem as pastas de editáveis */
       const pp=f=>(f.webkitRelativePath||f.name).split('/'), base=p=>(p.length>3&&/^(qualidade|seguran|ambiente)/i.test(p[1]))?2:1, rv=p=>{for(const x of p){const m=x.match(/^rev\s*0*(\d+)$/i);if(m)return +m[1]}return -1};
-      fs=fs.filter(f=>!pp(f).some(x=>/^edit[aá]ve(l|is)$/i.test(x)));
+      fs=fs.filter(f=>{const p=pp(f);if(p.some(x=>/^edit[aá]ve(l|is)$/i.test(x)))return false;
+        /* na Segurança só os ficheiros da própria pasta: as subpastas (ex.: «RIP´s») têm impressões antigas noutro formato */
+        const i=p.findIndex(x=>/^seguran/i.test(x));return i<0||p.length===i+2});
       const mxK={},mxNC={};
       fs.forEach(f=>{const p=pp(f),proc=p.slice(0,base(p)+1).join('/'),k=qsaDocKey(f.name),r=rv(p);
         if(k){const kk=proc+'|'+k.k,v=k.rev*1000+r;if(v>(mxK[kk]??-1e9))mxK[kk]=v}else if(r>(mxNC[proc]??-1))mxNC[proc]=r});
