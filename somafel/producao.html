@@ -2384,7 +2384,6 @@ function renderPDedit(){
   /* materiais */
   h+='<div class="two">'+matBox(p,'lev','Materiais levantados')+matBox(p,'apl','Materiais aplicados')+'</div>';
 
-  h+=qsaBoxPD(p);
   h+='<div class="box"><div class="bh">Observações</div><div class="bb p">'+
      '<textarea data-k="obs" rows="3" style="width:100%" placeholder="Condições, incidentes, trabalhos não faturáveis…">'+esc(p.obs||'')+'</textarea></div></div>';
 
@@ -2393,7 +2392,7 @@ function renderPDedit(){
   h+='<datalist id="eqList">'+ST.eqp.map(function(x){return '<option value="'+esc(x.nome)+'">'}).join('')+'</datalist>';
 
   if(p.bloq)h='<fieldset disabled class="lockfs">'+h+'</fieldset>';
-  h=lockBar(p)+h;
+  h=lockBar(p)+h+qsaBoxPD(p);   /* os registos não dependem do bloqueio da parte diária: cada registo bloqueia-se quando é impresso */
   /* refazer o editor sem saltos: mantém a posição da página e o campo onde se estava a escrever */
   var W=$('#pdWrap'), repoe=guardaFoco(W);
   if(W.childNodes.length&&W.dataset.pd===String(pdAberta))morph(W,h); else W.innerHTML=h;
@@ -6673,7 +6672,7 @@ function qsaEditorRip(p,D){
       '<td><input data-qsa-t="'+r.key+'" data-qf="obs" value="'+esc(r.vals.obs)+'" style="width:100%"></td>'+
       '<td>'+(r.nc?'<input data-qsa-r="'+r.key+'" value="'+esc(r.rnc)+'" placeholder="RNC n.º" class="mono" style="width:80px">':'')+'</td></tr>' });
   h+='</tbody></table></div></div>';
-  h+='<div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+  h+='<!--qsaImp--><div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
     '<button class="pri" data-qsa-imp="1">Imprimir</button><button data-qsa-pdf="1">Descarregar PDF</button>'+
     '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir o assinado…':'Anexar o RIP assinado…')+'</button>'+
     (D.R.anexo?'<button data-qsa-veranexo="1">Ver o assinado</button>':'<span class="hint">Imprime, assina e anexa a digitalização. Fica também em Qualidade, Seg. e Amb.</span>')+'</div></div>';
@@ -6708,7 +6707,7 @@ function qsaSelPinta(){ var S=qsaSelS, box=$('#qsaSelBox'); if(!S||!box)return; 
   ov.addEventListener('input',function(e){ if(e.target.id==='qsaSelQ'&&qsaSelS){ qsaSelS.q=e.target.value; qsaSelPinta() } });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ov.hidden){ ov.hidden=true; qsaSelS=null } });
 })();
-function qsaEstado(D){ return D.R.anexo?'assinada':(D.nc?'com não conformidades':'conforme · por imprimir') }
+function qsaEstado(D){ return D.R.anexo?'assinada':D.R.bloq?'🔒 impresso · por assinar':(D.nc?'com não conformidades':'conforme · por imprimir') }
 
 function qsaBoxPD(p){
   var cods=qsaCods(p), temMapa=Object.keys(QSA_M).some(function(c){ return qsaPrefixos(c).length });
@@ -6725,10 +6724,10 @@ function qsaBoxPD(p){
        '<td class="w1" style="white-space:nowrap"><button class="pri" data-qsa-abre="'+c+'">Abrir</button>'+(D.R.manual&&!qsaLinsPD(p,c).length?' <button class="x" data-qsa-rm="'+c+'" title="Tirar este registo da parte diária">×</button>':'')+'</td></tr>' });
   return h+'</tbody></table></div></div>' }
 
-function qsaEditorHtml(p){
+function qsaEditorHtml0(p){
   var D=qsaDados(p,qsaAberto); if(!D)return '';
   var m=D.m, h='<div class="pdhead"><button data-qsa-volta="1">‹ Parte diária '+esc(p.num||'')+'</button><h2>'+esc(qsaNome(qsaAberto))+' · '+esc(m.tit)+'</h2>'+
-    '<span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span><span class="hint">'+diaSem(p.data)+', '+ptbr(p.data)+'</span></div>';
+    '<span class="chip '+(D.R.anexo?'ok':(D.nc?'warn':'none'))+'">'+esc(qsaEstado(D))+'</span><span class="hint">'+diaSem(p.data)+', '+ptbr(p.data)+'</span></div><!--qsaCorpo-->';
   var tpl=QSA_TPL.lista&&QSA_TPL.lista[qsaAberto];
   if(QSA_TPL.lista&&!tpl)h+='<div class="lockbar open">Falta o modelo <b>'+esc(qsaNome(qsaAberto))+(m.rip?' (PDF guardado a partir do Excel)':'')+'</b> na Qualidade desta obra. Carrega a pasta da Qualidade em <b>Qualidade, Seg. e Amb. › Carregar pasta…</b>; até lá não há pré-visualização nem impressão.</div>';
   if(m.rip)return h+qsaEditorRip(p,D);
@@ -6749,13 +6748,27 @@ function qsaEditorHtml(p){
     h+='<td>'+(r.nc?'<input data-qsa-r="'+esc(r.key)+'" value="'+esc(r.rnc)+'" placeholder="RNC n.º" class="mono" style="width:80px">':'')+'</td></tr>' });
   h+='</tbody></table></div></div>';
   h+='<div class="box"><div class="bh">Observações</div><div class="bb p"><textarea data-qk="obs" rows="2" style="width:100%" placeholder="'+(m.rncObs?'Esta folha não tem coluna de RNC: o n.º do RNC escreve-se aqui sozinho quando há NC.':'Observações da ficha')+'">'+esc(D.obs)+'</textarea></div></div>';
-  h+='<div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+  h+='<!--qsaImp--><div class="box"><div class="bh">Impressão e assinatura</div><div class="bb p" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
     '<button class="pri" data-qsa-imp="1">Imprimir</button><button data-qsa-pdf="1">Descarregar PDF</button>'+
     '<button data-qsa-anexa="1">'+(D.R.anexo?'Substituir a assinada…':'Anexar a ficha assinada…')+'</button>'+
     (D.R.anexo?'<button data-qsa-veranexo="1">Ver a assinada</button><span class="hint">anexada a '+esc(ptbr(String(D.R.anexoEm||'').slice(0,10)))+'</span>':'<span class="hint">Imprime, assina e anexa a digitalização (PDF ou foto). Fica também em Qualidade › Fichas de controlo.</span>')+
     '</div></div>';
   return h }
 
+/* registo impresso fica bloqueado (como a parte diária): para alterar é preciso desbloquear com um motivo */
+var qsaDesbl=false;
+function qsaEditorHtml(p){
+  var s=qsaEditorHtml0(p); if(!s)return s; var R=p.qsa[qsaAberto], D=qsaDados(p,qsaAberto);
+  var i=s.indexOf('<!--qsaCorpo-->'), j=s.indexOf('<!--qsaImp-->'); if(i<0||j<0)return s;
+  var cab=s.slice(0,i), corpo=s.slice(i,j), imp=s.slice(j), ult=(R.hist||[]).filter(function(x){ return x.a==='desbloqueado' }).slice(-1)[0], lb='';
+  if(R.bloq){
+    lb='<div class="lockbar"><span>🔒 <b>Registo bloqueado</b> — impresso a '+esc(dataPT(R.impEm||''))+'. Para alterar, é preciso desbloquear com um motivo.</span><span class="lb"><button data-qsa-unl="1">Desbloquear…</button></span>';
+    if(qsaDesbl)lb+='<div class="lockform"><label class="hint" style="color:inherit">Motivo do desbloqueio (fica registado)</label><textarea id="qsaMotivo" rows="2" placeholder="ex.: faltava a OS"></textarea>'+
+      '<label class="hint" style="color:inherit">Para confirmar, escreve o n.º do registo: <b>'+esc(D?D.num:'')+'</b></label><input id="qsaConf" autocomplete="off">'+
+      '<div><button data-qsa-unlok="1" class="pri">Desbloquear</button> <button data-qsa-unlno="1">Cancelar</button></div></div>';
+    lb+='</div>'; corpo='<fieldset disabled class="lockfs">'+corpo+'</fieldset>' }
+  else if(ult)lb='<div class="lockbar open">🔓 Desbloqueado a '+esc(dataPT(ult.d))+(ult.m?' · motivo: '+esc(ult.m):'')+'. Volta a bloquear quando o imprimires.</div>';
+  return cab+lb+corpo+imp }
 /* ---- PDF: o modelo original com os valores por cima ---- */
 var QSA_TPL={lista:null,bytes:{},p:null,lab:{},labP:null};
 /* nomes dos riscos de um RIP: lidos do Excel (uma linha por risco = linhas com probabilidade preenchida) */
@@ -6847,7 +6860,10 @@ function qsaPrevAtualiza(){
       fr.src=qsaUrl+'#toolbar=0&navpanes=0&view=FitH'; fr.hidden=false; if(msg)msg.hidden=true }
     catch(e){ fr.hidden=true; if(msg){ msg.hidden=false; msg.textContent=(e&&e.message)||String(e) } } },450) }
 async function qsaImprime(p,cod){
+  var R=p.qsa&&p.qsa[cod]; if(!R)return;
+  if(!R.bloq&&!confirm('Ao imprimir, o registo '+qsaNome(cod)+' fica BLOQUEADO: só se altera com um desbloqueio justificado.\n\nImprimir e bloquear?'))return;
   var arqH=await arqPronto(); if(arqH)arqRegisto(arqH,p,cod);
+  R.hist=R.hist||[]; R.hist.push({d:new Date().toISOString(),a:R.bloq?'reimpresso':'impresso'}); R.bloq=true; R.impEm=R.hist[R.hist.length-1].d; qsaDesbl=false; render();
   try{ toast('A preparar a folha…'); var b=await qsaGeraPdf(p,cod), u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
     var f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u; document.body.appendChild(f);
     f.onload=function(){ setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print() }catch(e){ window.open(u,'_blank') } setTimeout(function(){ f.remove() },60000) },300) } }
@@ -6866,13 +6882,21 @@ function qsaAnexa(p,cod){
   inp.click() }
 async function qsaVerAnexo(p,cod){ var R=p.qsa&&p.qsa[cod]; if(!R||!R.anexo)return;
   var r=await sb.storage.from('documentos').createSignedUrl(R.anexo,600); if(r.error||!r.data){ toast('Não consegui abrir o ficheiro.'); return } window.open(r.data.signedUrl,'_blank') }
-function qsaAbre(cod){ qsaAberto=cod; qsaPD=pdAberta;
+function qsaAbre(cod){ qsaAberto=cod; qsaPD=pdAberta; qsaDesbl=false;
   if(QSA_M[cod]&&QSA_M[cod].rip&&!QSA_TPL.lab[cod]){ QSA_TPL.labP=1; qsaLabels(cod).then(function(){ QSA_TPL.labP=null; if(qsaAberto===cod){ renderPDedit(); qsaPrevAtualiza() } },function(){ QSA_TPL.labP=null; if(qsaAberto===cod)renderPDedit() }) } var a=$('#pdPrev'); if(a&&a.hidden){ a.hidden=false; document.body.classList.add('comPrev') } qsaCarregaLista().then(function(){ if(qsaAberto)renderPDedit() },function(){}); render(); pdPrevAtualiza(); var sc=$('#pdWrap')&&$('#pdWrap').closest('.scroll'); if(sc)sc.scrollTop=0 }
 function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
 (function(){
   var W=$('#pdWrap'); if(!W)return;
   W.addEventListener('click',function(e){
-    var rm=e.target.closest('[data-qsa-rm]'); if(rm){ var pp=porId(ST.pd,pdAberta); if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?')){ delete pp.qsa[rm.dataset.qsaRm]; render() } return }
+    var ub=e.target.closest('[data-qsa-unl],[data-qsa-unlok],[data-qsa-unlno]');
+    if(ub){ var pu=porId(ST.pd,pdAberta), Ru=pu&&pu.qsa&&pu.qsa[qsaAberto]; if(!Ru)return;
+      if(ub.dataset.qsaUnl){ qsaDesbl=true; renderPDedit(); setTimeout(function(){ var m=$('#qsaMotivo'); if(m)m.focus() },20); return }
+      if(ub.dataset.qsaUnlno){ qsaDesbl=false; renderPDedit(); return }
+      var mo=String(($('#qsaMotivo')||{}).value||'').trim(), cf=String(($('#qsaConf')||{}).value||'').replace(/\s+/g,''), Du=qsaDados(pu,qsaAberto);
+      if(mo.length<5){ toast('Escreve o motivo do desbloqueio.'); return }
+      if(!Du||cf!==String(Du.num)){ toast('O número não corresponde. Escreve «'+(Du?Du.num:'')+'».'); return }
+      Ru.bloq=false; Ru.hist=Ru.hist||[]; Ru.hist.push({d:new Date().toISOString(),a:'desbloqueado',m:mo}); qsaDesbl=false; render(); toast('Registo desbloqueado. Fica registado o motivo.'); return }
+    var rm=e.target.closest('[data-qsa-rm]'); if(rm){ var pp=porId(ST.pd,pdAberta); if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&pp.qsa[rm.dataset.qsaRm].bloq){ toast('Este registo já foi impresso: desbloqueia-o primeiro.'); return } if(pp&&pp.qsa&&pp.qsa[rm.dataset.qsaRm]&&confirm('Tirar o registo '+qsaNome(rm.dataset.qsaRm)+' desta parte diária?')){ delete pp.qsa[rm.dataset.qsaRm]; render() } return }
     var t=e.target.closest('[data-qsa-abre],[data-qsa-volta],[data-qsa-c],[data-qsa-imp],[data-qsa-pdf],[data-qsa-anexa],[data-qsa-veranexo]'); if(!t)return;
     var p=porId(ST.pd,pdAberta); if(!p)return;
     if(t.dataset.qsaAbre){ qsaAbre(t.dataset.qsaAbre); return }
@@ -6881,13 +6905,13 @@ function qsaVolta(){ qsaAberto=null; render(); pdPrevAtualiza() }
     if(t.dataset.qsaPdf){ qsaDescarrega(p,qsaAberto); return }
     if(t.dataset.qsaAnexa){ qsaAnexa(p,qsaAberto); return }
     if(t.dataset.qsaVeranexo){ qsaVerAnexo(p,qsaAberto); return }
-    if(t.dataset.qsaC!=null){ var R=p.qsa[qsaAberto], cic=t.dataset.qt==='cnca'?{C:'NC',NC:'NA',NA:'C'}:{C:'NC',NC:'C'};
+    if(t.dataset.qsaC!=null){ var R=p.qsa[qsaAberto]; if(R.bloq)return; var cic=t.dataset.qt==='cnca'?{C:'NC',NC:'NA',NA:'C'}:{C:'NC',NC:'C'};
       R.v[t.dataset.qsaC]=R.v[t.dataset.qsaC]||{}; R.v[t.dataset.qsaC][t.dataset.qf]=cic[t.textContent.trim()]||'C'; render(); return }
   });
   W.addEventListener('change',function(e){ var t=e.target; if(!t.dataset||!t.dataset.qsaAdd||!t.value)return; var p=porId(ST.pd,pdAberta), c=t.value; t.value=''; if(!p||!QSA_M[c])return;
     p.qsa=p.qsa||{}; if(!p.qsa[c]){ ST.qsaNum=ST.qsaNum||{}; ST.qsaNum[c]=(+ST.qsaNum[c]||0)+1; p.qsa[c]={num:('00'+ST.qsaNum[c]).slice(-3),v:{},rnc:{},obs:'',manual:true} }
     qsaAbre(c) });
-  W.addEventListener('input',function(e){ var t=e.target, p=porId(ST.pd,pdAberta); if(!p||!qsaAberto||!p.qsa||!p.qsa[qsaAberto])return; var R=p.qsa[qsaAberto];
+  W.addEventListener('input',function(e){ var t=e.target, p=porId(ST.pd,pdAberta); if(!p||!qsaAberto||!p.qsa||!p.qsa[qsaAberto])return; var R=p.qsa[qsaAberto]; if(R.bloq)return;
     if(t.dataset.qk){ if(t.type==='date'&&dataAdiada(t,function(){ R.data=t.value; render() },R.data))return; R[t.dataset.qk]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
     if(t.dataset.qsaT!=null){ R.v[t.dataset.qsaT]=R.v[t.dataset.qsaT]||{}; R.v[t.dataset.qsaT][t.dataset.qf]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return }
     if(t.dataset.qsaR!=null){ R.rnc[t.dataset.qsaR]=t.value; qsaPrevAtualiza(); clearTimeout(W._qt); W._qt=setTimeout(render,600); return } });
