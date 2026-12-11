@@ -363,7 +363,7 @@ function formulario(titulo,campos,okTxt){
 }
 function confirmar(texto,okTxt){
   return new Promise(res=>{
-    const w=janela('Confirmar');w.el.parentNode.classList.add('cen');w.corpo.innerHTML='<p></p><div class="bt"><button class="n">Cancelar</button><button class="pri s">'+esc(okTxt||'Confirmar')+'</button></div>';
+    const w=janela('Confirmar');w.el.parentNode.classList.add('cen');w.corpo.innerHTML='<p style="white-space:pre-line"></p><div class="bt"><button class="n">Cancelar</button><button class="pri s">'+esc(okTxt||'Confirmar')+'</button></div>';
     w.corpo.querySelector('p').textContent=texto;
     w.corpo.querySelector('.n').onclick=()=>{w.fecha();res(false)};
     w.corpo.querySelector('.s').onclick=()=>{w.fecha();res(true)};
@@ -1439,7 +1439,7 @@ function qsaPinta(){
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">'+
     [['','Todas'],['Q','Qualidade'],['S','Segurança'],['A','Ambiente']].map(a=>'<button data-qa="'+a[0]+'" style="'+btn(ar===a[0])+'">'+a[1]+' <span style="opacity:.6;font-family:var(--mono);font-size:11.5px">'+nAr(a[0])+'</span></button>').join('')+
     '<input id="qsaQ" value="'+esc(QSA.q||'')+'" placeholder="Procurar por código ou título…" style="flex:1 1 180px;max-width:300px;min-width:140px;margin-left:6px">'+
-    '<span style="flex:1"></span>'+(ger?'<button class="sm" id="qsaFic">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta da Qualidade, da Segurança ou do Ambiente da obra">Carregar pasta…</button>':'')+'</div>';
+    '<span style="flex:1"></span>'+(ger&&qsaDuplicados(G).length?'<button class="sm" id="qsaDup" title="Documentos da arrumação antiga ou de revisões já substituídas">Limpar duplicados ('+qsaDuplicados(G).length+')</button>':'')+(ger?'<button class="sm" id="qsaFic">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta da Qualidade, da Segurança ou do Ambiente da obra">Carregar pasta…</button>':'')+'</div>';
   if(QSA.tab==='proc'){
     if(!P.length){h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da <b>Qualidade</b> (cada PO é um procedimento: ME, IMPOS, PMM, plano de controlo), a da <b>Segurança</b> (PTRE e RIP, em PDF e Excel) e a do <b>Ambiente</b>. As fichas IMPOS e os RIP passam a ser os modelos dos registos das partes diárias.</p></div>';box.innerHTML=h;qsaLiga();return}
     const sel=vis.find(p=>p.k===QSA.sel)||vis[0];
@@ -1480,14 +1480,34 @@ function qsaLiga(){
   box.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!await confirmar('Apagar «'+tituloBib(b.dataset.qn)+'» desta obra?','Apagar'))return;const r=await sb.storage.from('documentos').remove([b.dataset.qdel]);if(r.error){aviso(erroTxt(r.error),true);return}vQsa()});
   const bp=$('#qsaPasta');if(bp)bp.onclick=()=>qsaCarrega(true);
   const bf=$('#qsaFic');if(bf)bf.onclick=()=>qsaCarrega(false);
+  const bd=$('#qsaDup');if(bd)bd.onclick=qsaLimpaDup;
 }
+/* identifica o documento e a revisão pelo código: ME.21.CAOB.1350.1 → ME.21 rev.1 · IMPOS.CAOB.1350.042.1 → IMPOS.042 rev.1 (PDF e editável contam à parte) */
+function qsaDocKey(n){const ext=(n.match(/\.([A-Za-z0-9]+)$/)||['',''])[1].toLowerCase().replace(/^docx?$/,'doc').replace(/^xlsx?$/,'xls');
+  let m=n.match(/^ME[._ ]?(\d+)[._ ]CAOB[._ ]\d+[._ ](\d+)/i);if(m)return {k:'ME.'+(+m[1])+'.'+ext,rev:+m[2]};
+  m=n.match(/IMPOS[._ ]+[A-Z0-9]+[._ ]+\d+[._ ]+(\d{3})[._ ]+(\d+)/i);if(m)return {k:'IMPOS.'+m[1]+'.'+ext,rev:+m[2]};return null}
+/* duplicados: a arrumação antiga (pastas PO_) quando já há a nova (pastas «11. …»), e revisões antigas de um documento que já tem revisão mais recente */
+function qsaDuplicados(G){const nova=G.some(g=>/^\d{1,2}\s*\.\s/.test(g.nome)),out=[],mx={};
+  G.forEach(g=>{if(/segur|ambient/i.test(g.pasta))return;g.fic.forEach(f=>{const k=qsaDocKey(f.n);if(k&&(!nova||!/^PO\s*\d/i.test(g.nome)))mx[k.k]=Math.max(mx[k.k]??-1,k.rev)})});
+  G.forEach(g=>{if(/segur|ambient/i.test(g.pasta))return;g.fic.forEach(f=>{
+    if(nova&&/^PO\s*\d/i.test(g.nome)){out.push({...f,porque:'arrumação antiga ('+g.nome+')'});return}
+    const k=qsaDocKey(f.n);if(k&&k.rev<mx[k.k])out.push({...f,porque:'revisão '+k.rev+' (há a '+mx[k.k]+')'})})});
+  return out}
+async function qsaLimpaDup(){const L=qsaDuplicados(S.QSA.G);if(!L.length)return;
+  if(!await confirmar('Retirar '+L.length+' documento'+(L.length===1?'':'s')+' duplicado'+(L.length===1?'':'s')+'?\n\n'+L.slice(0,12).map(f=>'• '+tituloBib(f.n)+' — '+f.porque).join('\n')+(L.length>12?'\n… e mais '+(L.length-12):'')+'\n\nOs registos das partes diárias não mudam.','Retirar'))return;
+  const ps=L.map(f=>f.path);let er=0;for(let i=0;i<ps.length;i+=100){const r=await sb.storage.from('documentos').remove(ps.slice(i,i+100));if(r.error){er++;aviso(erroTxt(r.error),true)}}
+  if(!er)aviso(L.length+' duplicados retirados.');vQsa()}
 function qsaCarrega(pasta){
   const o=S.obra,inp=document.createElement('input');inp.type='file';inp.multiple=true;if(pasta){inp.webkitdirectory=true}else inp.accept='application/pdf,image/*,.doc,.docx,.xls,.xlsx';
   inp.onchange=async()=>{let fs=[...inp.files].filter(f=>!/^\./.test(f.name)&&!/^~\$/.test(f.name)&&!/thumbs\.db$/i.test(f.name)&&!/\.msg$/i.test(f.name));if(!fs.length)return;
-    if(pasta){ /* só a revisão mais recente de cada procedimento (pastas «rev00», «rev01»…) e sem as pastas de editáveis */
-      const pp=f=>(f.webkitRelativePath||f.name).split('/'), base=p=>(p.length>3&&/^(qualidade|seguran|ambiente)/i.test(p[1]))?2:1, rv=p=>{for(const x of p){const m=x.match(/^rev\s*0*(\d+)$/i);if(m)return +m[1]}return -1}, mx={};
-      fs.forEach(f=>{const p=pp(f),k=p.slice(0,base(p)+1).join('/'),r=rv(p);if(r>(mx[k]??-1))mx[k]=r});
-      fs=fs.filter(f=>{const p=pp(f),k=p.slice(0,base(p)+1).join('/'),r=rv(p);if(p.some(x=>/^edit[aá]ve(l|is)$/i.test(x)))return false;return r<0||r===mx[k]});
+    if(pasta){ /* de cada documento só a revisão mais recente; sem as pastas de editáveis */
+      const pp=f=>(f.webkitRelativePath||f.name).split('/'), base=p=>(p.length>3&&/^(qualidade|seguran|ambiente)/i.test(p[1]))?2:1, rv=p=>{for(const x of p){const m=x.match(/^rev\s*0*(\d+)$/i);if(m)return +m[1]}return -1};
+      fs=fs.filter(f=>!pp(f).some(x=>/^edit[aá]ve(l|is)$/i.test(x)));
+      const mxK={},mxNC={};
+      fs.forEach(f=>{const p=pp(f),proc=p.slice(0,base(p)+1).join('/'),k=qsaDocKey(f.name),r=rv(p);
+        if(k){const kk=proc+'|'+k.k,v=k.rev*1000+r;if(v>(mxK[kk]??-1e9))mxK[kk]=v}else if(r>(mxNC[proc]??-1))mxNC[proc]=r});
+      fs=fs.filter(f=>{const p=pp(f),proc=p.slice(0,base(p)+1).join('/'),k=qsaDocKey(f.name),r=rv(p);
+        if(k)return k.rev*1000+r===mxK[proc+'|'+k.k];return r<0||r===mxNC[proc]});
       if(!fs.length)return}
     let destino='';
     if(!pasta){const ex=(S.QSA&&S.QSA.G||[]).filter(g=>g.pasta).map(g=>({v:g.pasta,t:g.nome}));
