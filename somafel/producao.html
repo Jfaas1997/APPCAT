@@ -6600,7 +6600,8 @@ $('#bPdGuarda').addEventListener('click',function(){ guardaPD(porId(ST.pd,pdAber
 var QSA_M={
   '034':{tit:'Monitorização · colocação de consolas',loc:1,locN:'Consola n.º',num:[658,212],pk:[258,212],rows:[563.5,23.76,21],locX:[124],
     campos:[['id','Identificação','cnc',238],['chav','Chavetas','cnc',336],['imob','Imobilização provisória','cnca',455],['iso','Isoladores (M/T/S)','txt',580],['dup','Dupla','cnca',682],['tri','Tripla','cnca',785]],
-    obs:[72,1125,760],rncObs:1},
+    obs:[72,1125,760],rncObs:1,
+    revs:{1:{rows:[563.5,23.76,20],rmm:[165,1082]}}},   /* rev.1 (034.1): menos uma linha e o campo «RMM utilizado» */
   '042':{tit:'Lançamento de cabo de suspensão / fio de contacto / feeder',loc:2,locN:'Do poste – ao poste',num:[748,160],dae:[748,182],rows:[633.5,25.3,17],locX:[103,179],
     campos:[['bob','Bobina','cnc',265],['temp','Temperatura (ºC)','txt',357],['ten','Tensão (daN)','txt',455],['susp','Suspensões','cnca',558]],
     obsCol:671,nc:[758,812],chefe:[292,1106,1130]},
@@ -6672,7 +6673,7 @@ function qsaDados(p,cod){
     return {key:r.key,a:r.a,b:r.b,loc:r.loc,vals:vals,nc:nc,rnc:R.rnc[r.key]||''} });
   var pks=rows.map(function(r){ return r.a }).concat(rows.map(function(r){ return r.b })).filter(Boolean);
   return {m:m,R:R,rows:rows,nc:rows.some(function(r){ return r.nc }),
-    num:R.num||'', dae:R.dae!=null?R.dae:(p.dae||''), pk:R.pk!=null?R.pk:(pks.length?pks[0]+(pks.length>1?' a '+pks[pks.length-1]:''):''),
+    num:R.num||'', rmm:R.rmm||'', dae:R.dae!=null?R.dae:(p.dae||''), pk:R.pk!=null?R.pk:(pks.length?pks[0]+(pks.length>1?' a '+pks[pks.length-1]:''):''),
     chefe:R.chefe!=null?R.chefe:qsaLiderPD(p), data:R.data||p.data, obs:R.obs||'' } }
 function qsaEditorRip(p,D){
   var h='<div class="fields">'+fld('OS/ODT n.º','<input data-qk="os" value="'+esc(D.os)+'" style="width:140px">')+
@@ -6747,6 +6748,7 @@ function qsaEditorHtml0(p){
   if(m.rip)return h+qsaEditorRip(p,D);
   h+='<div class="fields">'+fld('Ficha n.º','<input data-qk="num" value="'+esc(D.num)+'" style="width:90px" title="Numeração automática por ficha, nesta obra">')+
     (m.dae?fld('D.A.E.','<input data-qk="dae" value="'+esc(D.dae)+'" style="width:110px">'):'')+
+    (m.rmm?fld('RMM utilizado','<input data-qk="rmm" value="'+esc(D.rmm)+'" style="width:180px" placeholder="ex.: fita métrica n.º …">'):'')+
     (m.pk?fld('Frente de obra (PK)','<input data-qk="pk" value="'+esc(D.pk)+'" style="width:220px">'):'')+
     (m.chefe?fld('Chefe de equipa','<input data-qk="chefe" value="'+esc(D.chefe)+'" style="width:200px">'):'')+
     (m.chefe?fld('Data','<input type="date" data-qk="data" value="'+esc(D.data)+'">'):'')+'</div>';
@@ -6809,6 +6811,7 @@ function qsaCarregaLista(forca){
       if(rp&&QSA_M['R'+rp[1]]){ if(/\.pdf$/i.test(f.n))lst['R'+rp[1]]={path:f.path,nome:f.n,rev:0}; else if(/\.xlsx?$/i.test(f.n))xl['R'+rp[1]]=f.path; return }
       var mm=f.n.match(/IMPOS[._ -]+[A-Z0-9]+[._ -]+\d+[._ -]+(\d{3})[._ -]+(\d+)/i); if(!mm||!QSA_M[mm[1]]||!/\.pdf$/i.test(f.n))return;
       var rev=+mm[2]; if(!lst[mm[1]]||rev>lst[mm[1]].rev)lst[mm[1]]={path:f.path,nome:f.n,rev:rev} });
+    Object.keys(QSA_M).forEach(function(c){ var m=QSA_M[c]; if(!m.revs)return; if(!m._base)m._base={rows:m.rows,rmm:m.rmm||null}; var r=lst[c]&&m.revs[lst[c].rev]; m.rows=m._base.rows; m.rmm=m._base.rmm; if(r)Object.keys(r).forEach(function(k){ m[k]=r[k] }) });   /* posições da revisão do modelo carregado */
     QSA_TPL.lista=lst; QSA_TPL.xl=xl; return lst })();
   QSA_TPL.p.catch(function(){ QSA_TPL.p=null }); return QSA_TPL.p }
 function qsaLib(){ if(window.PDFLib)return Promise.resolve(window.PDFLib); if(qsaLib._p)return qsaLib._p;
@@ -6833,6 +6836,7 @@ async function qsaGeraPdf(p,cod){
     var put=function(s,x,y,sz,centro){ s=qsaTxt(s); if(!s)return; sz=sz||8; var w=font.widthOfTextAtSize(s,sz); pg.drawText(s,{x:centro?x*k-w/2:x*k,y:H-y*ky-sz*0.36,size:sz,font:font,color:cor}) };
     put(D.num+(blocos.length>1?' (folha '+(bi+1)+'/'+blocos.length+')':''),m.num[0],m.num[1],9);
     if(m.dae&&D.dae)put(D.dae,m.dae[0],m.dae[1],9);
+    if(m.rmm&&D.rmm)put(D.rmm,m.rmm[0],m.rmm[1],8);
     if(m.pk&&D.pk)put(D.pk,m.pk[0],m.pk[1],9);
     rows.forEach(function(r,i){ var y=m.rows[0]+i*m.rows[1];
       if(m.loc===1)put(r.loc,m.locX[0],y,8,true); else { put(r.a,m.locX[0],y,8,true); put(r.b,m.locX[1],y,8,true) }
