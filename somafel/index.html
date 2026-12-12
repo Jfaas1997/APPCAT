@@ -2717,6 +2717,14 @@ async function pdtBaseEsq(path,pag){
   if(x1>x0&&y1>y0){const pd=Math.round(Math.max(W,H)*.012);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(W,x1+pd);y1=Math.min(H,y1+pd);
     const c2=document.createElement('canvas');c2.width=x1-x0;c2.height=y1-y0;c2.getContext('2d').drawImage(c,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);PDTPG.set(k,{pg,sc,ox:x0,oy:y0,buf:bufC,pn});PDTBASEC.set(k,c2);return c2}
   PDTPG.set(k,{pg,sc,ox:0,oy:0,buf:bufC,pn});PDTBASEC.set(k,c);return c}
+/* miniatura do esquema (página 1, 1600 px) para escolher qual usar */
+const MKMINI=new Map();
+function mkMini(path){if(MKMINI.has(path)){const v=MKMINI.get(path);return v instanceof Promise?v:Promise.resolve(v)}
+  const p=(async()=>{try{const u=await sb.storage.from('documentos').createSignedUrl(path,600);if(u.error)throw u.error;const buf=await (await fetch(u.data.signedUrl)).arrayBuffer();await carregaPdfJs();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise,pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:1600/Math.max(v0.width,v0.height)});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;
+    const r=c.toDataURL('image/jpeg',.85);MKMINI.set(path,r);return r}catch(e){MKMINI.delete(path);return null}})();
+  MKMINI.set(path,p);return p}
 const PDTCOR={corte:'#16a34a',trab:'#e11d1d',terra:'#f08a00',seta:'#2563eb'};
 const pdtCfg=c=>Object.assign({alfa:85,esp:70,txt:80,circulo:25,num:100,marg:25,corta:1},c||{},{cor:Object.assign({},PDTCOR,(c||{}).cor||{})});
 function pdtMarcas(ctx,W,H,marks,extra,cfg0){
@@ -3000,7 +3008,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
   const docvP=(async()=>{try{
       const f=(DOCCACHE.t||[]).find(x=>x.cat==='os'&&x.os===String(os.numero)&&/\.pdf$/i.test(x.nome));if(f)DOCV.os=[{nome:f.nome,path:f.path}];
       const r=await ok(sb.from('obra_esquemas').select('esquemas(id,tipo,nome,estacao,via,troco,ficheiro)').eq('obra_id',o.id));
-      r.map(x=>x.esquemas).filter(Boolean).forEach(e=>{const it={nome:(e.tipo==='sinalizacao'?(e.estacao||e.nome):e.nome)+(e.via||e.troco?' · '+[e.via,e.troco].filter(Boolean).join(' '):''),path:e.ficheiro};if(e.tipo==='sinalizacao')DOCV.sin.push(it);else DOCV.ele.push(it)})}catch(e){}})();
+      r.map(x=>x.esquemas).filter(Boolean).forEach(e=>{const it={id:e.id,base:e.nome,via:e.via||'',troco:e.troco||'',nome:(e.tipo==='sinalizacao'?(e.estacao||e.nome):e.nome)+(e.via||e.troco?' · '+[e.via,e.troco].filter(Boolean).join(' '):''),path:e.ficheiro};if(e.tipo==='sinalizacao')DOCV.sin.push(it);else DOCV.ele.push(it)})}catch(e){}})();
   async function abreDoc(k){
     await docvP;if(k==='ele')return abreMarcador();if(k==='cert')return abreCert();
     const lista=(k==='os'?DOCV.os:DOCV[k])||[],vazio={os:'Não encontrei o PDF desta OS nos documentos.',sin:'Não há esquemas de sinalização associados a esta obra (Interdições → Esquemas de sinalização → Associar da biblioteca).',ele:'Não há esquemas elétricos associados a esta obra (Interdições → Esquemas elétricos → Associar da biblioteca).'}[k];
@@ -3035,7 +3043,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
 
   /* marcador do esquema elétrico (anexo do PDT) */
   const axNovo=()=>({path:'',nome:'',page:1,marks:[],on:true,cfg:pdtCfg({})});
-  const AXS=(()=>{const tem=r=>pdtAxs(r.dados.annex).length;const src=ed?ed.dados.annex:((PDTS.find(r=>String(r.numero_os)===String(os.numero)&&tem(r))||PDTS.find(tem)||{dados:{}}).dados.annex);
+  const AXS=(()=>{const tem=r=>pdtAxs(r.dados.annex).length;const src=ed?ed.dados.annex:((PDTS.find(r=>String(r.numero_os)===String(os.numero)&&tem(r))||{dados:{}}).dados.annex);
     const L=JSON.parse(JSON.stringify(pdtAxs(src)));L.forEach(a=>{a.cfg=pdtCfg(a.cfg);if(a.on===undefined)a.on=true});return L.length?L:[axNovo()]})();
   let axi=0,AX=AXS[0];
   const axSave=()=>{const L=AXS.filter(a=>a.path&&a.on).map(a=>({path:a.path,nome:a.nome,page:a.page||1,marks:a.marks,cfg:a.cfg,on:true}));return L.length?L:null};
@@ -3047,7 +3055,42 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
     varas:['terra','Varas de terra','Clica onde fica cada vara; o número é dado sozinho.']};
   const mkConta=a=>({corte:a.marks.filter(m=>m.t==='linha').length,zona:a.marks.filter(m=>m.t==='ret').length,varas:a.marks.filter(m=>m.t==='terra').length});
   const mkRenumera=()=>{let n=0;AXS.forEach(a=>a.marks.forEach(m=>{if(m.t==='terra')m.n=++n}))};
-  function abreMarcador(){
+  /* escolher o esquema elétrico: miniaturas grandes, troço que cobre e sugestão pelas estações dos limites do PDT */
+  async function mkEscolhe(titulo,atual){
+    const lista=(DOCV.ele||[]).slice();AXS.forEach(a=>{if(a.path&&!lista.some(x=>x.path===a.path))lista.push({nome:a.nome||'Esquema do PDT',base:a.nome||'',path:a.path,troco:''})});
+    if(!lista.length){aviso('Não há esquemas elétricos associados a esta obra (Interdições → Esquemas elétricos → Associar da biblioteca).',true);return null}
+    const est=[...new Set(G.lim.map(r=>semAc(String(r[0]||'')).replace(/^est(\.|acao)?\s*(de\s+)?/,'').trim()).filter(x=>x.length>=3))];
+    const pal=x=>semAc((x.base||x.nome)+' '+(x.troco||'')+' '+(x.via||''));
+    const sugere=x=>est.length&&est.some(e=>pal(x).includes(e)||e.split(/\s+/).filter(w=>w.length>=4).some(w=>pal(x).includes(w)));
+    const L=lista.map((x,i)=>({x,i,s:sugere(x),j:AXS.findIndex(a=>a.path===x.path)})).sort((a,b)=>(b.s-a.s)||((b.j>=0)-(a.j>=0))||a.i-b.i);
+    return new Promise(res=>{
+      const w=janela(titulo,true);w.el.style.cssText+=';width:min(1250px,97vw);max-width:97vw';let feito=false;
+      const fim=v=>{if(feito)return;feito=true;mo.disconnect();w.fecha();res(v)};
+      const mo=new MutationObserver(()=>{if(!document.body.contains(w.el)&&!feito){feito=true;mo.disconnect();res(null)}});mo.observe(document.body,{childList:true});
+      w.corpo.innerHTML='<p class="hint" style="margin:0 0 12px">Olha para os desenhos e escolhe o esquema onde fica a zona do trabalho.'+(est.length?' Os limites do PDT são em <b>'+esc(G.lim.map(r=>r[0]).filter(Boolean).join(', '))+'</b>.':' Preenche os limites do PDT para a app sugerir o esquema.')+'</p>'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;max-height:68vh;overflow:auto;padding:2px">'+
+        L.map(({x,s,j},k)=>'<div data-k="'+k+'" style="border:'+(s?'2px solid #F9D115':'1px solid var(--rule)')+';border-radius:10px;background:var(--sheet);display:flex;flex-direction:column;overflow:hidden">'+
+          '<button data-ver="'+k+'" title="Ver maior" style="border:0;padding:0;background:#fff;cursor:zoom-in;height:230px;display:grid;place-items:center;border-bottom:1px solid var(--rule)"><span class="hint" data-mini="'+k+'">A abrir o desenho…</span></button>'+
+          '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1">'+
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:14px;flex:1;min-width:0">'+esc(x.base||x.nome)+'</b>'+(s?'<span style="background:#F9D115;color:#1a1a1a;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600">Sugerido</span>':'')+(j>=0?'<span class="hint" style="font-size:12px">já é o esquema '+(j+1)+'</span>':'')+'</div>'+
+            (x.id?'<label style="font-size:12px;color:var(--muted);margin:0">Troço / estações que cobre<div style="display:flex;gap:5px;margin-top:3px"><input data-tr="'+k+'" value="'+esc(x.troco||'')+'" placeholder="ex.: Alfarelos – Soure, km 190 a 205" style="flex:1;min-width:0;font-size:13px;padding:5px 8px"><button class="sm" data-trok="'+k+'" style="display:none">Guardar</button></div></label>':'')+
+            '<div style="display:flex;gap:6px;margin-top:auto;padding-top:4px"><button class="sm" data-ver2="'+k+'">Ver maior</button><span style="flex:1"></span><button class="'+(x.path===atual?'sm':'pri')+'" data-ok="'+k+'"'+(x.path===atual?' disabled':'')+'>'+(x.path===atual?'É o atual':'Escolher este')+'</button></div>'+
+          '</div></div>').join('')+'</div><div class="bt"><button class="n">Cancelar</button></div>';
+      w.corpo.querySelector('.n').onclick=()=>fim(null);
+      w.corpo.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>fim(L[+b.dataset.ok].x));
+      const ver=k=>{const x=L[k].x,u=MKMINI.get(x.path);if(!u||typeof u!=='string')return;const v=janela(x.base||x.nome,true);v.el.style.cssText+=';width:97vw;max-width:97vw';
+        v.corpo.innerHTML='<div style="height:76vh;overflow:auto;background:#777;border-radius:6px"><img src="'+u+'" style="display:block;width:100%;background:#fff;cursor:zoom-in"></div><div class="bt"><button class="n">Voltar</button>'+(x.path===atual?'':'<button class="pri" id="mkVok">Escolher este</button>')+'</div>';
+        const im=v.corpo.querySelector('img');im.onclick=()=>{const g=im.style.width==='100%';im.style.width=g?'250%':'100%';im.style.cursor=g?'zoom-out':'zoom-in'};
+        v.corpo.querySelector('.n').onclick=v.fecha;const o2=v.corpo.querySelector('#mkVok');if(o2)o2.onclick=()=>{v.fecha();fim(x)}};
+      w.corpo.querySelectorAll('[data-ver],[data-ver2]').forEach(b=>b.onclick=()=>ver(+(b.dataset.ver||b.dataset.ver2)));
+      w.corpo.querySelectorAll('[data-tr]').forEach(i=>{const k=+i.dataset.tr,bt=w.corpo.querySelector('[data-trok="'+k+'"]');
+        i.oninput=()=>{bt.style.display=i.value.trim()!==(L[k].x.troco||'')?'':'none'};
+        const grava=async()=>{const x=L[k].x,v=i.value.trim();bt.disabled=true;try{await ok(sb.from('esquemas').update({troco:v||null}).eq('id',x.id));x.troco=v;
+            (DOCV.ele||[]).forEach(e=>{if(e.id===x.id){e.troco=v;e.nome=e.base+(e.via||v?' · '+[e.via,v].filter(Boolean).join(' '):'')}});bt.style.display='none';aviso('Troço guardado na biblioteca.')}catch(e){aviso(erroTxt(e),true)}bt.disabled=false};
+        bt.onclick=grava;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();grava()}}});
+      L.forEach(({x},k)=>mkMini(x.path).then(u=>{const el=w.corpo.querySelector('[data-mini="'+k+'"]');if(!el)return;if(!u){el.textContent='Não consegui abrir o desenho.';return}
+        const im=document.createElement('img');im.src=u;im.style.cssText='max-width:100%;max-height:230px;display:block';el.replaceWith(im)}))})}
+  function abreMarcador(semAbrir){
     const lista=DOCV.ele||[];
     if(!lista.length&&!AXS.some(a=>a.path)){V.innerHTML='<div style="padding:30px;color:#eee">Não há esquemas elétricos associados a esta obra (Interdições → Esquemas elétricos → Associar da biblioteca).</div>';return}
     const linha=(a,i)=>{const c=mkConta(a);return '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)"><b>Esquema '+(i+1)+'</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(a.nome||'(por escolher)')+'</span>'+
@@ -3057,7 +3100,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
       AXS.map(linha).join('')+
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="mkAbre">Marcar no esquema</button><button id="mkPv0">Pré-visualizar o anexo</button></div></div>';
     $('#mkAbre',V).onclick=()=>mkJanela();$('#mkPv0',V).onclick=e=>mkPrevAnexo(e.target);
-    if(!AXS.some(a=>a.marks.length))mkJanela();
+    if(!semAbrir&&!AXS.some(a=>a.marks.length))mkJanela();
   }
   async function mkPrevAnexo(b){
     const t=b.textContent;b.disabled=true;b.textContent='A gerar…';
@@ -3075,11 +3118,11 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
       const A=G.ap.filter(r=>r[0]||r[1]).map(r=>r[0]+(r[1]?' ('+r[1]+')':''));
       return (L.length?L.map(esc).join('<br>'):'<span class="hint">Sem limites preenchidos no PDT.</span>')+(A.length?'<br><span class="hint">Aparelhos de corte:</span> '+A.map(esc).join(', '):'')};
     const opcoes=()=>{const o2=lista.slice();AXS.forEach(a=>{if(a.path&&!o2.some(x=>x.path===a.path))o2.unshift({nome:a.nome||'Esquema do PDT',path:a.path})});return o2};
-    if(!AX.path){const op=opcoes(),livre=op.find(x=>!AXS.some(a=>a.path===x.path))||op[0];if(livre){AX.path=livre.path;AX.nome=livre.nome}}
+    if(!AX.path){const op=opcoes();let e1=op.length===1?op[0]:await mkEscolhe('Que esquema elétrico vais marcar?','');if(!e1){W0.remove();abreMarcador(true);return}AX.path=e1.path;AX.nome=e1.nome}
     const fecha=()=>{document.removeEventListener('keydown',tk);document.removeEventListener('keyup',tku);W0.remove();abreMarcador();sujo=true;agenda&&agenda()};
     const snap=()=>{hist.push(JSON.stringify(AX.marks));if(hist.length>60)hist.shift()};
     W0.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--sheet);border-bottom:1px solid var(--rule);flex-wrap:wrap">'+
-        '<div><div class="hint" style="font-size:12.5px">PDT · OS '+esc(os.numero)+' · '+esc(diaAtual().k)+'</div><b style="font-size:18px">Esquema elétrico do anexo</b></div>'+
+        '<div style="min-width:0"><div class="hint" style="font-size:12.5px">PDT · OS '+esc(os.numero)+' · '+esc(diaAtual().k)+' · esquema elétrico do anexo</div><div style="display:flex;gap:8px;align-items:center"><b id="mkNm" style="font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw"></b><button class="sm" id="mkTroca" title="Escolher outro desenho para esta folha">Trocar esquema</button></div></div>'+
         '<span style="flex:1"></span><span id="mkTabs" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></span>'+
         '<button class="sm" id="mkMais" title="O corte passa por mais de um esquema elétrico">+ Outro esquema</button><button class="pri" id="mkFim">Concluir</button></div>'+
       '<div style="flex:1;min-height:0;display:grid;grid-template-columns:330px 1fr">'+
@@ -3183,7 +3226,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
         passoH('zona','2',R.map((m,i)=>item(m,'Zona '+(R.length>1?i+1:''),AX.cfg.cor.trab)))+
         passoH('varas','3',T.map(m=>item(m,'V'+(m.n||''),AX.cfg.cor.terra)))+
         '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--rule);padding-top:10px">'+
-        '<label style="font-size:12px;color:var(--muted)">Trocar o esquema desta folha<select id="mkS" style="width:100%;margin-top:3px">'+op.map((x,i)=>'<option value="'+i+'"'+(x.path===AX.path?' selected':'')+'>'+esc(x.nome)+'</option>').join('')+'</select></label>'+
+        
         '<label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkOn"'+(AX.on?' checked':'')+'> Anexar este esquema ao PDT</label>'+
         '<details id="mkEsD"><summary style="cursor:pointer;font-size:13px">Estilo das marcas</summary><div id="mkEs" style="display:flex;flex-direction:column;gap:6px;padding-top:6px;font-size:12.5px"><style>#mkEs input[type=color]{width:30px;height:24px;padding:0;border:1px solid var(--rule)}#mkEs input[type=range]{width:120px;padding:0}#mkEs label{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:0;color:var(--ink)}</style>'+
           [['corte','Corte de tensão'],['trab','Zona dos trabalhos'],['terra','Varas de terra']].map(x=>'<label>'+x[1]+' <input type="color" data-cor="'+x[0]+'" value="'+AX.cfg.cor[x[0]]+'"></label>').join('')+
@@ -3193,7 +3236,6 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
       PN.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>escolhe(b.dataset.mp));
       PN.querySelectorAll('[data-mir]').forEach(b=>b.onclick=()=>ir(AX.marks[+b.dataset.mir]));
       PN.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{snap();AX.marks.splice(+b.dataset.mdel,1);mkRenumera();muda()});
-      $('#mkS',PN).onchange=async e=>{const o2=op[+e.target.value];if(o2.path===AX.path)return;if(AX.marks.length&&!await confirmar('Mudar de esquema mantém as marcas, mas podem ficar fora do sítio. Continuar?','Mudar')){e.target.value=op.findIndex(x=>x.path===AX.path);return}AX.path=o2.path;AX.nome=o2.nome;sujo=true;tabs();carrega()};
       $('#mkOn',PN).onchange=e=>{AX.on=e.target.checked;sujo=true;tabs()};
       PN.querySelectorAll('[data-cor]').forEach(i=>i.oninput=()=>{AX.cfg.cor[i.dataset.cor]=i.value;sujo=true;redesenha()});
       PN.querySelectorAll('[data-n]').forEach(i=>i.oninput=()=>{AX.cfg[i.dataset.n]=i.dataset.n==='alfa'?100-(+i.value):+i.value;sujo=true;redesenha()});
@@ -3208,14 +3250,12 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
       el.querySelectorAll('[data-axi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.axi;if(i===axi)return;axi=i;AX=AXS[i];hist=[];pts=[];hl=null;tabs();carrega()});
       el.querySelectorAll('[data-axx]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.axx;if(AXS[i].marks.length&&!await confirmar('Tirar o esquema '+(i+1)+' e as marcas dele deste PDT?','Tirar'))return;AXS.splice(i,1);mkRenumera();axi=Math.min(axi,AXS.length-1);AX=AXS[axi];sujo=true;tabs();carrega()})}
     /* acrescentar outro esquema: primeiro escolhe-se qual, só depois aparece o separador */
-    $('#mkMais',W0).onclick=()=>{const op=opcoes();if(!op.length){aviso('Não há esquemas elétricos associados a esta obra.',true);return}
-      const w=janela('Que esquema queres acrescentar?');
-      w.corpo.innerHTML='<p class="hint" style="margin:0 0 10px">Usa quando o corte de tensão passa por mais de um esquema elétrico. Cada esquema fica uma folha do anexo.</p><div style="display:flex;flex-direction:column;gap:6px">'+
-        op.map((x,i)=>{const j=AXS.findIndex(a=>a.path===x.path);return '<button data-esc="'+i+'" style="text-align:left;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>'+esc(x.nome)+'</span>'+(j>=0?'<span class="hint">já é o esquema '+(j+1)+'</span>':'')+'</button>'}).join('')+
-        '</div><div class="bt"><button class="n">Cancelar</button></div>';
-      w.corpo.querySelector('.n').onclick=w.fecha;
-      w.corpo.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>{const x=op[+b.dataset.esc],n=axNovo();n.path=x.path;n.nome=x.nome;w.fecha();
-        AXS.push(n);axi=AXS.length-1;AX=n;hist=[];pts=[];hl=null;passo='corte';sujo=true;tabs();carrega()})};
+    $('#mkMais',W0).onclick=async()=>{const x=await mkEscolhe('Que esquema queres acrescentar? (o corte passa por mais de um esquema)','');if(!x)return;
+      if(AXS.some(a=>a.path===x.path)&&!await confirmar('Esse esquema já está neste PDT. Acrescentar outra folha com ele?','Acrescentar'))return;
+      const n=axNovo();n.path=x.path;n.nome=x.nome;AXS.push(n);axi=AXS.length-1;AX=n;hist=[];pts=[];hl=null;passo='corte';sujo=true;tabs();carrega()};
+    $('#mkTroca',W0).onclick=async()=>{const x=await mkEscolhe('Trocar o esquema da folha '+(axi+1),AX.path);if(!x||x.path===AX.path)return;
+      if(AX.marks.length&&!await confirmar('Este esquema já tem marcas. No esquema novo as marcas ficam no mesmo sítio da folha e podem ficar fora da via. Continuar?','Trocar'))return;
+      AX.path=x.path;AX.nome=x.nome;hist=[];pts=[];hl=null;sujo=true;tabs();carrega()};
     $('#mkL',W0).onclick=async()=>{if(!AX.marks.length)return;if(!await confirmar('Apagar todas as marcas do esquema '+(axi+1)+'?','Limpar'))return;snap();AX.marks=[];pts=[];mkRenumera();muda();dica()};
     $('#mkFim',W0).onclick=()=>{if(pts.length)termina();fecha()};
     $('#mkU',W0).onclick=desfaz;$('#mkF',W0).onclick=()=>{hl=null;ajusta();redesenha()};
@@ -3234,7 +3274,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
       el.innerHTML=achados.length?achados.map((t,i)=>'<button class="sm" data-ach="'+i+'">'+esc(t.s.slice(0,30))+'</button>').join(''):'<span class="hint" style="font-size:12.5px">Não encontrei «'+esc(busca)+'».</span>';
       el.querySelectorAll('[data-ach]').forEach(b=>b.onclick=()=>{const t=achados[+b.dataset.ach];hl=[t.x,t.y];centra(t.x,t.y,3);redesenha()});
       if(achados.length===1){hl=[achados[0].x,achados[0].y];centra(hl[0],hl[1],3);redesenha()}},250)};
-    const carrega=async()=>{msg.textContent='A carregar o esquema…';txtCache=null;$('#mkAch',W0).innerHTML='';
+    const carrega=async()=>{msg.textContent='A carregar o esquema…';{const nm=$('#mkNm',W0);nm.textContent=AX.nome||'(sem esquema)';nm.title=AX.nome||''}txtCache=null;$('#mkAch',W0).innerHTML='';
       try{const b=await pdtBaseEsq(AX.path,AX.page);cb.width=co.width=b.width;cb.height=co.height=b.height;cb.getContext('2d').drawImage(b,0,0);painel();ajusta();redesenha();dica()}
       catch(e){msg.textContent='Não consegui abrir o esquema: '+erroTxt(e)}};
     new ResizeObserver(()=>{if(document.body.contains(W0)&&cb.width&&tr.s===tr.s)aplica()}).observe(vp);
