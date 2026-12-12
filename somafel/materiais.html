@@ -422,6 +422,18 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--soft);border:1px sol
 .mfoot .prim{background:var(--strong);color:var(--onstrong);border-color:var(--strong);font-weight:500}
 .mfoot .del{color:var(--red);border-color:var(--rule)}
 .mfoot .del:hover{border-color:var(--red);background:var(--redbg)}
+#vCmp .cmpG{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+#vCmp .cmpC{position:sticky;top:0;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);padding:12px;display:flex;flex-direction:column;gap:8px}
+#vCmp .cmpCh{display:flex;align-items:baseline;gap:8px;justify-content:space-between}#vCmp .cmpCh b{font-size:15px}
+#vCmp .cmpCl{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--rule);border-radius:5px;padding:7px 8px}
+#vCmp .cmpCt{flex:1;min-width:0}#vCmp .cmpCt input{width:70px;padding:2px 5px;font-size:13px}
+#vCmp .cmpTag{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--soft);color:var(--muted);white-space:nowrap;margin-top:2px}#vCmp .cmpTag.m{background:#E3ECFB;color:#1F4E9E}
+#vCmp .cmpBig{width:100%;padding:9px;font-size:13.5px}#vCmp .cmpBig.pri,#vCmp button.pri{background:var(--brand);border-color:var(--brand);color:#2B3038;font-weight:600}
+#vCmp .sm{padding:3px 9px;font-size:12.5px;white-space:nowrap}#vCmp .cmpQ{width:84px}#vCmp .cmpM{cursor:pointer}#vCmp .cmpM.ab>td{background:var(--verdbg)}#vCmp .cmpD>td{background:var(--paper);padding:6px 8px 10px}
+#vCmp .cmpAg{max-height:240px;overflow:auto;border:1px solid var(--rule);border-radius:5px}
+#vCmp .cmpPb{display:flex;gap:12px;align-items:center;margin-bottom:8px}#vCmp .hint{font-size:12px;color:var(--muted)}
+#cmpBar .cmpSeg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden}#cmpBar .cmpV{border:0;border-radius:0;background:transparent;padding:5px 13px}#cmpBar .cmpV.on{background:var(--ink);color:var(--sheet)}
+@media(max-width:1000px){#vCmp .cmpG{grid-template-columns:1fr}#vCmp .cmpC{position:static}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--strong);color:var(--onstrong);border-left:4px solid var(--brand);padding:9px 16px;border-radius:5px;font-size:13px;max-width:520px;opacity:0;pointer-events:none;transition:opacity .18s}
 #toast.on{opacity:1}
 @media (max-width:900px){ #listaArt{columns:1} }
@@ -820,6 +832,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     <button class="tab" data-v="prod" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-factory"/></svg><span>Produção</span></button>
     <button class="tab" data-v="stko" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Stock</span></button>
     <button class="tab" data-v="aut" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Por auto</span></button>
+    <button class="tab" data-v="cmp" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span>Necessidades</span></button>
     <button class="tab" data-v="mc" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg><span>Comparativos</span></button>
     <button class="tab" data-v="ne" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Notas de encomenda</span></button>
     <button class="tab" data-v="gr" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg><span>Guias de remessa</span></button>
@@ -949,6 +962,11 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
         <span class="n" id="nProd" style="margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted)"></span>
       </div>
       <div class="scroll"><div class="pad" id="prodBox"></div></div>
+    </div>
+
+    <div class="view" id="vCmp">
+      <div class="bar" id="cmpBar"></div>
+      <div class="scroll"><div class="pad" id="cmpBox"></div></div>
     </div>
 
     <div class="view" id="vMC">
@@ -9029,11 +9047,145 @@ window.__nm.ready=nmArranque().catch(function(e){ console.error(e); nmEcra('<div
 
 window.APP={cmdLista:cmdLista,imprimeResumoObra:imprimeResumoObra,faseCurso:faseCurso,resAutHtml:resAutHtml,RES:RES,autDados:autDados,autAoa:autAoa,autoDe:autoDe,autLePrev:autLePrev,autPrevRows:autPrevRows,AUT:AUT,renderAut:renderAut,buildIX:buildIX,get MF(){return MF},exportarMapa:exportarMapa,get OBRAS(){return OBRAS},get oi(){return oi},escolheObra:escolheObra,get ST(){return ST},set ST(v){ST=v},get LIVRO(){return LIVRO},get ITEMS(){return ITEMS},render:render,importWB:importWB,exportar:exportar,calc:calc,look:look};
 
+
+/* ===== Compras › Necessidades: o que há para comprar (por peça, por montagem, por poste) e o cesto ===== */
+var CMP={vista:'mont',f:'',aberto:{},med:null,lendo:false,erro:'',psel:{},verCesto:false};
+async function cmpLeMedicao(forca){
+  if(CMP.lendo||(CMP.med&&!forca))return; if(!NM||!NM.ob||typeof sb==='undefined'){ CMP.erro='Sem ligação à obra.'; return }
+  CMP.lendo=true; CMP.erro='';
+  try{ var r=await sb.from('dados_apps').select('resumo:dados->resumo').eq('obra_id',NM.ob.id).eq('app','medicao').maybeSingle();
+    if(r.error)throw r.error; CMP.med=cmpMonta((r.data&&r.data.resumo)||{}) }
+  catch(e){ CMP.erro='Não consegui ler a Medição da obra: '+(e.message||e) }
+  CMP.lendo=false; if(view==='cmp')renderCmp() }
+/* montagens da Medição (o que falta montar), com o material de UMA montagem e os postes onde está */
+function cmpMonta(R){
+  var M={}, P=[], nomes=R.pecas||{};
+  Object.keys(R.falta||{}).forEach(function(pn){
+    var L=R.falta[pn]||[], np={p:pn,mont:[]};
+    L.forEach(function(x){ var c=x.c||x.k, qn=num(x.q)||0; if(!c||qn<=0)return;
+      var m=M[c]||(M[c]={c:c,d:x.d||'',t:x.t||'',n:0,postes:[],tot:{}});
+      m.n+=qn; m.postes.push({p:pn,q:qn});
+      (x.m||[]).forEach(function(r){ var k=r[0]; if(!k)return; var t=m.tot[k]||(m.tot[k]={cod:k,un:r[1]||'',qt:0,des:nomes[k]||''}); t.qt+=num(r[2]) });
+      np.mont.push({c:c,q:qn}) });
+    if(np.mont.length)P.push(np) });
+  Object.keys(M).forEach(function(c){ var m=M[c]; m.pecas=Object.keys(m.tot).map(function(k){ var t=m.tot[k]; return {cod:t.cod,un:t.un,des:t.des,porUm:t.qt/m.n} }) });
+  return {M:M,P:P,gerado:R.gerado||''} }
+function cmpDes(cod,des){ var it=look(cod); return (it&&it.des)||des||'' }
+function cmpCesto(){ if(!ST.cesto)ST.cesto=[]; return ST.cesto }
+function cmpPed(){ if(!ST.pedMont)ST.pedMont={}; return ST.pedMont }
+/* peças de uma linha do cesto */
+function cmpPecasLinha(l){
+  if(l.t==='peca')return [{cod:l.cod,des:l.des,un:l.un,qt:num(l.qt)}];
+  var m=CMP.med&&CMP.med.M[l.c]; if(!m)return (l.pecas||[]).map(function(x){ return {cod:x.cod,des:x.des,un:x.un,qt:x.porUm*num(l.qt)} });
+  return m.pecas.map(function(x){ return {cod:x.cod,des:cmpDes(x.cod,x.des),un:x.un,qt:x.porUm*num(l.qt)} }) }
+function cmpAgrega(){ var A={}, ord=[];
+  cmpCesto().forEach(function(l){ cmpPecasLinha(l).forEach(function(x){ if(!(x.qt>1e-9))return; var k=keyOf(x.cod||x.des);
+    if(!A[k]){ A[k]={cod:x.cod,des:x.des,un:x.un,qt:0,origem:[]}; ord.push(k) } A[k].qt+=x.qt;
+    var o=l.t==='peca'?'avulso':l.c; if(A[k].origem.indexOf(o)<0)A[k].origem.push(o) }) });
+  return ord.map(function(k){ return A[k] }) }
+function cmpJunta(l){ var C=cmpCesto();
+  var ja=C.filter(function(x){ return x.t===l.t&&(l.t==='peca'?keyOf(x.cod)===keyOf(l.cod):x.c===l.c)&&(x.origem||'')===(l.origem||'') })[0];
+  if(ja)ja.qt=+(num(ja.qt)+num(l.qt)).toFixed(4); else C.push(l);
+  if(l.t!=='peca'){ var m=CMP.med&&CMP.med.M[l.c]; if(m)(ja||l).pecas=m.pecas.map(function(x){ return {cod:x.cod,des:x.des,un:x.un,porUm:x.porUm} }) } }
+function cmpStock(){ var S={}; try{ stockLinhas('').forEach(function(L){ S[L.k]=(S[L.k]||0)+num(L.disp) }) }catch(e){} return S }
+function renderCmp(){
+  if(!$('#cmpBox'))return;
+  if(!CMP.med&&!CMP.lendo&&!CMP.erro)cmpLeMedicao();
+  var V=CMP.vista, b=function(k,t){ return '<button class="cmpV'+(V===k?' on':'')+'" data-cv="'+k+'">'+t+'</button>' };
+  $('#cmpBar').innerHTML='<span class="cmpSeg">'+b('mont','Por montagem')+b('peca','Por peça')+b('poste','Por poste')+'</span>'+
+    '<input id="cmpF" class="grow" placeholder="'+(V==='poste'?'Procurar poste':V==='mont'?'Procurar montagem ou designação':'Procurar código ou designação')+'" value="'+esc(CMP.f)+'" aria-label="Procurar">'+
+    '<button id="cmpTudo" title="Junta ao cesto, peça a peça, tudo o que ainda falta encomendar na obra">+ Tudo o que falta encomendar</button>'+
+    '<button id="cmpRel" title="Volta a ler as montagens da Medição">Atualizar da Medição</button>';
+  var C=cmpCesto(), ag=cmpAgrega(), h='<div class="cmpG"><div class="cmpL">';
+  var f=lower(CMP.f||'');
+  if(V==='peca'){
+    calc(); var SK=cmpStock();
+    var rows=ST.med.filter(function(a){ return !a._dup&&!a.reserva&&(a._qca>1e-9||a._qne>1e-9)&&(!f||lower((a.cod||'')+' '+(a.des||'')).indexOf(f)>-1) });
+    h+='<table class="g cmpT"><thead><tr><th>Código</th><th>Designação</th><th>Un</th><th class="n">Medido + desp.</th><th class="n">Encomendado</th><th class="n">Falta encomendar</th><th class="n" title="Disponível em stock (todas as obras). Só informação.">Stock livre</th><th class="n">Quantidade</th><th></th></tr></thead><tbody>'+
+      rows.slice(0,400).map(function(a){ var i=ST.med.indexOf(a), sk=SK[a._k]||0;
+        return '<tr><td class="c">'+esc(a.cod||'—')+'</td><td class="t">'+esc(a.des||'')+despChip(a)+'</td><td>'+esc(a.un||'')+'</td><td class="n">'+q(a._qca)+'</td><td class="n">'+(q(a._qne)||'—')+'</td>'+
+          '<td class="n"'+(a._fe>1e-9?' style="color:var(--amber);font-weight:600"':'')+'>'+(a._fe>1e-9?q(a._fe):'—')+'</td><td class="n" style="color:var(--muted)">'+(sk>1e-9?q(sk):'—')+'</td>'+
+          '<td class="n"><input class="n cmpQ" data-qp="'+i+'" value="'+(a._fe>1e-9?+a._fe.toFixed(3):'')+'" placeholder="0"></td><td><button class="sm" data-addp="'+i+'">+ Cesto</button></td></tr>' }).join('')+
+      '</tbody></table>'+(rows.length?'':'<div class="empty"><b>Sem peças</b>Ainda não há medição nesta obra, ou nada corresponde à procura.</div>');
+  } else if(CMP.lendo&&!CMP.med){ h+='<div class="empty"><b>A ler a Medição…</b></div>' }
+  else if(CMP.erro){ h+='<div class="empty"><b>'+esc(CMP.erro)+'</b>Podes comprar por peça no separador «Por peça».</div>' }
+  else if(V==='mont'){
+    var P=cmpPed(), L=Object.keys(CMP.med.M).map(function(c){ return CMP.med.M[c] }).filter(function(m){ return !f||lower(m.c+' '+m.d).indexOf(f)>-1 })
+      .sort(function(x,y){ return x.c.localeCompare(y.c,'pt',{numeric:true}) });
+    h+='<table class="g cmpT"><thead><tr><th style="width:22px"></th><th>Montagem</th><th>Designação</th><th class="n">Na obra (por montar)</th><th class="n">Já pedido</th><th class="n">Peças</th><th class="n">Quantidade</th><th></th></tr></thead><tbody>'+
+      L.map(function(m){ var ped=num(P[m.c]), fal=Math.max(0,m.n-ped), ab=!!CMP.aberto[m.c];
+        var r='<tr class="cmpM'+(ab?' ab':'')+'" data-tg="'+esc(m.c)+'"><td>'+(ab?'▾':'▸')+'</td><td class="c"><b>'+esc(m.c)+'</b></td><td class="t">'+esc(m.d)+'<div class="hint">'+m.postes.length+' poste'+(m.postes.length===1?'':'s')+'</div></td><td class="n">'+q(m.n)+'</td>'+
+          '<td class="n">'+(ped?q(ped):'—')+'</td><td class="n">'+m.pecas.length+'</td><td class="n"><input class="n cmpQ" data-qm="'+esc(m.c)+'" value="'+(fal>1e-9?+fal.toFixed(3):'')+'" placeholder="0"></td><td><button class="sm" data-addm="'+esc(m.c)+'">+ Cesto</button></td></tr>';
+        if(ab)r+='<tr class="cmpD"><td></td><td colspan="7"><table class="g"><thead><tr><th>Peça</th><th>Designação</th><th>Un</th><th class="n">Por montagem</th><th class="n">× '+q(fal||m.n)+'</th></tr></thead><tbody>'+
+          m.pecas.map(function(x){ return '<tr><td class="c">'+esc(x.cod)+'</td><td class="t">'+esc(cmpDes(x.cod,x.des))+'</td><td>'+esc(x.un)+'</td><td class="n">'+q(+x.porUm.toFixed(4))+'</td><td class="n">'+q(+(x.porUm*(fal||m.n)).toFixed(3))+'</td></tr>' }).join('')+
+          '</tbody></table><div class="hint" style="margin:6px 0 2px">Postes: '+esc(m.postes.map(function(p){ return p.p+(p.q!==1?' ('+q(p.q)+')':'') }).join(', '))+'</div></td></tr>';
+        return r }).join('')+'</tbody></table>'+(L.length?'':'<div class="empty"><b>Sem montagens</b>A Medição desta obra ainda não tem montagens por montar, ou nada corresponde à procura.</div>');
+  } else {
+    var Ps=CMP.med.P.filter(function(p){ return !f||lower(p.p).indexOf(f)>-1 }), nS=Object.keys(CMP.psel).filter(function(k){ return CMP.psel[k] }).length;
+    h+='<div class="cmpPb"><label><input type="checkbox" id="cmpPall"'+(Ps.length&&Ps.every(function(p){ return CMP.psel[p.p] })?' checked':'')+'> Todos os mostrados</label><span class="hint">'+nS+' poste'+(nS===1?'':'s')+' escolhido'+(nS===1?'':'s')+'</span><span style="flex:1"></span><button class="pri" id="cmpPadd"'+(nS?'':' disabled')+'>+ Juntar as montagens destes postes</button></div>'+
+      '<table class="g cmpT"><thead><tr><th style="width:28px"></th><th>Poste</th><th>Montagens por montar</th></tr></thead><tbody>'+
+      Ps.map(function(p){ return '<tr><td><input type="checkbox" data-ps="'+esc(p.p)+'"'+(CMP.psel[p.p]?' checked':'')+'></td><td class="c"><b>'+esc(p.p)+'</b></td><td class="t">'+esc(p.mont.map(function(x){ return x.c+(x.q!==1?' ×'+q(x.q):'') }).join(' · '))+'</td></tr>' }).join('')+
+      '</tbody></table>';
+  }
+  h+='</div><aside class="cmpC"><div class="cmpCh"><b>Cesto de compra</b><span class="hint">'+C.length+' linha'+(C.length===1?'':'s')+'</span></div>';
+  if(!C.length)h+='<div class="hint" style="padding:10px 2px">Junta montagens inteiras, peças avulsas ou os postes de um troço. Podes misturar.</div>';
+  h+=C.map(function(l,i){ return '<div class="cmpCl"><span class="cmpTag'+(l.t==='peca'?'':' m')+'">'+(l.t==='peca'?'avulso':'montagem')+'</span><div class="cmpCt"><b class="mono">'+esc(l.t==='peca'?(l.cod||'—'):l.c)+'</b> × <input class="n" data-cq="'+i+'" value="'+esc(+num(l.qt).toFixed(3))+'"><div class="hint">'+esc(l.t==='peca'?(l.des||''):((CMP.med&&CMP.med.M[l.c]?CMP.med.M[l.c].d:'')+(l.origem?' · '+l.origem:'')))+'</div></div><button class="x" data-cx="'+i+'" title="Tirar do cesto">×</button></div>' }).join('');
+  if(C.length){
+    h+='<div class="hint" style="margin:8px 2px">'+ag.length+' peças diferentes no total · <button class="lnk" id="cmpVer">'+(CMP.verCesto?'esconder':'ver as peças')+'</button></div>';
+    if(CMP.verCesto)h+='<div class="cmpAg"><table class="g"><tbody>'+ag.map(function(x){ return '<tr><td class="c">'+esc(x.cod)+'</td><td class="t">'+esc(x.des)+'<div class="hint">'+esc(x.origem.join(', '))+'</div></td><td class="n">'+q(+x.qt.toFixed(3))+' '+esc(x.un||'')+'</td></tr>' }).join('')+'</tbody></table></div>';
+    h+='<button class="pri cmpBig" id="cmpMC">Criar mapa comparativo com o cesto</button><button class="cmpBig" id="cmpLimpa">Esvaziar o cesto</button>';
+  }
+  h+='<div class="hint" style="margin-top:10px">O stock é só informação: compra-se a quantidade que escreves. As montagens mantêm o título no comparativo, para a nota de encomenda sair arrumada por montagem.</div></aside></div>';
+  $('#cmpBox').innerHTML=h;
+  /* ligações */
+  $$('#cmpBar [data-cv]').forEach(function(x){ x.onclick=function(){ CMP.vista=x.dataset.cv; CMP.f=''; renderCmp() } });
+  var fi=$('#cmpF'); fi.oninput=function(){ CMP.f=fi.value; clearTimeout(CMP.ft); CMP.ft=setTimeout(function(){ renderCmp(); var g=$('#cmpF'); if(g){ g.focus(); g.setSelectionRange(g.value.length,g.value.length) } },250) };
+  $('#cmpRel').onclick=function(){ CMP.med=null; cmpLeMedicao(true); renderCmp() };
+  $('#cmpTudo').onclick=function(){ calc(); var n=0; ST.med.forEach(function(a){ if(a._dup||a.reserva||!(a._fe>1e-9))return; if(C.some(function(x){ return x.t==='peca'&&keyOf(x.cod)===a._k }))return;
+      cmpJunta({t:'peca',cod:a.cod||'',des:a.des||'',un:a.un||'',qt:+a._fe.toFixed(3)}); n++ });
+    renderCmp(); toast(n?n+' peças juntas ao cesto (tudo o que falta encomendar).':'Não falta encomendar nada, ou já está tudo no cesto.') };
+  $$('#cmpBox [data-addp]').forEach(function(x){ x.onclick=function(){ var a=ST.med[+x.dataset.addp], v=num($('#cmpBox [data-qp="'+x.dataset.addp+'"]').value); if(!(v>0)){ toast('Escreve a quantidade.'); return }
+    cmpJunta({t:'peca',cod:a.cod||'',des:a.des||'',un:a.un||'',qt:v}); renderCmp(); toast((a.cod||a.des)+' × '+q(v)+' no cesto.') } });
+  $$('#cmpBox [data-tg]').forEach(function(tr){ tr.onclick=function(e){ if(e.target.closest('input,button'))return; var c=tr.dataset.tg; CMP.aberto[c]=!CMP.aberto[c]; renderCmp() } });
+  $$('#cmpBox [data-addm]').forEach(function(x){ x.onclick=function(){ var c=x.dataset.addm, i=[].filter.call($$('#cmpBox [data-qm]'),function(e){ return e.dataset.qm===c })[0], v=num(i&&i.value); if(!(v>0)){ toast('Escreve quantas montagens.'); return }
+    cmpJunta({t:'mont',c:c,qt:v,origem:''}); renderCmp(); toast(c+' × '+q(v)+' no cesto.') } });
+  $$('#cmpBox [data-ps]').forEach(function(c){ c.onchange=function(){ CMP.psel[c.dataset.ps]=c.checked; renderCmp() } });
+  var pa=$('#cmpPall'); if(pa)pa.onchange=function(){ CMP.med.P.filter(function(p){ return !f||lower(p.p).indexOf(f)>-1 }).forEach(function(p){ CMP.psel[p.p]=pa.checked }); renderCmp() };
+  var pd=$('#cmpPadd'); if(pd)pd.onclick=function(){ var ps=CMP.med.P.filter(function(p){ return CMP.psel[p.p] }); if(!ps.length)return;
+    var Q={}; ps.forEach(function(p){ p.mont.forEach(function(x){ Q[x.c]=(Q[x.c]||0)+x.q }) });
+    var nomes=ps.map(function(p){ return p.p }), orig='postes '+(nomes.length>4?nomes.slice(0,3).join(', ')+'… ('+nomes.length+')':nomes.join(', '));
+    Object.keys(Q).forEach(function(c){ cmpJunta({t:'mont',c:c,qt:+Q[c].toFixed(4),origem:orig}) }); CMP.psel={};
+    renderCmp(); toast(Object.keys(Q).length+' montagens de '+nomes.length+' poste'+(nomes.length===1?'':'s')+' no cesto.') };
+  $$('#cmpBox [data-cq]').forEach(function(i){ i.onchange=function(){ var v=num(i.value), l=C[+i.dataset.cq]; if(!(v>0)){ C.splice(+i.dataset.cq,1) } else l.qt=v; renderCmp() } });
+  $$('#cmpBox [data-cx]').forEach(function(x){ x.onclick=function(){ C.splice(+x.dataset.cx,1); renderCmp() } });
+  var vc=$('#cmpVer'); if(vc)vc.onclick=function(){ CMP.verCesto=!CMP.verCesto; renderCmp() };
+  var lp=$('#cmpLimpa'); if(lp)lp.onclick=function(){ if(!confirm('Esvaziar o cesto?'))return; ST.cesto=[]; renderCmp() };
+  var mcb=$('#cmpMC'); if(mcb)mcb.onclick=cmpParaMC;
+}
+/* o cesto passa a um mapa comparativo novo: uma linha por peça, com as montagens de onde vem */
+function cmpParaMC(){
+  var C=cmpCesto(); if(!C.length)return; var ag=cmpAgrega(); if(!ag.length){ toast('O cesto não tem peças.'); return }
+  var mt=C.filter(function(l){ return l.t!=='peca' }).map(function(l){ return l.c+' ×'+q(num(l.qt)) });
+  var t=prompt('Título do mapa comparativo:', mt.length?('Montagens '+mt.slice(0,3).join(', ')+(mt.length>3?'…':'')):'Compra de material');
+  if(t==null)return;
+  if(!ST.mcs)ST.mcs=[]; var m=novoMC(ST); m.titulo=t.trim()||'Mapa comparativo';
+  m.itens=ag.map(function(x){ var a=null; ST.med.forEach(function(y){ if(!a&&keyOf(y.cod||y.des)===keyOf(x.cod||x.des))a=y });
+    return {cod:x.cod||'',des:x.des||'',un:x.un||(a?a.un:'')||'',qt:+x.qt.toFixed(3),cs:a?+pu(a).toFixed(4):0,pu:[],mont:x.origem.slice()} });
+  m.cesto=JSON.parse(JSON.stringify(C)); m.obs=mt.length?'Montagens: '+mt.join(', '):'';
+  ST.mcs.push(m); mcSel=m.id;
+  var P=cmpPed(); C.forEach(function(l){ if(l.t!=='peca')P[l.c]=+(num(P[l.c])+num(l.qt)).toFixed(4) });
+  ST.cesto=[]; view='mc'; render();
+  toast('Mapa comparativo «'+m.titulo+'» criado com '+m.itens.length+' peças. Junta os fornecedores e os preços.') }
+(function(){ var _rv=renderView, ult='';
+  renderView=function(){ _rv.apply(this,arguments);
+    if(view==='cmp'){ var v=$('#vCmp'); if(v)v.classList.add('on'); renderCmp() }
+    if(view!==ult){ ult=view; try{ if(parent!==window)parent.postMessage({tipo:'casca-tab',app:'mat',tab:view},location.origin) }catch(e){} } } })();
+
 /* ===== versão TESTE: navegação por grupos + Resumo simples ===== */
 var GRUPOS=[
  {id:'res',t:'Resumo',ic:'i-home',tabs:[['res','Resumo']]},
  {id:'med',t:'Medição',ic:'i-ruler',tabs:[['med','Medições'],['reo','Reorçamentos'],['oc','Outros Custos']]},
- {id:'comp',t:'Compras',ic:'i-scale',tabs:[['mc','Comparativos'],['ne','Notas de encomenda'],['gr','Guias de remessa']]},
+ {id:'comp',t:'Compras',ic:'i-scale',tabs:[['cmp','Necessidades'],['mc','Comparativos'],['ne','Notas de encomenda'],['gr','Guias de remessa']]},
  {id:'obra',t:'Obra',ic:'i-factory',tabs:[['prod','Produção'],['stko','Stock'],['aut','Por auto']]},
  {id:'cruz',t:'Cruzamento',ic:'i-cross',tabs:[['cruz','Cruzamento']]}];
 var SUBLAST={}, RESV2={old:false};

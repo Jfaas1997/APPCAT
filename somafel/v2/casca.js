@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261212b';
+const APPV = '20261212c';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -75,7 +75,7 @@ const I = {
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5', bell: 'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',
   sun: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z', chev: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', down: 'M6 9l6 6 6-6',
-  x: 'M6 6l12 12M18 6L6 18', pin: 'M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z', menu: 'M3 6h18M3 12h18M3 18h18', sair: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', ext: 'M14 3h7v7M21 3l-9 9M19 14v6H4V5h6'
+  x: 'M6 6l12 12M18 6L6 18', cart: 'M3 4h2l2.4 11h11.2L21 7H6.2M9 20.5a1 1 0 100-2 1 1 0 000 2zM18 20.5a1 1 0 100-2 1 1 0 000 2z', pin: 'M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z', menu: 'M3 6h18M3 12h18M3 18h18', sair: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', ext: 'M14 3h7v7M21 3l-9 9M19 14v6H4V5h6'
 };
 const ico = (k, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (I[k] || I.list) + '"/></svg>';
 
@@ -87,7 +87,8 @@ const MOD = {
   proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças de projeto', 'file'], ['preparacao', 'Preparações', 'list'], ['desenhos', 'Desenhos', 'grid'], ['documentos', 'Outros documentos', 'pasta']]]] },
   med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
   rct: { n: 'Medição RCT', ic: 'terra', off: 'rct', app: 'rct', livre: 1, g: [['Obra', [['res', 'Resumo', 'dash'], ['cx', 'Caixas', 'box'], ['exe', 'Execução', 'check'], ['cab', 'Cabos longitudinais', 'cabo'], ['rec', 'Cabo a reclamar', 'rec'], ['mat', 'Materiais', 'grid']]], ['Base de dados', [['mon', 'Base de dados', 'db']]]] },
-  mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]], ['Compras', [['mc', 'Comparativos', 'bars'], ['ne', 'Notas de encomenda', 'file'], ['gr', 'Guias de remessa', 'truck']]]] },
+  mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]]] },
+  cmp: { n: 'Compras', ic: 'cart', off: 'mat', app: 'mat', g: [['Compras', [['cmp', 'Necessidades', 'list'], ['mc', 'Comparativos', 'bars'], ['ne', 'Notas de encomenda', 'file'], ['gr', 'Guias de remessa', 'truck']]]] },
   prod: { n: 'Produção', ic: 'fact', off: 'prod', app: 'prod', g: [['Obra', [['res', 'Resumo', 'dash'], ['pd', 'Partes diárias', 'file'], ['int', 'Interdições', 'clock']]], ['Equipa', [['rec', 'MO e EQ', 'users'], ['pto', 'Ponto', 'cal']]], ['Produção', [['map', 'Mapa de produção', 'grid'], ['art', 'Artigos do contrato', 'list'], ['pla', 'Plano', 'linha'], ['sr', 'Sem rubrica', 'flag']]], ['Faturação', [['aut', 'Autos', 'rec'], ['ana', 'Análise', 'bars'], ['mat', 'Materiais', 'box']]], ['Ambiente', [['amb', 'Resíduos', 'leaf']]]] },
   cons: { n: 'Dimensionamento CAT', ic: 'calc', off: 'cons', app: 'cons', livre: 1, g: [['Cálculo', [['obra', 'Obra', 'home'], ['estr', 'Estruturas da obra', 'poste'], ['consola', 'Consolas', 'calc'], ['poste', 'Postes', 'poste'], ['portico', 'Pórticos', 'portico'], ['rigido', 'Pórticos rígidos', 'portico'], ['caderno', 'Caderno', 'book']]]] }
 };
@@ -106,6 +107,7 @@ function menuObra(o) {
   const obra = [{ k: 'visao', n: 'Visão geral', ic: 'dash', a: { c: 'visao' } }];
   if (ger() && m('pla')) obra.push({ k: 'pla', n: 'Planeamento', ic: 'cal', mod: 'pla' });
   if (m('prod')) obra.push({ k: 'prod', n: MOD.prod.n, ic: MOD.prod.ic, mod: 'prod' });
+  if (m('cmp')) obra.push({ k: 'cmp', n: MOD.cmp.n, ic: MOD.cmp.ic, mod: 'cmp' });
   if (ger()) obra.push({ k: 'qsa', n: 'Qualidade, Seg. e Amb.', ic: 'check', a: { c: 'qsa' } });
   if (ger() && m('proj')) obra.push({ k: 'proj', n: 'Projeto', ic: 'pasta', mod: 'proj' });
   if (ger() && !off('linha', o)) obra.push({ k: 'linha', n: 'Linha', ic: 'linha', a: { c: 'linha' } });
@@ -448,6 +450,12 @@ window.addEventListener('message', async e => {
   if (d.tipo === 'casca-app' && APPF[d.v]) {
     if (d.obra && d.obra !== 'livre' && (!S.obra || S.obra.id !== d.obra)) { largaApps(d.obra); S.obra = S.obras.find(x => x.id === d.obra) || S.obra }
     entraMod(d.v, null, !S.obra); rTop(); return;
+  }
+  if (d.tipo === 'casca-tab' && S.obra && FR && Object.values(FR).some(f => f && f.contentWindow === e.source)) {
+    /* a app mudou de separador por dentro (ex.: o cesto criou um comparativo): o menu acompanha */
+    const k = Object.keys(MOD).find(k => MOD[k].app === d.app && !off(MOD[k].off) && gruposMod(k).some(g => g[1].some(x => x.c === d.tab && !x.x)));
+    if (k && (S.mod !== k || S.sel !== 'm:' + d.tab)) { S.mod = k; S.sel = 'm:' + d.tab; rTop(); escreveHash() }
+    return;
   }
   if (d.tipo === 'casca-vista' && deCentral) {
     if (d.obra && (!S.obra || S.obra.id !== d.obra) && d.v !== 'obras') {
