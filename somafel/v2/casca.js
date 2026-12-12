@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261212e';
+const APPV = '20261212f';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -88,7 +88,7 @@ const MOD = {
   med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
   rct: { n: 'Medição RCT', ic: 'terra', off: 'rct', app: 'rct', livre: 1, g: [['Obra', [['res', 'Resumo', 'dash'], ['cx', 'Caixas', 'box'], ['exe', 'Execução', 'check'], ['cab', 'Cabos longitudinais', 'cabo'], ['rec', 'Cabo a reclamar', 'rec'], ['mat', 'Materiais', 'grid']]], ['Base de dados', [['mon', 'Base de dados', 'db']]]] },
   mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]]] },
-  cmp: { n: 'Compras', ic: 'cart', off: 'mat', app: 'mat', g: [['Compras', [['cmp', 'Necessidades', 'list'], ['mc', 'Comparativos', 'bars'], ['ne', 'Notas de encomenda', 'file'], ['gr', 'Guias de remessa', 'truck']]]] },
+  cmp: { n: 'Compras', ic: 'cart', off: 'mat', app: 'mat', g: [['Compras', [['cmp', 'Necessidades', 'list'], ['mc', 'Comparativos', 'bars'], ['ne', 'Notas de encomenda', 'file'], ['gr', 'Guias de remessa', 'truck']]], ['Qualidade', [['bame', 'BAME', 'check'], ['acp', 'Acompanhamento', 'list']]]] },
   prod: { n: 'Produção', ic: 'fact', off: 'prod', app: 'prod', g: [['Obra', [['res', 'Resumo', 'dash'], ['pd', 'Partes diárias', 'file'], ['int', 'Interdições', 'clock']]], ['Equipa', [['rec', 'MO e EQ', 'users'], ['pto', 'Ponto', 'cal']]], ['Produção', [['map', 'Mapa de produção', 'grid'], ['art', 'Artigos do contrato', 'list'], ['pla', 'Plano', 'linha'], ['sr', 'Sem rubrica', 'flag']]], ['Faturação', [['aut', 'Autos', 'rec'], ['ana', 'Análise', 'bars'], ['mat', 'Materiais', 'box']]], ['Ambiente', [['amb', 'Resíduos', 'leaf']]]] },
   cons: { n: 'Dimensionamento CAT', ic: 'calc', off: 'cons', app: 'cons', livre: 1, g: [['Cálculo', [['obra', 'Obra', 'home'], ['estr', 'Estruturas da obra', 'poste'], ['consola', 'Consolas', 'calc'], ['poste', 'Postes', 'poste'], ['portico', 'Pórticos', 'portico'], ['rigido', 'Pórticos rígidos', 'portico'], ['caderno', 'Caderno', 'book']]]] }
 };
@@ -449,7 +449,7 @@ window.addEventListener('message', async e => {
   const d = e.data, deCentral = FR.central && e.source === FR.central.contentWindow;
   if (d.tipo === 'casca-app' && APPF[d.v]) {
     if (d.obra && d.obra !== 'livre' && (!S.obra || S.obra.id !== d.obra)) { largaApps(d.obra); S.obra = S.obras.find(x => x.id === d.obra) || S.obra }
-    entraMod(d.v, null, !S.obra); rTop(); return;
+    entraMod(d.mod && MOD[d.mod] && MOD[d.mod].app === d.v ? d.mod : d.v, d.sub || null, !S.obra); rTop(); return;
   }
   if (d.tipo === 'casca-tab' && S.obra && FR && Object.values(FR).some(f => f && f.contentWindow === e.source)) {
     /* a app mudou de separador por dentro (ex.: o cesto criou um comparativo): o menu acompanha */

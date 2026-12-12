@@ -444,6 +444,14 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--soft);border:1px sol
 .rmBox{border:1px solid var(--rule);border-radius:5px;padding:8px 10px;margin-bottom:8px;background:var(--paper);display:flex;flex-direction:column;gap:5px;font-size:13px}
 .rmBox .hint{font-size:12px;color:var(--muted)}.rmL{display:flex;gap:10px;align-items:center}
 .rcG{border:1px solid var(--rule);border-radius:6px;padding:9px 11px;display:flex;flex-direction:column;gap:5px}.rcH{display:flex;gap:8px;align-items:center}.rcB{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rcB label{font-size:12.5px;color:var(--muted)}
+#vBame .bmG{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,560px);gap:14px;align-items:start}#vBame tr.on td{background:var(--verdbg)}
+#vBame .bmEd{padding:14px;display:flex;flex-direction:column;gap:7px;position:sticky;top:0}#vBame .bmEh{display:flex;gap:8px;align-items:center}
+#vBame .bmF{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}#vBame .bmF input,#vBame .bmF select{font-size:13px}
+#vBame .bmC2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#vBame .bmS{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:8px;border-top:1px dashed var(--rule);padding-top:8px}
+#vBame .bmAx{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12.5px}#vBame .bmFi{display:flex;gap:8px;align-items:center;font-size:13px;border:1px solid var(--rule);border-radius:5px;padding:5px 8px;margin-bottom:4px}
+#vBame .bmPc{display:flex;flex-wrap:wrap;gap:5px}#vBame .hint,#vAcp .hint{font-size:12px;color:var(--muted)}
+#vAcp .lnk{color:var(--ink);text-decoration:underline;margin-right:4px}#vAcp .acpT{display:flex;gap:26px;margin-bottom:12px}#vAcp .acpT b{display:block;font-family:var(--mono);font-size:20px}#vAcp .acpT span{font-size:12px;color:var(--muted)}
+@media(max-width:1100px){#vBame .bmG{grid-template-columns:1fr}#vBame .bmEd{position:static}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--strong);color:var(--onstrong);border-left:4px solid var(--brand);padding:9px 16px;border-radius:5px;font-size:13px;max-width:520px;opacity:0;pointer-events:none;transition:opacity .18s}
 #toast.on{opacity:1}
 @media (max-width:900px){ #listaArt{columns:1} }
@@ -843,6 +851,8 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     <button class="tab" data-v="stko" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Stock</span></button>
     <button class="tab" data-v="aut" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Por auto</span></button>
     <button class="tab" data-v="cmp" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span>Necessidades</span></button>
+    <button class="tab" data-v="bame" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>BAME</span></button>
+    <button class="tab" data-v="acp" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Acompanhamento</span></button>
     <button class="tab" data-v="mc" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg><span>Comparativos</span></button>
     <button class="tab" data-v="ne" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Notas de encomenda</span></button>
     <button class="tab" data-v="gr" data-n="o"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg><span>Guias de remessa</span></button>
@@ -978,6 +988,9 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
       <div class="bar" id="cmpBar"></div>
       <div class="scroll"><div class="pad" id="cmpBox"></div></div>
     </div>
+
+    <div class="view" id="vBame"><div class="bar" id="bameBar"></div><div class="scroll"><div class="pad" id="bameBox"></div></div></div>
+    <div class="view" id="vAcp"><div class="bar" id="acpBar"></div><div class="scroll"><div class="pad" id="acpBox"></div></div></div>
 
     <div class="view" id="vMC">
       <div class="bar">
@@ -9484,11 +9497,158 @@ function recPreenche(xml,rc){
   window.__cmpT.recDlg=function(g){ recDlg(norm(g)||'(sem guia)',false) }; window.__cmpT.recPreenche=recPreenche; window.__cmpT.abreForm=abreForm; window.__cmpT.zip=carregaZipM; window.__cmpT.vista=function(v){ view=v; renderView() };
 })();
 
+
+/* ===== Compras (fase 4): BAME (lista, ficha, anexos, Excel no modelo), Acompanhamento e resumo para a Qualidade ===== */
+var BAMEX=[['dop','Declaração de Desempenho (DOP)','L30'],['ce','Declaração Conformidade CE','L32'],['cprod','Certificado de Produto','L34'],['cpf','Cert. Controlo Produção Fábrica','L36'],['hom','Doc. Homologação, Classificação, etc.','L38'],['comp','Estudo de Composição','L40'],['ens','Relatório de Ensaios','L42'],['eta','Aprovação Técnica Europeia (ETA)','L44'],
+  ['cemp','Certificado Empresa','V30'],['anpc','Registo Empresa na ANPC (SCI)','V32'],['termo','Termo de Responsabilidade/Garantia','V34'],['ft','Ficha / Especificações Técnicas','V36'],['cat','Catálogos / Manuais','V38'],['amo','Amostra','V40'],['fds','Ficha Dados Segurança','V42'],['out','Outros','V44']];
+var BAMEST=['por submeter','submetido','aprovado','aprovado condicionalmente','não aprovado'];
+var BMS={sel:'',f:''};
+/* documentos da receção a partir dos anexos do BAME: declaração do fabricante, marcação CE, produto certificado, especificações técnicas */
+function bameDocsRec(b){ var a=b.anx||{}; return [!!(a.dop||a.ce),!!a.ce,!!a.cprod,!!a.ft] }
+function bameEstChip(b){ var e=b.estado||'por submeter', c=e==='aprovado'?'ok':e==='não aprovado'?'bad':e==='aprovado condicionalmente'?'wait':'none'; return '<span class="chip '+c+'">'+esc(e)+'</span>' }
+function bameFichPath(b,nome){ return '_org/'+NM.org+'/obras/'+NM.ob.id+'/bame/'+b.id+'/'+Date.now().toString(36)+'_'+String(nome).replace(/[^\w.\- ()]+/g,'_') }
+function renderBame(){
+  if(!$('#bameBox'))return; var L=bames(), f=lower(BMS.f);
+  $('#bameBar').innerHTML='<input id="bmF" class="grow" placeholder="Procurar BAME, material ou peça" value="'+esc(BMS.f)+'"><button id="bmNovo">+ BAME</button><button id="bmModX" title="O Excel do BAME sai preenchido no modelo da organização">Modelo do BAME…</button>';
+  var vis=L.filter(function(b){ return !f||lower([b.num,b.prov,b.mat,b.marcaProp,(b.pecas||[]).join(' ')].join(' ')).indexOf(f)>-1 });
+  var b=L.filter(function(x){ return x.id===BMS.sel })[0]||vis[0];
+  var h='<div class="bmG"><div class="card" style="padding:0"><table class="g" style="width:100%"><thead><tr><th>N.º</th><th>Material</th><th class="n">Peças</th><th>Estado</th><th class="n">Anexos</th><th class="n">Receções</th></tr></thead><tbody>'+
+    (vis.length?vis.map(function(x){ var nr=receps().filter(function(r){ return r.bame===x.id }).length;
+      return '<tr class="cl'+(b&&x.id===b.id?' on':'')+'" data-bms="'+esc(x.id)+'"><td class="c"><b>'+esc(x.num?('Nº '+x.num):x.prov)+'</b>'+(x.num?'':'<div class="hint">provisório</div>')+'</td><td class="t">'+esc(x.mat||'(sem material)')+'</td><td class="n">'+(x.pecas||[]).length+'</td><td>'+bameEstChip(x)+'</td><td class="n">'+((x.fich||[]).length||'—')+'</td><td class="n">'+(nr||'—')+'</td></tr>' }).join('')
+      :'<tr><td colspan="6"><div class="empty"><b>Sem BAME nesta obra</b>Criam-se ao emitir uma proposta de NE, ou aqui em «+ BAME».</div></td></tr>')+'</tbody></table></div>';
+  if(b){
+    var fld=function(k,t,ph){ return '<label class="bmF">'+t+'<input data-bf="'+k+'" value="'+esc(b[k]||'')+'" placeholder="'+esc(ph||'')+'"></label>' };
+    var anx=b.anx||{};
+    h+='<div class="card bmEd"><div class="bmEh"><b style="font-size:16px">'+esc(b.num?('BAME Nº '+b.num):(b.prov+' (provisório)'))+'</b>'+bameEstChip(b)+'<span style="flex:1"></span><button id="bmXls">Excel do BAME</button><button class="x" id="bmDel" title="Apagar este BAME">×</button></div>'+
+      '<div class="bmC2">'+fld('num','N.º definitivo','vazio até ser numerado')+'<label class="bmF">Estado<select data-bf="estado">'+BAMEST.map(function(e){ return '<option'+((b.estado||'por submeter')===e?' selected':'')+'>'+e+'</option>' }).join('')+'</select></label></div>'+
+      '<div class="bmS">Material previsto</div>'+fld('mat','Identificação do material/equipamento')+fld('local','Localização na obra','ex.: Trabalhos de Catenária entre …')+
+      '<div class="bmC2">'+fld('refLP','Ref.ª da lista de preços','rubrica')+fld('refCT','Ref.ª cond. técnicas específicas','ex.: GR.IT.GER.002-13 v.08')+'</div>'+fld('marcaProj','Marca/modelo de projeto','N.A.')+
+      '<div class="bmS">Material proposto</div><div class="bmC2">'+fld('marcaProp','Marca / modelo')+fld('fab','Fabricante (vai para a receção)')+'</div>'+fld('caract','Características')+
+      '<div class="bmS">Anexos (o que o BAME leva)</div><div class="bmAx">'+BAMEX.map(function(a){ return '<label><input type="checkbox" data-ba="'+a[0]+'"'+(anx[a[0]]?' checked':'')+'> '+esc(a[1])+'</label>' }).join('')+'</div>'+fld('outros','Outros (qual)')+
+      fld('alt','Alterações às características mínimas de projeto (justificação)')+fld('obs','Observações')+
+      '<div class="bmS">Ficheiros (DC, FT, certificados…) <span class="hint">vão junto com a receção</span></div><div id="bmFich">'+
+        ((b.fich||[]).map(function(x,i){ return '<div class="bmFi"><span>'+esc(x.nome)+'</span><span style="flex:1"></span><button data-bfo="'+i+'">Abrir</button><button class="x" data-bfx="'+i+'">×</button></div>' }).join('')||'<div class="hint">Sem ficheiros.</div>')+
+      '</div><button id="bmUp">+ Juntar ficheiros…</button>'+
+      '<div class="bmS">Peças que este BAME cobre</div><div class="bmPc">'+(b.pecas||[]).map(function(c,i){ var it=look(c); return '<span class="chip">'+esc(c)+(it?' · '+esc(it.des):'')+' <button class="x" data-bpx="'+i+'">×</button></span>' }).join('')+'</div>'+
+      '<div class="row" style="gap:6px;margin-top:6px"><input id="bmPAdd" list="bmDl" placeholder="código da peça" style="width:200px"><button id="bmPOk">Juntar peça</button><datalist id="bmDl">'+ST.med.filter(function(a){ return a.cod }).map(function(a){ return '<option value="'+esc(a.cod)+'">'+esc(a.des||'')+'</option>' }).join('')+'</datalist></div>'+
+      '<div class="bmS">Receções deste BAME</div>'+(receps().filter(function(r){ return r.bame===b.id }).map(function(r){ return '<div class="bmFi"><span>'+esc(recNum(r))+' · guia '+esc(r.guia)+' · '+esc(r.data)+'</span><span style="flex:1"></span><button data-brw="'+esc(r.id)+'">Word + certificados</button></div>' }).join('')||'<div class="hint">Ainda sem receções.</div>')+
+      '</div>';
+  }
+  h+='</div>';
+  $('#bameBox').innerHTML=h;
+  var fi=$('#bmF'); fi.oninput=function(){ BMS.f=fi.value; clearTimeout(BMS.t); BMS.t=setTimeout(function(){ renderBame(); var g=$('#bmF'); g.focus(); g.setSelectionRange(g.value.length,g.value.length) },250) };
+  $('#bmNovo').onclick=function(){ var nb=bameNovo('',[]); BMS.sel=nb.id; renderBame(); var m=$('[data-bf="mat"]'); if(m)m.focus() };
+  $('#bmModX').onclick=function(){ modeloCarrega(bameModPath(),'.xlsx','Modelo do BAME guardado.') };
+  $$('#bameBox [data-bms]').forEach(function(tr){ tr.onclick=function(){ BMS.sel=tr.dataset.bms; renderBame() } });
+  if(!b)return;
+  $$('#bameBox [data-bf]').forEach(function(e){ e.onchange=function(){ b[e.dataset.bf]=e.value.trim(); renderBame() } });
+  $$('#bameBox [data-ba]').forEach(function(e){ e.onchange=function(){ if(!b.anx)b.anx={}; b.anx[e.dataset.ba]=e.checked; if(!e.checked)delete b.anx[e.dataset.ba] } });
+  $$('#bameBox [data-bpx]').forEach(function(e){ e.onclick=function(){ b.pecas.splice(+e.dataset.bpx,1); renderBame() } });
+  $('#bmPOk').onclick=function(){ var c=$('#bmPAdd').value.trim(); if(!c)return; var o=bameDe(c); if(o&&o!==b){ if(!confirm(c+' já está no '+bameNum(o)+'. Passar para este?'))return; o.pecas=o.pecas.filter(function(x){ return keyOf(x)!==keyOf(c) }) } if(!b.pecas.some(function(x){ return keyOf(x)===keyOf(c) }))b.pecas.push(c); delete bameNA()[keyOf(c)]; renderBame() };
+  $('#bmDel').onclick=function(){ if(receps().some(function(r){ return r.bame===b.id })){ toast('Este BAME já tem receções: não se apaga.'); return } if(!confirm('Apagar '+bameNum(b)+'? As peças ficam sem BAME.'))return; ST.bames=bames().filter(function(x){ return x!==b }); BMS.sel=''; renderBame() };
+  $('#bmXls').onclick=function(){ bameExcel(b) };
+  $('#bmUp').onclick=function(){ var i=document.createElement('input'); i.type='file'; i.multiple=true; i.onchange=async function(){ var n=0; for(var k=0;k<i.files.length;k++){ var f=i.files[k], pth=bameFichPath(b,f.name);
+      var r=await sb.storage.from('documentos').upload(pth,f,{upsert:false,contentType:f.type||'application/octet-stream'}); if(r.error){ toast('Falhou «'+f.name+'»: '+r.error.message); continue } (b.fich=b.fich||[]).push({nome:f.name,path:pth}); n++ }
+    renderBame(); if(n)toast(n+' ficheiro'+(n===1?'':'s')+' juntos ao BAME.') }; i.click() };
+  $$('#bameBox [data-bfo]').forEach(function(e){ e.onclick=async function(){ var x=b.fich[+e.dataset.bfo], u=await sb.storage.from('documentos').createSignedUrl(x.path,600); if(u.error){ toast(u.error.message); return } window.open(u.data.signedUrl,'_blank') } });
+  $$('#bameBox [data-bfx]').forEach(function(e){ e.onclick=async function(){ var x=b.fich[+e.dataset.bfx]; if(!confirm('Tirar «'+x.nome+'» deste BAME?'))return; await sb.storage.from('documentos').remove([x.path]); b.fich.splice(+e.dataset.bfx,1); renderBame() } });
+  $$('#bameBox [data-brw]').forEach(function(e){ e.onclick=function(){ var r=receps().filter(function(x){ return x.id===e.dataset.brw })[0]; if(r)recWord(r) } });
+}
+/* modelos da organização (Word da receção, Excel do BAME) */
+function bameModPath(){ return '_org/'+NM.org+'/modelos/bame_modelo.xlsx' }
+function modeloCarrega(path,ext,msg){ return new Promise(function(res){ var i=document.createElement('input'); i.type='file'; i.accept=ext;
+  i.onchange=async function(){ var f=i.files[0]; if(!f){ res(false); return } if(f.name.toLowerCase().slice(-ext.length)!==ext){ toast('Escolhe o modelo em '+ext+'.'); res(false); return }
+    var r=await sb.storage.from('documentos').upload(path,f,{upsert:true,contentType:ext==='.xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    if(r.error){ toast('Não consegui guardar o modelo: '+r.error.message); res(false); return } toast(msg); res(true) }; i.click() }) }
+async function modeloBuf(path,ext,nome){ var r=await sb.storage.from('documentos').download(path);
+  if(r.error||!r.data){ if(!confirm('Ainda não há '+nome+' nesta organização. Escolher agora o ficheiro '+ext+' do modelo?'))return null; if(!await modeloCarrega(path,ext,'Modelo guardado.'))return null; r=await sb.storage.from('documentos').download(path); if(r.error)throw r.error }
+  return await r.data.arrayBuffer() }
+function baixa(blob,nome){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=String(nome).replace(/[\\\/:*?"<>|]/g,'-'); document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove() },3000) }
+/* escreve valores em células de uma folha xlsx (mantém estilos, logótipos e linhas do modelo) */
+function xlsxPoe(xml,V){
+  var N='http://schemas.openxmlformats.org/spreadsheetml/2006/main', d=new DOMParser().parseFromString(xml,'application/xml'), sd=d.getElementsByTagNameNS(N,'sheetData')[0];
+  var col=function(ref){ var m=/^([A-Z]+)/.exec(ref)[1], n=0; for(var i=0;i<m.length;i++)n=n*26+m.charCodeAt(i)-64; return n };
+  Object.keys(V).forEach(function(ref){ var rn=+/\d+$/.exec(ref)[0], rows=[].slice.call(sd.getElementsByTagNameNS(N,'row')), row=rows.filter(function(r){ return +r.getAttribute('r')===rn })[0];
+    if(!row){ row=d.createElementNS(N,'row'); row.setAttribute('r',rn); var nx=rows.filter(function(r){ return +r.getAttribute('r')>rn })[0]; sd.insertBefore(row,nx||null) }
+    var cs=[].slice.call(row.getElementsByTagNameNS(N,'c')), c=cs.filter(function(x){ return x.getAttribute('r')===ref })[0];
+    if(!c){ c=d.createElementNS(N,'c'); c.setAttribute('r',ref); var nc=cs.filter(function(x){ return col(x.getAttribute('r'))>col(ref) })[0]; row.insertBefore(c,nc||null) }
+    [].slice.call(c.childNodes).forEach(function(k){ c.removeChild(k) }); var v=V[ref];
+    if(v===''||v==null){ c.removeAttribute('t'); return }
+    c.setAttribute('t','inlineStr'); var is=d.createElementNS(N,'is'), t=d.createElementNS(N,'t'); t.setAttribute('xml:space','preserve'); t.textContent=String(v); is.appendChild(t); c.appendChild(is) });
+  return new XMLSerializer().serializeToString(d) }
+function partes(txt,n,max){ var w=String(txt||'').split(/\s+/), L=[''], i=0; w.forEach(function(x){ if((L[i]+' '+x).trim().length>max&&L[i]&&i<n-1){ i++; L[i]='' } L[i]=(L[i]+' '+x).trim() }); while(L.length<n)L.push(''); return L }
+async function bameExcel(b){
+  try{ var buf=await modeloBuf(bameModPath(),'.xlsx','modelo do BAME'); if(!buf)return; await carregaZipM();
+    var z=await JSZip.loadAsync(buf), wbx=await z.file('xl/workbook.xml').async('string'), rels=await z.file('xl/_rels/workbook.xml.rels').async('string');
+    var rid=(/<sheet [^>]*r:id="([^"]+)"/.exec(wbx)||[])[1], alvo=(new RegExp('Id="'+rid+'"[^>]*Target="([^"]+)"').exec(rels)||new RegExp('Target="([^"]+)"[^>]*Id="'+rid+'"').exec(rels)||[])[1]||'worksheets/sheet1.xml';
+    var sp='xl/'+alvo.replace(/^\/?xl\//,''), xml=await z.file(sp).async('string');
+    var V={U2:b.num||'',G13:b.mat||'',G15:b.local||'',G17:b.refLP||'',G19:b.refCT||'',G21:b.marcaProj||'N.A.',E25:b.marcaProp||'',E27:b.caract||'',O44:b.outros?'('+b.outros+')':''};
+    BAMEX.forEach(function(a){ V[a[2]]=(b.anx||{})[a[0]]?'x':'' });
+    var al=partes(b.alt,3,115); V.A53=al[0]; V.A55=al[1]; V.A57=al[2];
+    var ob=partes(b.obs,4,110); V.E69=ob[0]; V.B71=ob[1]; V.B73=ob[2]; V.B75=ob[3];
+    z.file(sp,xlsxPoe(xml,V));
+    var blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    baixa(blob,'BAME Nº '+(b.num||'XX')+' - '+(b.mat||'material').toUpperCase()+'.xlsx'); toast('Excel do BAME '+(b.num?'Nº '+b.num:'(n.º em branco)')+'.')
+  }catch(e){ toast('Não consegui gerar o BAME: '+(e.message||e)) } }
+/* Acompanhamento: por material encomendado nesta obra, BAME e receção (✓ feito · ⚠ em falta · — não se aplica) */
+var ACP={f:'',so:false};
+function acpLinhas(){
+  calcRec(); var P={}, ord=[];
+  ST.ne.forEach(function(r){ var k=rowKey(r); if(!P[k]){ var it=look(r.cod), a0=null; ST.med.forEach(function(m){ if(!a0&&keyOf(m.cod||m.des)===keyOf(r.cod||r.des))a0=m }); P[k]={cod:r.cod||'',des:(it&&it.des)||r.des||(a0&&a0.des)||'',enc:0,rec:0,ne:[],mont:[]}; ord.push(k) } var x=P[k]; x.enc+=num(r.qt); x.rec+=num(r._rec); if(r.ne&&x.ne.indexOf(r.ne)<0)x.ne.push(r.ne); if(r.mont&&x.mont.indexOf(r.mont)<0)x.mont.push(r.mont) });
+  return ord.map(function(k){ var x=P[k], NA=bameNA()[keyOf(x.cod||x.des)], b=x.cod?bameDe(x.cod):null;
+    x.bame=NA?'na':b?(b.estado==='aprovado'?'ok':b.estado==='não aprovado'?'mau':'pend'):'falta'; x.b=b;
+    var guias={}; ST.gr.forEach(function(g){ if(rowKey(g)===k)guias[norm(g.guia)||'(sem guia)']=1 });
+    var gs=Object.keys(guias), fe=0; gs.forEach(function(gk){ var R=recGrupos(gk); R.grupos.forEach(function(g){ if((g.rec||g.sem)&&g.itens.some(function(i){ return rowKey(i)===k }))fe++ }) });
+    x.recQ=NA?'na':!gs.length?'nada':fe>=gs.length?'ok':'falta'; x.ng=gs.length; x.nf=fe; return x }) }
+function renderAcp(){
+  if(!$('#acpBox'))return; var L=acpLinhas(), f=lower(ACP.f);
+  $('#acpBar').innerHTML='<input id="acpF" class="grow" placeholder="Procurar código, material, NE ou montagem" value="'+esc(ACP.f)+'"><label style="white-space:nowrap"><input type="checkbox" id="acpSo"'+(ACP.so?' checked':'')+'> só com avisos</label>';
+  var vis=L.filter(function(x){ return (!f||lower([x.cod,x.des,x.ne.join(' '),x.mont.join(' ')].join(' ')).indexOf(f)>-1)&&(!ACP.so||x.bame==='falta'||x.bame==='mau'||x.recQ==='falta') });
+  var ic=function(v,t){ return v==='ok'?'<span class="chip ok" title="'+esc(t||'')+'">✓</span>':v==='na'?'<span class="chip none" title="não se aplica">—</span>':v==='nada'?'<span class="hint">ainda nada recebido</span>':v==='pend'?'<span class="chip wait" title="'+esc(t||'')+'">'+esc(t||'pendente')+'</span>':'<span class="chip bad" title="'+esc(t||'em falta')+'">⚠ '+esc(t||'em falta')+'</span>' };
+  var nB=L.filter(function(x){ return x.bame==='falta' }).length, nR=L.filter(function(x){ return x.recQ==='falta' }).length;
+  $('#acpBox').innerHTML='<div class="acpT"><div><b>'+L.length+'</b><span>materiais encomendados</span></div><div><b style="color:var(--amber)">'+nB+'</b><span>sem BAME</span></div><div><b style="color:var(--amber)">'+nR+'</b><span>com receção por fazer</span></div></div>'+
+    '<table class="g" style="width:100%"><thead><tr><th>Código</th><th>Material</th><th>Montagem</th><th>NE</th><th class="n">Encomendado</th><th class="n">Recebido</th><th>BAME</th><th>Receção</th></tr></thead><tbody>'+
+    vis.map(function(x){ return '<tr><td class="c">'+esc(x.cod)+'</td><td class="t">'+esc(x.des)+'</td><td class="c">'+esc(x.mont.join(', '))+'</td><td class="c">'+esc(x.ne.join(', '))+'</td><td class="n">'+q(x.enc)+'</td><td class="n">'+(q(x.rec)||'—')+'</td>'+
+      '<td>'+(x.b?'<button class="lnk" data-acb="'+esc(x.b.id)+'">'+esc(x.b.num?'Nº '+x.b.num:x.b.prov)+'</button> ':'')+ic(x.bame,x.b?x.b.estado:'sem BAME')+'</td><td>'+ic(x.recQ,x.recQ==='falta'?(x.nf+'/'+x.ng+' guias'):'')+'</td></tr>' }).join('')+'</tbody></table>'+
+    (vis.length?'':'<div class="empty"><b>Nada a mostrar</b>Os materiais aparecem aqui quando entram numa nota de encomenda.</div>');
+  var fi=$('#acpF'); fi.oninput=function(){ ACP.f=fi.value; clearTimeout(ACP.t); ACP.t=setTimeout(function(){ renderAcp(); var g=$('#acpF'); g.focus(); g.setSelectionRange(g.value.length,g.value.length) },250) };
+  $('#acpSo').onchange=function(e){ ACP.so=e.target.checked; renderAcp() };
+  $$('#acpBox [data-acb]').forEach(function(b){ b.onclick=function(){ BMS.sel=b.dataset.acb; view='bame'; renderView() } }) }
+(function(){
+  var _rv=renderView;
+  renderView=function(){ _rv.apply(this,arguments);
+    if(view==='bame'){ var v=$('#vBame'); if(v)v.classList.add('on'); renderBame() }
+    if(view==='acp'){ var v2=$('#vAcp'); if(v2)v2.classList.add('on'); renderAcp() } };
+  /* receção: Word + certificados do BAME num ZIP */
+  var _rw=recWord;
+  recWord=async function(rc){
+    var b=rc.bame&&bames().filter(function(x){ return x.id===rc.bame })[0];
+    if(!b||!(b.fich||[]).length)return _rw(rc);
+    try{ var buf=await modeloBuf(recModPath(),'.docx','modelo da receção'); if(!buf)return; await carregaZipM();
+      var z=await JSZip.loadAsync(buf), xml=await z.file('word/document.xml').async('string'); z.file('word/document.xml',recPreenche(xml,rc));
+      var docx=await z.generateAsync({type:'arraybuffer'}), nome=('Rececao '+(rc.num||rc.prov)+' - guia '+(rc.guia||'')).replace(/[\\\/:*?"<>|]/g,'-');
+      var Z=new JSZip(); Z.file(nome+'.docx',docx); var falhou=0;
+      for(var i=0;i<b.fich.length;i++){ var r=await sb.storage.from('documentos').download(b.fich[i].path); if(r.error||!r.data){ falhou++; continue } Z.file('Anexos BAME '+(b.num||b.prov)+'/'+b.fich[i].nome,await r.data.arrayBuffer()) }
+      baixa(await Z.generateAsync({type:'blob'}),nome+'.zip'); toast('Receção '+(rc.num||rc.prov)+' com '+(b.fich.length-falhou)+' certificado(s) do BAME.'+(falhou?' '+falhou+' não abriram.':''))
+    }catch(e){ toast('Não consegui gerar a receção: '+(e.message||e)) } };
+  /* a receção marca os documentos que o BAME tem (anexos da ficha) */
+  var _rp=recPreenche;
+  recPreenche=function(xml,rc){ var b=rc.bame&&bames().filter(function(x){ return x.id===rc.bame })[0]; if(b&&b.anx)b.docs=bameDocsRec(b); return _rp(xml,rc) };
+  /* resumo para a Qualidade (Central › Qualidade, Seg. e Amb.) */
+  var _nr=nmResumoMat;
+  nmResumoMat=function(){ var r=_nr.apply(this,arguments);
+    try{ var A=acpLinhas(); r.qual={bames:bames().map(function(b){ return {id:b.id,num:b.num||'',prov:b.prov,mat:b.mat||'',estado:b.estado||'por submeter',pecas:(b.pecas||[]).length,fich:(b.fich||[]).length,rec:receps().filter(function(x){ return x.bame===b.id }).length} }),
+      receps:receps().map(function(x){ var b=bames().filter(function(y){ return y.id===x.bame })[0]; return {num:x.num||'',prov:x.prov,guia:x.guia,data:x.data,bame:b?(b.num?'Nº '+b.num:b.prov):'',mat:b?b.mat:'',n:(x.itens||[]).length} }),
+      semBame:A.filter(function(x){ return x.bame==='falta' }).length,semRec:A.filter(function(x){ return x.recQ==='falta' }).length,materiais:A.length} }catch(e){}
+    return r };
+  window.__cmpT.bameExcel=bameExcel; window.__cmpT.xlsxPoe=xlsxPoe;
+})();
+
 /* ===== versão TESTE: navegação por grupos + Resumo simples ===== */
 var GRUPOS=[
  {id:'res',t:'Resumo',ic:'i-home',tabs:[['res','Resumo']]},
  {id:'med',t:'Medição',ic:'i-ruler',tabs:[['med','Medições'],['reo','Reorçamentos'],['oc','Outros Custos']]},
- {id:'comp',t:'Compras',ic:'i-scale',tabs:[['cmp','Necessidades'],['mc','Comparativos'],['ne','Notas de encomenda'],['gr','Guias de remessa']]},
+ {id:'comp',t:'Compras',ic:'i-scale',tabs:[['cmp','Necessidades'],['mc','Comparativos'],['ne','Notas de encomenda'],['gr','Guias de remessa'],['bame','BAME'],['acp','Acompanhamento']]},
  {id:'obra',t:'Obra',ic:'i-factory',tabs:[['prod','Produção'],['stko','Stock'],['aut','Por auto']]},
  {id:'cruz',t:'Cruzamento',ic:'i-cross',tabs:[['cruz','Cruzamento']]}];
 var SUBLAST={}, RESV2={old:false};

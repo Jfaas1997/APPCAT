@@ -1398,11 +1398,11 @@ async function qsaArvore(o){
 async function vQsa(){
   const o=S.obra;titulo('Qualidade, Segurança e Ambiente',o.centro_custo);$('#hSub').textContent=o.nome;
   const pg=$('#pg');pg.innerHTML='<div class="vz vz2 vzQ"><div id="qsaBox">'+Mov.skel(4)+'</div></div>';
-  let G=[],PD=[];
-  try{const [g,d]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd,map:dados->st->qsaMap').eq('obra_id',o.id).eq('app','producao').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[];QSA.map=(d&&d.data&&d.data.map)||{}}
+  let G=[],PD=[],MQ=null;
+  try{const [g,d,mq]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd,map:dados->st->qsaMap').eq('obra_id',o.id).eq('app','producao').maybeSingle(),sb.from('dados_apps').select('q:dados->resumo->qual').eq('obra_id',o.id).eq('app','materiais').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[];QSA.map=(d&&d.data&&d.data.map)||{};MQ=(mq&&mq.data&&mq.data.q)||null}
   catch(e){$('#qsaBox').innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
   if(S.vista!=='qsa'||!S.obra||S.obra.id!==o.id)return;
-  S.QSA={G,PD};qsaPinta()}
+  S.QSA={G,PD,MQ};qsaPinta()}
 /* um registo conta se a parte diária ainda tem rubricas dessa ficha (como na Produção), se foi acrescentado à mão, ou se já foi impresso/guardado/assinado */
 function qsaAtivo(p,c,q){if(q.anexo||q.manual||q.bloq)return true;if((p.qsaFora||{})[c])return false;const pr=String((QSA.map||{})[c]||'').split(/[,;\n]+/).map(x=>x.replace(/\s+/g,'').toUpperCase()).filter(Boolean);
   return pr.length&&(p.lin||[]).some(l=>{const k=String(l.cod||'').replace(/\s+/g,'').toUpperCase();return k&&!l.semRub&&pr.some(x=>k.indexOf(x)===0)})}
@@ -1439,12 +1439,19 @@ function qsaPinta(){
   const btn=(on)=>'font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:999px;cursor:pointer;'+(on?'background:var(--ink);color:var(--sheet);border:1px solid var(--ink);font-weight:600':'background:var(--sheet);color:var(--ink);border:1px solid var(--rule)');
   const tab=(k,n,c)=>'<button data-qt="'+k+'" style="font:inherit;font-size:14.5px;padding:10px 14px;border:0;border-bottom:3px solid '+(QSA.tab===k?'#F9D115':'transparent')+';background:transparent;color:var(--ink);cursor:pointer;'+(QSA.tab===k?'font-weight:600':'')+'">'+n+' <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">'+c+'</span></button>';
   const nAr=k=>QSA.tab==='proc'?P.filter(p=>!k||p.ar===k).length:regs.filter(r=>!k||arOf(r.c)===k).length;
-  let h='<div style="display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:12px">'+tab('proc','Procedimentos',P.length)+tab('fich','Fichas de controlo',regs.length)+'</div>'+
+  let h='<div style="display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:12px">'+tab('proc','Procedimentos',P.length)+tab('fich','Fichas de controlo',regs.length)+tab('mat','Materiais (BAME e receções)',S.QSA.MQ?(S.QSA.MQ.bames||[]).length:0)+'</div>'+
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">'+
     [['','Todas'],['Q','Qualidade'],['S','Segurança'],['A','Ambiente']].map(a=>'<button data-qa="'+a[0]+'" style="'+btn(ar===a[0])+'">'+a[1]+' <span style="opacity:.6;font-family:var(--mono);font-size:11.5px">'+nAr(a[0])+'</span></button>').join('')+
     '<input id="qsaQ" value="'+esc(QSA.q||'')+'" placeholder="Procurar por código ou título…" style="flex:1 1 180px;max-width:300px;min-width:140px;margin-left:6px">'+
     '<span style="flex:1"></span>'+(ger?'<button class="sm" id="qsaFic">Carregar ficheiros…</button><button class="pri" id="qsaPasta" title="Escolhe a pasta da Qualidade, da Segurança ou do Ambiente da obra">Carregar pasta…</button>':'')+'</div>';
-  if(QSA.tab==='proc'){
+  if(QSA.tab==='mat'){
+    const M=S.QSA.MQ||{},B=M.bames||[],R=M.receps||[],est=e=>'<span style="font-size:12px;padding:2px 8px;border-radius:999px;'+(e==='aprovado'?'background:#E3F4EA;color:#17663A':e==='não aprovado'?'background:#FDEDE4;color:#9A3412':e==='aprovado condicionalmente'?'background:#FFF1BF;color:#5C4A00':'background:#EEF0F3;color:#3A4250')+'">'+esc(e)+'</span>';
+    h+='<div style="display:flex;gap:26px;margin-bottom:12px;flex-wrap:wrap"><div><b class="mono" style="font-size:20px">'+(M.materiais||0)+'</b><div class="hint">materiais encomendados</div></div><div><b class="mono" style="font-size:20px;color:#9A3412">'+(M.semBame||0)+'</b><div class="hint">sem BAME</div></div><div><b class="mono" style="font-size:20px;color:#9A3412">'+(M.semRec||0)+'</b><div class="hint">com receção por fazer</div></div><span style="flex:1"></span><button class="pri" id="qsaCmp">Abrir em Compras</button></div>'+
+      '<div style="display:flex;flex-direction:column;gap:12px"><div class="card qsaL"><div style="padding:10px 14px;border-bottom:1px solid var(--rule)"><b>BAME</b> <span class="hint">boletins de aprovação de materiais</span></div>'+
+      (B.length?'<table class="ctab"><thead><tr><th>N.º</th><th>Material</th><th>Estado</th><th>Peças</th><th>Anexos</th><th>Receções</th></tr></thead><tbody>'+B.map(b=>'<tr><td class="mono"><b>'+esc(b.num?'Nº '+b.num:b.prov)+'</b></td><td>'+esc(b.mat)+'</td><td>'+est(b.estado)+'</td><td class="mono">'+b.pecas+'</td><td class="mono">'+(b.fich||'—')+'</td><td class="mono">'+(b.rec||'—')+'</td></tr>').join('')+'</tbody></table>':'<p class="hint" style="margin:12px 14px">Ainda não há BAME. Criam-se em Compras, ao emitir uma proposta de NE.</p>')+'</div>'+
+      '<div class="card qsaL"><div style="padding:10px 14px;border-bottom:1px solid var(--rule)"><b>Receções de materiais</b> <span class="hint">IMPOS.CAOB.1350.014</span></div>'+
+      (R.length?'<table class="ctab"><thead><tr><th>N.º</th><th>Data</th><th>Guia</th><th>BAME</th><th>Material</th></tr></thead><tbody>'+R.map(r=>'<tr><td class="mono"><b>'+esc(r.num||r.prov)+'</b>'+(r.num?'':' <span class="hint">provisória</span>')+'</td><td class="mono">'+esc(String(r.data||'').split('-').reverse().join('/'))+'</td><td class="mono">'+esc(r.guia)+'</td><td class="mono">'+esc(r.bame||'—')+'</td><td>'+esc(r.mat||'')+'</td></tr>').join('')+'</tbody></table>':'<p class="hint" style="margin:12px 14px">Ainda não há receções. Fazem-se em Compras, ao guardar uma guia de remessa.</p>')+'</div></div>';
+  }else if(QSA.tab==='proc'){
     if(!P.length){h+='<div class="card"><h3 style="margin:0 0 6px">Ainda não há documentos nesta obra</h3><p class="hint" style="margin:0">Carrega a pasta da <b>Qualidade</b> (cada PO é um procedimento: ME, IMPOS, PMM, plano de controlo), a da <b>Segurança</b> (PTRE e RIP, em PDF e Excel) e a do <b>Ambiente</b>. As fichas IMPOS e os RIP passam a ser os modelos dos registos das partes diárias.</p></div>';box.innerHTML=h;qsaLiga();return}
     const sel=vis.find(p=>p.k===QSA.sel)||vis[0];
     h+='<div class="qsaG qsaGp"><div class="card qsaL"><table class="ctab"><thead><tr><th style="width:80px">Código</th><th>Procedimento / documento</th><th style="width:96px">Área</th><th style="width:200px">Documentos</th><th style="width:96px">Data</th></tr></thead><tbody>'+
@@ -1476,6 +1483,7 @@ function qsaPinta(){
 function qsaLiga(){
   const box=$('#qsaBox');
   box.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{QSA.tab=b.dataset.qt;qsaPinta()});
+  {const c=$('#qsaCmp');if(c)c.onclick=()=>{if(CASCA)parent.postMessage({tipo:'casca-app',v:'mat',mod:'cmp',sub:'bame',obra:S.obra.id},location.origin);else vai('mat',S.obra.id)}}
   box.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{QSA.ar=b.dataset.qa;qsaPinta()});
   box.querySelectorAll('[data-qsel]').forEach(b=>b.onclick=()=>{QSA.sel=b.dataset.qsel;qsaPinta()});
   box.querySelectorAll('[data-qm]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-qab]'))return;QSA.msel=b.dataset.qm===QSA.msel?'':b.dataset.qm;qsaPinta()});
