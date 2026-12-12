@@ -441,6 +441,9 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--soft);border:1px sol
 .bmB{display:flex;gap:8px;align-items:center}.bmJ button.pri{background:var(--brand);border-color:var(--brand);color:#2B3038;font-weight:600}.bmJ .sm{font-size:12.5px;padding:3px 9px}
 .kitL{display:flex;flex-wrap:wrap;gap:8px 18px}.kitL input{width:120px;margin-left:4px}
 #docBox tr.dG td{background:#f3f3ef;font-weight:600}
+.rmBox{border:1px solid var(--rule);border-radius:5px;padding:8px 10px;margin-bottom:8px;background:var(--paper);display:flex;flex-direction:column;gap:5px;font-size:13px}
+.rmBox .hint{font-size:12px;color:var(--muted)}.rmL{display:flex;gap:10px;align-items:center}
+.rcG{border:1px solid var(--rule);border-radius:6px;padding:9px 11px;display:flex;flex-direction:column;gap:5px}.rcH{display:flex;gap:8px;align-items:center}.rcB{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rcB label{font-size:12.5px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--strong);color:var(--onstrong);border-left:4px solid var(--brand);padding:9px 16px;border-radius:5px;font-size:13px;max-width:520px;opacity:0;pointer-events:none;transition:opacity .18s}
 #toast.on{opacity:1}
 @media (max-width:900px){ #listaArt{columns:1} }
@@ -9315,7 +9318,7 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
     var PU={}, n=0; pr.itens.forEach(function(it){ PU[keyOf(it.cod||it.des)]=num(it.pu) });
     pr.grupos.forEach(function(g){ var pk=num(g.kit)>0?propPuKit(pr,g):null;
       g.linhas.forEach(function(l,i){ ST.ne.unshift({mc:'',ne:num2,data:dstr(dt)||hoje(),tipo:'NE',cod:l.cod,des:l.des,forn:pr.forn,qt:num(l.qt),pu:pk?+pk[i].toFixed(4):PU[keyOf(l.cod||l.des)],pag:pr.pag||'',prev:'',doc:'',
-        obs:(g.c?'Montagem '+g.c+(pk?' (kit '+nf2.format(num(g.kit))+' €/mont.)':'')+(pr.obs?' · ':''):'')+(pr.obs||''),mont:g.c||''}); n++ }) });
+        obs:(g.c?'Montagem '+g.c+(pk?' (kit '+nf2.format(num(g.kit))+' €/mont.)':'')+(pr.obs?' · ':''):'')+(pr.obs||''),mont:g.c||'',montN:g.c?num(g.n):0}); n++ }) });
     pr.estado='validada'; pr.ne=num2; pr.dataNE=dstr(dt)||hoje(); render();
     toast('NE '+num2+' criada com '+n+' linhas, arrumadas por montagem.'+(fb.length?' '+fb.length+' peça(s) sem BAME.':'')) };
   var _dne=docDaNE;
@@ -9327,7 +9330,8 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
     G.sort(function(a,b){ return (a?0:1)-(b?0:1) });
     var IT=[]; G.forEach(function(m){ var L=porM[m], md=CMP.med&&CMP.med.M[m];
       var kt=m&&/kit ([\d.,]+) €\/mont/.exec(L[0].obs||'');
-      IT.push({g:true,semV:true,cod:m,des:m?((md&&md.d)||'Montagem')+(kt?' · fornecimento completo (kit '+kt[1]+' €/montagem)':''):'Peças avulsas',un:'',qt:0,pu:0});
+      var cp=m?montRecebidas(L):null;
+      IT.push({g:true,semV:true,cod:m,des:m?((md&&md.d)||'Montagem')+(kt?' · fornecimento completo (kit '+kt[1]+' €/montagem)':'')+(cp?' · '+(cp.n>=cp.N-1e-9?'✓ completa':(q(cp.n)||'0')+' de '+q(cp.N)+' completas'):''):'Peças avulsas',un:'',qt:0,pu:0});
       L.forEach(function(r){ var c=look(r.cod); IT.push({sub:true,cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',un:'',qt:r.qt,pu:r.pu,rec:r._rec}) }) });
     verDoc({titulo:'Nota de encomenda '+(b.ne||''),tipo:'Nota de encomenda',num:b.ne,data:dstr(b.data),
       cab:[['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Fornecedor',b.forn],['Tipo',b.tipo],['Nº MC',b.mc],['Previsão de chegada',dstr(b.prev)],['Documento',b.doc]],
@@ -9342,6 +9346,142 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
       h=h.replace(marca,extra+marca+(pr.estado==='validada'?'':' <button data-pvis="'+esc(pr.id)+'" title="Condições, local de entrega e preço por montagem (kit)">Editar</button>'));
       if(pr.grupos&&Math.abs(propTotal(pr)-t0)>0.005)h=h.replace('<b>'+eurz(t0)+'</b></td><td class="t">'+esc([pr.pag,pr.prazo].filter(Boolean).join(' · ')),'<b>'+eurz(propTotal(pr))+'</b></td><td class="t">'+esc([pr.pag,pr.prazo].filter(Boolean).join(' · '))) });
     return h };
+})();
+
+
+/* ===== Compras (fase 3): receção por montagem e receções de qualidade (IMPOS.CAOB.1350.014) ===== */
+/* quantas montagens completas já chegaram (linhas da NE dessa montagem, com _rec de calcRec) */
+function montRecebidas(L){ var N=0; L.forEach(function(r){ if(num(r.montN)>N)N=num(r.montN) }); if(!N)return null;
+  var n=Infinity; L.forEach(function(r){ var pu1=num(r.qt)/N; if(pu1>0)n=Math.min(n,num(r._rec)/pu1) }); if(n===Infinity)n=0;
+  return {N:N,n:Math.floor(n+1e-9)} }
+(function(){
+  var _dig=desenhaItensGuia;
+  desenhaItensGuia=function(foco){ _dig(foco);
+    var k=norm(MF.cab&&MF.cab.ne); if(!k)return; calcRec();
+    var porM={}, ord=[]; ST.ne.forEach(function(r){ if(norm(r.ne)!==k||!r.mont||!num(r.montN))return; if(!porM[r.mont]){ porM[r.mont]=[]; ord.push(r.mont) } porM[r.mont].push(r) });
+    if(!ord.length)return;
+    var box=document.createElement('div'); box.className='rmBox';
+    box.innerHTML='<b>Receber por montagem</b> <span class="hint">escreve quantas montagens completas chegaram: as peças de cada uma são somadas em baixo.</span>'+
+      ord.map(function(m){ var L=porM[m], c=montRecebidas(L)||{N:0,n:0};
+        return '<div class="rmL"><b class="mono">'+esc(m)+'</b><span>'+q(c.N)+' encomendadas · '+(c.n>=c.N?'<span style="color:var(--ok)">✓ todas recebidas</span>':(q(c.n)||'0')+' completas recebidas')+'</span><span style="flex:1"></span>chegaram <input class="n" data-rmn="'+esc(m)+'" value="" placeholder="'+(c.N-c.n>0?q(c.N-c.n):'0')+'" style="width:64px"> <button data-rmb="'+esc(m)+'">Juntar à guia</button></div>' }).join('');
+    var mi=$('#mItens'); mi.insertBefore(box,mi.firstChild);
+    box.querySelectorAll('[data-rmb]').forEach(function(b){ b.onclick=function(){ var m=b.dataset.rmb, n=num(box.querySelector('[data-rmn="'+m+'"]').value); if(!(n>0)){ toast('Escreve quantas montagens chegaram.'); return }
+      porM[m].forEach(function(r){ var add=num(r.qt)/num(r.montN)*n, kk=rowKey(r), it=MF.itens.filter(function(x){ return x.kk===kk&&!x.livre })[0];
+        if(it){ it.qt=+(num(it.qt)+add).toFixed(4); it.sel=true } });
+      desenhaItensGuia(); toast(m+' × '+q(n)+': peças somadas à guia.') } }) };
+})();
+function receps(){ if(!ST.receps)ST.receps=[]; return ST.receps }
+function recNum(r){ return r.num?('Receção n.º '+r.num):(r.prov+' (provisória)') }
+function recNovo(o){ var L=receps(), n=1; L.forEach(function(r){ var x=parseInt(String(r.prov||'').replace(/\D/g,''),10); if(x>=n)n=x+1 }); o.id='rc'+Date.now().toString(36)+Math.floor(Math.random()*1000); o.prov='R-'+String(n).padStart(3,'0'); o.num=''; o.criado=hoje(); L.push(o); return o }
+/* grupos de uma guia para a receção de qualidade: um por BAME; as peças sem BAME juntas; as «não se aplica» de fora */
+function recGrupos(k){
+  var rows=ST.gr.filter(function(r){ return (norm(r.guia)||'(sem guia)')===k }), G={}, ord=[], NA=bameNA(), na=[];
+  rows.forEach(function(r){ var key=keyOf(r.cod||r.des); if(NA[key]){ na.push(r); return } var b=r.cod?bameDe(r.cod):null, id=b?b.id:'';
+    if(!G[id]){ G[id]={b:b,itens:[]}; ord.push(id) } var it=look(r.cod), x=G[id].itens.filter(function(y){ return keyOf(y.cod||y.des)===key })[0];
+    if(x)x.qt+=num(r.qt); else { var a=null; ST.med.forEach(function(m){ if(!a&&keyOf(m.cod||m.des)===key)a=m }); G[id].itens.push({cod:r.cod||'',des:(it&&it.des)||r.des||'',un:(a&&a.un)||'un',qt:num(r.qt)}) } });
+  var b0=rows[0]||{};
+  return {guia:b0.guia||'',ne:b0.ne||'',forn:b0.forn||'',data:dstr(b0.data)||hoje(),grupos:ord.map(function(id){ var g=G[id]; g.id=id;
+    g.rec=receps().filter(function(r){ return norm(r.guia)===norm(b0.guia)&&(r.bame||'')===id })[0]||null; g.sem=!!(ST.recSem||{})[k+'|'+id]; return g }),na:na} }
+function recEstado(k){ var R=recGrupos(k), f=0, t=0; R.grupos.forEach(function(g){ t++; if(g.rec||g.sem)f++ }); return {t:t,f:f} }
+/* janela das receções de qualidade de uma guia: nunca bloqueia */
+function recDlg(k,depoisDeGuardar){
+  var R=recGrupos(k); if(!R.grupos.length){ if(!depoisDeGuardar)toast('As peças desta guia estão todas como «não se aplica».'); return }
+  if(depoisDeGuardar&&R.grupos.every(function(g){ return g.rec||g.sem }))return;
+  var ov=document.createElement('div'); ov.className='bmOv';
+  var pinta=function(){ R=recGrupos(k);
+    ov.innerHTML='<div class="bmJ" role="dialog" aria-label="Receção de materiais"><h3>Receção de materiais · guia '+esc(R.guia)+'</h3>'+
+      '<p class="hint">Uma receção por BAME (modelo IMPOS.CAOB.1350.014). <b>Não impede nada</b>: faz agora, diz que não tem, ou deixa para depois.</p>'+
+      R.grupos.map(function(g,i){ var tit=g.b?(bameNum(g.b)+(g.b.mat?' · '+g.b.mat:'')):'Sem BAME';
+        return '<div class="rcG"><div class="rcH"><b>'+esc(tit)+'</b>'+(g.rec?'<span class="chip ok">'+esc(recNum(g.rec))+'</span>':g.sem?'<span class="chip none">não tem receção</span>':'<span class="chip wait">⚠ por fazer</span>')+'</div>'+
+          '<div class="hint">'+esc(g.itens.map(function(x){ return x.cod+' '+x.des+' — '+q(x.qt)+' '+x.un }).join(' · '))+'</div><div class="rcB">'+
+          (g.rec?'<button data-rw="'+i+'">Descarregar o Word</button><label>n.º definitivo <input data-rn="'+i+'" value="'+esc(g.rec.num||'')+'" style="width:90px"></label>':
+            '<button class="pri" data-rf="'+i+'">Fazer a receção</button>'+(g.sem?'<button data-rs0="'+i+'">Afinal tem receção</button>':'<button data-rs="'+i+'">Não tem receção</button>'))+
+          (!g.b?'<button data-rb="'+i+'">Tratar BAME</button>':'')+'</div></div>' }).join('')+
+      (R.na.length?'<p class="hint">Não se aplica (sem BAME nem receção): '+esc(R.na.map(function(r){ return r.cod }).join(', '))+'</p>':'')+
+      '<div class="bmB"><button class="sm" id="rcMod">Modelo da receção…</button><span style="flex:1"></span><button class="pri" id="rcFim">Fechar</button></div></div>';
+    ov.querySelector('#rcFim').onclick=function(){ ov.remove(); render() };
+    ov.querySelector('#rcMod').onclick=function(){ recModeloCarrega() };
+    ov.querySelectorAll('[data-rf]').forEach(function(b){ b.onclick=function(){ var g=R.grupos[+b.dataset.rf];
+      var rc=recNovo({guia:R.guia,ne:R.ne,forn:R.forn,data:R.data,bame:g.id,itens:g.itens,obs:''}); pinta(); recWord(rc) } });
+    ov.querySelectorAll('[data-rw]').forEach(function(b){ b.onclick=function(){ recWord(R.grupos[+b.dataset.rw].rec) } });
+    ov.querySelectorAll('[data-rn]').forEach(function(e){ e.onchange=function(){ R.grupos[+e.dataset.rn].rec.num=e.value.trim(); pinta() } });
+    ov.querySelectorAll('[data-rs]').forEach(function(b){ b.onclick=function(){ if(!ST.recSem)ST.recSem={}; ST.recSem[k+'|'+R.grupos[+b.dataset.rs].id]=1; pinta() } });
+    ov.querySelectorAll('[data-rs0]').forEach(function(b){ b.onclick=function(){ delete ST.recSem[k+'|'+R.grupos[+b.dataset.rs0].id]; pinta() } });
+    ov.querySelectorAll('[data-rb]').forEach(function(b){ b.onclick=function(){ bameDlg(R.grupos[+b.dataset.rb].itens.map(function(x){ return x.cod }),'BAME das peças desta guia','Guardar',function(){ pinta() }) } }) };
+  document.body.appendChild(ov); pinta() }
+/* modelo Word da receção: o da empresa, carregado uma vez (fica na organização, não no código) */
+function recModPath(){ return '_org/'+NM.org+'/modelos/rececao_modelo.docx' }
+function recModeloCarrega(){ return new Promise(function(res){ var i=document.createElement('input'); i.type='file'; i.accept='.docx';
+  i.onchange=async function(){ var f=i.files[0]; if(!f){ res(false); return } if(!/\.docx$/i.test(f.name)){ toast('Escolhe o modelo em .docx (Word).'); res(false); return }
+    var r=await sb.storage.from('documentos').upload(recModPath(),f,{upsert:true,contentType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    if(r.error){ toast('Não consegui guardar o modelo: '+r.error.message); res(false); return } toast('Modelo da receção guardado.'); res(true) }; i.click() }) }
+function carregaZipM(){ return window.JSZip?Promise.resolve():new Promise(function(ok,ko){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload=ok; s.onerror=function(){ ko(new Error('Não consegui carregar o JSZip.')) }; document.head.appendChild(s) }) }
+async function recWord(rc){
+  try{
+    var r=await sb.storage.from('documentos').download(recModPath());
+    if(r.error||!r.data){ if(!confirm('Ainda não há modelo da receção nesta organização. Escolher agora o ficheiro .docx do modelo (IMPOS.CAOB.1350.014)?'))return;
+      if(!await recModeloCarrega())return; r=await sb.storage.from('documentos').download(recModPath()); if(r.error)throw r.error }
+    await carregaZipM(); var z=await JSZip.loadAsync(await r.data.arrayBuffer()), xml=await z.file('word/document.xml').async('string');
+    z.file('word/document.xml',recPreenche(xml,rc));
+    var blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=('Rececao '+(rc.num||rc.prov)+' - guia '+(rc.guia||'')).replace(/[\\\/:*?"<>|]/g,'-')+'.docx'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove() },3000);
+    var b=rc.bame&&bames().filter(function(x){ return x.id===rc.bame })[0];
+    toast('Receção '+(rc.num||rc.prov)+' em Word.'+(b&&(b.anexos||[]).length?'':' Junta os certificados do BAME quando estiverem na app.'))
+  }catch(e){ toast('Não consegui gerar a receção: '+(e.message||e)) } }
+/* preenche as células do modelo pelos rótulos (Receção n.º, Data, BAME n.º, Material, Quantidade, Fabricante, Fornecedor, Guia, documentos, OBS) */
+function recPreenche(xml,rc){
+  var W='http://schemas.openxmlformats.org/wordprocessingml/2006/main', d=new DOMParser().parseFromString(xml,'application/xml');
+  var b=rc.bame?bames().filter(function(x){ return x.id===rc.bame })[0]:null, bn=b&&b.num?b.num:'';
+  var txt=function(tc){ return [].map.call(tc.getElementsByTagNameNS(W,'t'),function(t){ return t.textContent }).join('') };
+  var poe=function(tc,linhas){ linhas=[].concat(linhas); var ps=tc.getElementsByTagNameNS(W,'p'), p0=ps[0]; if(!p0)return;
+    for(var i=ps.length-1;i>0;i--)ps[i].parentNode.removeChild(ps[i]);
+    var rs=[].slice.call(p0.getElementsByTagNameNS(W,'r')), r0=rs[0];
+    if(!r0){ r0=d.createElementNS(W,'w:r'); var pp=p0.getElementsByTagNameNS(W,'pPr')[0], rp=pp&&pp.getElementsByTagNameNS(W,'rPr')[0]; if(rp)r0.appendChild(rp.cloneNode(true)); p0.appendChild(r0) }
+    rs.slice(1).forEach(function(x){ x.parentNode.removeChild(x) });
+    [].slice.call(r0.childNodes).forEach(function(c){ if(c.localName!=='rPr')r0.removeChild(c) });
+    linhas.forEach(function(l,i){ if(i){ r0.appendChild(d.createElementNS(W,'w:br')) } var t=d.createElementNS(W,'w:t'); t.setAttribute('xml:space','preserve'); t.textContent=l; r0.appendChild(t) }) };
+  /* OBS: escreve uma linha por parágrafo e deixa os outros parágrafos vazios, para a caixa manter a altura */
+  var poeLinhas=function(tc,linhas){ var ps=[].slice.call(tc.getElementsByTagNameNS(W,'p'));
+    ps.forEach(function(p,i){ var rs=[].slice.call(p.getElementsByTagNameNS(W,'r')); if(i>=linhas.length){ rs.forEach(function(r){ r.parentNode.removeChild(r) }); return }
+      var r0=rs[0]; if(!r0){ r0=d.createElementNS(W,'w:r'); var pp=p.getElementsByTagNameNS(W,'pPr')[0], rp=pp&&pp.getElementsByTagNameNS(W,'rPr')[0]; if(rp)r0.appendChild(rp.cloneNode(true)); p.appendChild(r0) }
+      rs.slice(1).forEach(function(x){ x.parentNode.removeChild(x) }); [].slice.call(r0.childNodes).forEach(function(c){ if(c.localName!=='rPr')r0.removeChild(c) });
+      var t=d.createElementNS(W,'w:t'); t.setAttribute('xml:space','preserve'); t.textContent=linhas[i]; r0.appendChild(t) });
+    if(linhas.length>ps.length)poe(tc,linhas) };
+  var dmy=function(x){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x||''); return m?m[3]+'/'+m[2]+'/'+m[1]:(x||'') };
+  var it=rc.itens||[], um=it.length===1;
+  var mat=(b&&b.mat)||it.map(function(x){ return x.des||x.cod }).join(', ');
+  var qtd=um?q(it[0].qt)+' '+(it[0].un==='un'?'Unidades':it[0].un):(it.length+' materiais (ver OBS)');
+  var obs=it.length>1||rc.obs?[].concat(it.length>1?it.map(function(x){ return x.cod+' · '+x.des+' — '+q(x.qt)+' '+x.un }):[],rc.obs?[rc.obs]:[]):[''];
+  var doc=['declaracao do fabricante','marcacao ce','produto certificado','especificacoes tecnicas'];
+  [].forEach.call(d.getElementsByTagNameNS(W,'tr'),function(tr){
+    var tcs=[].filter.call(tr.childNodes,function(c){ return c.localName==='tc' }); if(!tcs.length)return;
+    tcs.forEach(function(tc){ var t=lower(txt(tc)).trim();
+      if(/^rece[cç][aã]o n\.?º/.test(t))poe(tc,'Receção n.º: '+(rc.num||''));
+      else if(/^Data:/.test(txt(tc).trim()))poe(tc,'Data: '+dmy(rc.data));
+      else if(/^bame n\.?º/.test(t))poe(tc,'BAME n.º: '+bn);
+      else if(/^obs:?/.test(t))poeLinhas(tc,['OBS: '+(obs[0]||'')].concat(obs.slice(1))) });
+    var l0=lower(txt(tcs[0])).trim().replace(/:$/,'').trim(), v=tcs[1];
+    if(!v)return;
+    if(l0==='material a rececionar')poe(v,mat);
+    else if(l0==='quantidade')poe(v,qtd);
+    else if(l0==='fabricante')poe(v,(b&&b.fab)||'');
+    else if(l0==='fornecedor')poe(v,rc.forn||'');
+    else if(/^guia de remessa/.test(l0))poe(v,rc.guia||'');
+    else if(doc.indexOf(l0)>-1&&tcs.length>=3){ var tem=b&&(!b.docs||b.docs[doc.indexOf(l0)]!==false); poe(tcs[tcs.length-2],tem?'x':''); poe(tcs[tcs.length-1],tem?'Anexo – BAME Nº'+bn:'Anexo') } });
+  return new XMLSerializer().serializeToString(d) }
+(function(){
+  var _gf=guardaForm;
+  guardaForm=function(fecha){ var t=MF.tipo, g=MF.cab&&MF.cab.guia; _gf.apply(this,arguments);
+    if((t==='gr'||t==='grEdit')&&g&&$('#modal').hidden)setTimeout(function(){ recDlg(norm(g)||'(sem guia)',true) },300) };
+  var _ag=abreGuia;
+  abreGuia=function(k){ _ag(k); var av=$('#mAvisos'); if(!av)return; var e=recEstado(k), d=document.createElement('div'); d.className='al o';
+    d.innerHTML='<span>Receção de materiais (qualidade): '+(e.t?(e.f+' de '+e.t+' tratadas'):'nada a fazer')+'</span><button id="grRec">Receções…</button>'; av.appendChild(d);
+    $('#grRec').onclick=function(){ recDlg(k,false) } };
+  var _rg=renderGR;
+  renderGR=function(){ _rg.apply(this,arguments);
+    $$('#twGR tr[data-gr]').forEach(function(tr){ var e=recEstado(tr.dataset.gr); if(!e.t)return; var td=tr.lastElementChild;
+      td.insertAdjacentHTML('beforeend',' '+(e.f>=e.t?'<span class="chip ok" title="Receções de qualidade">receção ✓</span>':'<span class="chip wait" title="Receções de qualidade por fazer">⚠ receção '+e.f+'/'+e.t+'</span>')) }) };
+  window.__cmpT.recDlg=function(g){ recDlg(norm(g)||'(sem guia)',false) }; window.__cmpT.recPreenche=recPreenche; window.__cmpT.abreForm=abreForm; window.__cmpT.zip=carregaZipM; window.__cmpT.vista=function(v){ view=v; renderView() };
 })();
 
 /* ===== versão TESTE: navegação por grupos + Resumo simples ===== */
