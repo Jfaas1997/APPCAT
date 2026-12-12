@@ -9506,7 +9506,7 @@ var BMS={sel:'',f:''};
 /* documentos da receção a partir dos anexos do BAME: declaração do fabricante, marcação CE, produto certificado, especificações técnicas */
 function bameDocsRec(b){ var a=b.anx||{}; return [!!(a.dop||a.ce),!!a.ce,!!a.cprod,!!a.ft] }
 function bameEstChip(b){ var e=b.estado||'por submeter', c=e==='aprovado'?'ok':e==='não aprovado'?'bad':e==='aprovado condicionalmente'?'wait':'none'; return '<span class="chip '+c+'">'+esc(e)+'</span>' }
-function bameFichPath(b,nome){ return '_org/'+NM.org+'/obras/'+NM.ob.id+'/bame/'+b.id+'/'+Date.now().toString(36)+'_'+String(nome).replace(/[^\w.\- ()]+/g,'_') }
+function bameFichPath(b,nome){ return NM.ob.id+'/bame/'+b.id+'/'+Date.now().toString(36)+'_'+String(nome).replace(/[^\w.\- ()]+/g,'_') }
 function renderBame(){
   if(!$('#bameBox'))return; var L=bames(), f=lower(BMS.f);
   $('#bameBar').innerHTML='<input id="bmF" class="grow" placeholder="Procurar BAME, material ou peça" value="'+esc(BMS.f)+'"><button id="bmNovo">+ BAME</button><button id="bmModX" title="O Excel do BAME sai preenchido no modelo da organização">Modelo do BAME…</button>';
