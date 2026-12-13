@@ -1388,21 +1388,36 @@ const qsaTipo=n=>/IMPOS/i.test(n)?['IMPOS','Ficha de controlo']:/^RIP/i.test(n)?
 const qsaData=n=>{const m=n.match(/(\d{2})[._-](\d{2})[._-](\d{4})/);return m?m[1]+'/'+m[2]+'/'+m[3]:''};
 const qsaRev=n=>{const m=n.match(/rev[._ -]?0*(\d+)/i);if(m)return +m[1];const k=n.match(/(?:ME|IMPOS)[._ -]+[A-Z0-9]+[._ -]+\d+(?:[._ -]+\d{3})?[._ -]+(\d+)/i)||n.match(/ME[._ -]?\d+[._ -]+[A-Z]+[._ -]+\d+[._ -]+(\d+)/i);return k?+k[1]:null};
 const qsaNomePasta=n=>n.replace(/_/g,' ').replace(/\s+-\s*/g,' – ').trim();
-async function qsaArvore(o){
-  const raiz=o.id+'/qualidade',r=await sb.storage.from('documentos').list(raiz,{limit:1000});if(r.error)throw r.error;
-  const pastas=(r.data||[]).filter(x=>!x.id&&x.name.charAt(0)!=='_'),soltos=(r.data||[]).filter(x=>x.id&&x.name!=='.emptyFolderPlaceholder');
-  const qs=await Promise.all(pastas.map(p=>sb.storage.from('documentos').list(raiz+'/'+p.name,{limit:1000}).then(q=>({p,f:(q.data||[]).filter(x=>x.id&&x.name!=='.emptyFolderPlaceholder')}))));
+/* lista o arquivo da obra: com os nomes das pastas já conhecidos (da vez anterior) pede tudo ao mesmo tempo, em vez de esperar pela pasta de cima */
+async function qsaArvore(o,conhecidas){
+  const raiz=o.id+'/qualidade', lst=p=>sb.storage.from('documentos').list(p,{limit:1000}).then(r=>{if(r.error)throw r.error;return (r.data||[]).filter(x=>x.name!=='.emptyFolderPlaceholder')});
+  const pRaiz=lst(raiz), adiant={}; (conhecidas||[]).forEach(n=>{adiant[n]=lst(raiz+'/'+n).catch(()=>null)});
+  const d=await pRaiz, pastas=d.filter(x=>!x.id&&x.name.charAt(0)!=='_'), soltos=d.filter(x=>x.id);
+  const qs=await Promise.all(pastas.map(async p=>{let f=adiant[p.name]?await adiant[p.name]:null; if(!f)f=await lst(raiz+'/'+p.name); return {p,f:f.filter(x=>x.id)}}));
   const G=qs.map(({p,f})=>({pasta:p.name,nome:qsaNomePasta(p.name),fic:f.map(x=>({n:x.name,path:raiz+'/'+p.name+'/'+x.name,em:x.updated_at||x.created_at}))}));
   if(soltos.length)G.push({pasta:'',nome:'Sem pasta',fic:soltos.map(x=>({n:x.name,path:raiz+'/'+x.name,em:x.updated_at}))});
   G.sort((a,b)=>(a.pasta?0:1)-(b.pasta?0:1)||a.nome.localeCompare(b.nome,'pt',{numeric:true}));return G}
+/* abre logo com o que se viu da última vez (guardado neste computador) e atualiza por trás, parte a parte, à medida que chega */
 async function vQsa(){
   const o=S.obra;titulo('Qualidade, Segurança e Ambiente',o.centro_custo);$('#hSub').textContent=o.nome;
-  const pg=$('#pg');pg.innerHTML='<div class="vz vz2 vzQ"><div id="qsaBox">'+Mov.skel(4)+'</div></div>';
-  let G=[],PD=[],MQ=null;
-  try{const [g,d,mq]=await Promise.all([qsaArvore(o),sb.from('dados_apps').select('pd:dados->st->pd,map:dados->st->qsaMap').eq('obra_id',o.id).eq('app','producao').maybeSingle(),sb.from('dados_apps').select('q:dados->resumo->qual').eq('obra_id',o.id).eq('app','materiais').maybeSingle()]);G=g;PD=(d&&d.data&&d.data.pd)||[];QSA.map=(d&&d.data&&d.data.map)||{};MQ=(mq&&mq.data&&mq.data.q)||null}
-  catch(e){$('#qsaBox').innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
-  if(S.vista!=='qsa'||!S.obra||S.obra.id!==o.id)return;
-  S.QSA={G,PD,MQ};qsaPinta()}
+  const pg=$('#pg');pg.innerHTML='<div class="vz vz2 vzQ"><div id="qsaBox">'+Mov.skel(4)+'</div><p class="hint" id="qsaAtu" style="margin:8px 2px 0;font-size:12.5px"></p></div>';
+  const ck='qsa:'+o.id, aqui=()=>S.vista==='qsa'&&S.obra&&S.obra.id===o.id;
+  const ant=await cGet(ck); if(!aqui())return;
+  S.QSA=ant&&ant.G?{G:ant.G,PD:ant.PD||[],MQ:ant.MQ||null,parcial:true}:null; if(ant)QSA.map=ant.map||{};
+  if(S.QSA){qsaPinta();$('#qsaAtu').textContent='A atualizar…'}
+  const fresco={map:QSA.map}; let falhou=null;
+  const repinta=()=>{ if(!aqui())return; const a=document.activeElement, foco=a&&a.id==='qsaQ'?[a.selectionStart,a.selectionEnd]:null; qsaPinta();
+    if(foco){const q=$('#qsaQ');if(q){q.focus();try{q.setSelectionRange(foco[0],foco[1])}catch(e){}}} };
+  const parte=(prom,fn)=>prom.then(v=>{ if(!aqui())return; fn(v); if(!S.QSA)S.QSA={G:[],PD:[],MQ:null}; Object.assign(S.QSA,{G:fresco.G||S.QSA.G,PD:fresco.PD||S.QSA.PD,MQ:'MQ' in fresco?fresco.MQ:S.QSA.MQ}); if(fresco.G)repinta() }).catch(e=>{falhou=falhou||e});
+  await Promise.all([
+    parte(qsaArvore(o,ant&&ant.G?ant.G.map(g=>g.pasta).filter(Boolean):null),g=>{fresco.G=g}),
+    parte(sb.from('dados_apps').select('pd:dados->st->pd,map:dados->st->qsaMap').eq('obra_id',o.id).eq('app','producao').maybeSingle().then(r=>{if(r.error)throw r.error;return r}),d=>{fresco.PD=(d.data&&d.data.pd)||[];fresco.map=QSA.map=(d.data&&d.data.map)||{}}),
+    parte(sb.from('dados_apps').select('q:dados->resumo->qual').eq('obra_id',o.id).eq('app','materiais').maybeSingle().then(r=>{if(r.error)throw r.error;return r}),mq=>{fresco.MQ=(mq.data&&mq.data.q)||null})]);
+  if(!aqui())return; const at=$('#qsaAtu');
+  if(falhou){ if(!S.QSA||!S.QSA.G.length&&!fresco.G){$('#qsaBox').innerHTML='<div class="msg e">'+esc(erroTxt(falhou))+'</div>';return}
+    if(at)at.textContent='Não consegui atualizar tudo ('+erroTxt(falhou)+'). Estás a ver o que estava guardado.'; return }
+  if(at)at.textContent=''; S.QSA.parcial=false; repinta();
+  cSet(ck,{G:fresco.G,PD:fresco.PD,MQ:fresco.MQ,map:fresco.map,em:Date.now()}) }
 /* um registo conta se a parte diária ainda tem rubricas dessa ficha (como na Produção), se foi acrescentado à mão, ou se já foi impresso/guardado/assinado */
 function qsaAtivo(p,c,q){if(q.anexo||q.manual||q.bloq)return true;if((p.qsaFora||{})[c])return false;const pr=String((QSA.map||{})[c]||'').split(/[,;\n]+/).map(x=>x.replace(/\s+/g,'').toUpperCase()).filter(Boolean);
   return pr.length&&(p.lin||[]).some(l=>{const k=String(l.cod||'').replace(/\s+/g,'').toUpperCase();return k&&!l.semRub&&pr.some(x=>k.indexOf(x)===0)})}
