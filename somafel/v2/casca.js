@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261213a';
+const APPV = '20261213b';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -14,7 +14,6 @@ const dorme = ms => new Promise(r => setTimeout(r, ms));
 async function espera(fn, ms = 20000, passo = 120) { const t = Date.now(); while (Date.now() - t < ms) { try { const r = fn(); if (r) return r } catch (e) { } await dorme(passo) } return null }
 const FOTOS = [1, 2, 3, 4, 5, 6].map(n => '../fotos/obra' + n + '.jpg');
 const LEMA = 'SOMAFEL — ENGENHARIA E OBRAS FERROVIÁRIAS';
-const fotoAoAcaso = () => FOTOS[Math.floor(Math.random() * FOTOS.length)];
 const FP = {}; const fotoPronta = src => FP[src] || (FP[src] = new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = src }));
 /* desliza entre as fotos das obras com esbatimento; devolve a função para parar */
 function fotosFundo(el, ms) {
@@ -348,7 +347,8 @@ async function executa(a, nome) {
       const w = await espera(() => f.contentWindow.__casca && f.contentWindow.__casca.pronto() && f.contentWindow, 30000);
       if (!w || meu !== EXEC) return;
       const obraV = ['visao', 'docs', 'proj', 'qsa', 'linha'].includes(a.c);
-      await w.__casca.vai(a.c, obraV && S.obra ? S.obra.id : undefined, a.cat);
+      const tEsp = setTimeout(() => { if (meu === EXEC) esperaVista(true) }, 500);
+      try { await w.__casca.vai(a.c, obraV && S.obra ? S.obra.id : undefined, a.cat) } finally { clearTimeout(tEsp); esperaVista(false) }
     } else if (a.app) {
       const oid = a.org ? (S.obras[0] || {}).id : (a.livre || !S.obra ? 'livre' : S.obra.id);
       if (!oid) return;
@@ -374,7 +374,8 @@ const CSS_APP = '#side,nav.lado{visibility:hidden!important;width:0!important;mi
 function novaJanela(k, src, pronto) {
   const f = document.createElement('iframe'); f.className = 'fr'; f.dataset.k = k; f.src = src; f.title = k;
   const c = document.createElement('div'); c.className = 'carr'; c.dataset.k = k; c.hidden = true;
-  c.innerHTML = '<div class="spF on" style="background-image:url(' + fotoAoAcaso() + ')"></div><img src="../logo-somafel.png" alt=""><div class="spLema">' + LEMA + '</div><div class="sb"><i></i></div><p>A abrir…</p>';
+  c.innerHTML = '<img src="../logo-somafel.png" alt=""><div class="spLema">' + LEMA + '</div><div class="sb"><i></i></div><p>A abrir…</p>';
+  c.__para = fotosFundo(c, 2600); /* as fotografias vão trocando enquanto abre, como na entrada */
   f.onload = () => {
     f.dataset.ok = '1'; temaEm(f); teclasEm(f);
     const t0 = Date.now();
@@ -392,7 +393,14 @@ function teclasEm(f) {
     }, true);
   } catch (e) { }
 }
-function revela(f) { if (f.dataset.rd) return; f.dataset.rd = '1'; const c = $('.carr[data-k="' + CSS.escape(f.dataset.k) + '"]'); if (c) { c.classList.add('sai'); setTimeout(() => c.remove(), 320) } }
+function revela(f) { if (f.dataset.rd) return; f.dataset.rd = '1'; const c = $('.carr[data-k="' + CSS.escape(f.dataset.k) + '"]'); if (c) { c.classList.add('sai'); setTimeout(() => { if (c.__para) c.__para(); c.remove() }, 320) } }
+/* ecrã que demora a abrir: a mesma camada com fotografias, só se passar de meio segundo */
+let ESP = null;
+function esperaVista(on) {
+  if (on) { if (ESP) return; const c = document.createElement('div'); c.className = 'carr'; c.dataset.k = '__vista';
+    c.innerHTML = '<img src="../logo-somafel.png" alt=""><div class="spLema">' + LEMA + '</div><div class="sb"><i></i></div><p>A abrir…</p>';
+    $('#area').append(c); c.__para = fotosFundo(c, 2600); ESP = c; return }
+  const c = ESP; ESP = null; if (!c) return; c.classList.add('sai'); setTimeout(() => { if (c.__para) c.__para(); c.remove() }, 320) }
 function mostra(f) {
   Object.values(FR).forEach(x => { if (x.dataset.k === 'bib') return; x.classList.toggle('ver', x === f); const c = $('.carr[data-k="' + CSS.escape(x.dataset.k) + '"]'); if (c) c.hidden = x !== f });
 }
@@ -413,7 +421,7 @@ function largaApps(manter) {
     if (k === 'central' || k === 'bib') return;
     const o = k.split('|')[0]; if (o === 'livre' || o === manter) return;
     const f = FR[k]; try { const w = f.contentWindow; w.__nm && w.__nm.nmAuto && w.__nm.nmAuto() } catch (e) { }
-    const c = $('.carr[data-k="' + CSS.escape(k) + '"]'); if (c) c.remove();
+    const c = $('.carr[data-k="' + CSS.escape(k) + '"]'); if (c) { if (c.__para) c.__para(); c.remove() }
     f.remove(); delete FR[k];
   });
 }

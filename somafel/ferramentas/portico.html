@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pórticos flexíveis</title><style id="a11y-css">
+/* Acessibilidade e toque (partilhado pelas três ferramentas) */
+:focus-visible{outline:3px solid var(--cota,#1d5f94)!important;outline-offset:2px;border-radius:3px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{box-shadow:0 0 0 2px var(--sheet,#fff)}
+button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),summary{min-height:34px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px}
+@media (pointer:coarse){button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),summary{min-height:44px}
+ input[type=checkbox],input[type=radio]{width:22px;height:22px}input[type=range]{min-height:32px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (forced-colors:active){.estado .sinal{forced-color-adjust:none}}
+</style></head><body>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mesa de desenho dos pórticos: à esquerda os dados, ao centro o alçado cotado (as suspensões arrastam-se), por baixo a verificação dos postes. */
+:root{
+  --bg:#e8ecef; --panel:#f8fafb; --sheet:#fdfefe; --grid:#e6ebef; --ink:#13202b; --muted:#5a6773; --line:#cdd5dc; --field:#ffffff;
+  --accent:#0d7f79; --accent-ink:#ffffff; --cota:#1d5f94; --hl-bg:#e3f1f0; --insul:#dbe6ee; --insul2:#b9c8d3; --metal:#9fb0bd; --solo:#d9cfbf; --solo-l:#8a7b66;
+  --ok:#17744a; --ok-bg:#dcf0e5; --nok:#b3261e; --nok-bg:#f8dfdb; --warn:#8a5a00; --warn-bg:#faedc9; --off:#5d6975; --off-bg:#e2e7ec;
+  --f-ui:'Barlow Semi Condensed','Segoe UI',Arial,sans-serif; --f-disp:'Barlow Condensed','Arial Narrow','Segoe UI',Arial,sans-serif; --f-mono:'IBM Plex Mono',Consolas,'Courier New',monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1318; --panel:#161d24; --sheet:#11171d; --grid:#1b242d; --ink:#e4ebf0; --muted:#97a5b2; --line:#2a3541; --field:#0f151b; --hl-bg:#173032;
+  --accent:#3fc1b8; --accent-ink:#04201e; --cota:#79b8ea; --insul:#3a4958; --insul2:#2a3743; --metal:#6f8293; --solo:#2e2a24; --solo-l:#8d7f6a;
+  --ok:#52c488; --ok-bg:#12301f; --nok:#ff8a80; --nok-bg:#3a1714; --warn:#e8b64a; --warn-bg:#352a0c; --off:#97a5b2; --off-bg:#222c36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1318; --panel:#161d24; --sheet:#11171d; --grid:#1b242d; --ink:#e4ebf0; --muted:#97a5b2; --line:#2a3541; --field:#0f151b; --hl-bg:#173032;
+  --accent:#3fc1b8; --accent-ink:#04201e; --cota:#79b8ea; --insul:#3a4958; --insul2:#2a3743; --metal:#6f8293; --solo:#2e2a24; --solo-l:#8d7f6a;
+  --ok:#52c488; --ok-bg:#12301f; --nok:#ff8a80; --nok-bg:#3a1714; --warn:#e8b64a; --warn-bg:#352a0c; --off:#97a5b2; --off-bg:#222c36; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--f-ui);margin:0;padding-inline:16px;padding-block:0 40px}
+button,select{font:inherit;color:inherit}
+.wrap{max-width:1480px;margin-inline:auto}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:12px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.marca{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1 1 260px}
+.marca b{font:600 26px/1 var(--f-disp);letter-spacing:.01em}
+.marca span{color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:5px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--hl-bg);border-color:var(--accent)}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}#saida{order:-1}}
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:16px}
+@media (min-width:961px){.rail{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}}
+fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+legend{font:600 17px/1 var(--f-disp);padding:0;margin-bottom:9px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 92px 34px;align-items:center;gap:2px 6px}
+.f>label{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f .u{font-size:12.5px;color:var(--muted)}
+.f.s{grid-template-columns:minmax(0,1fr) 150px}
+input[type=text],select{font:15px var(--f-mono);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 7px;width:100%;min-width:0}
+input[type=text]{text-align:right}
+select{font-family:var(--f-ui);text-align:left}
+[hidden]{display:none!important}
+input.bad{border-color:var(--nok);background:var(--nok-bg)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.nota{font-size:13px;color:var(--muted);margin:2px 0 0}
+.cats{display:flex;flex-direction:column;gap:6px}
+.cat{border:1px solid var(--line);border-radius:4px;padding:7px 8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 26px;gap:2px 5px;background:var(--field)}
+.cat small{font-size:11px;color:var(--muted);white-space:nowrap}
+.cat input{padding:3px 4px;font-size:13.5px}
+.cat .x{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:18px;align-self:end}
+.cat .x:hover{color:var(--nok)}
+.cat .tit{grid-column:1/-1;font:600 14px var(--f-disp);color:var(--ink)}
+/* estado */
+.estado{display:flex;align-items:stretch;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel);margin-bottom:12px}
+.estado .sinal{display:flex;align-items:center;justify-content:center;width:60px;font:600 32px/1 var(--f-disp);color:#fff;flex:none}
+.estado .txt{padding:9px 16px;min-width:0;flex:1 1 240px}
+.estado h2{font:600 25px/1.05 var(--f-disp);margin:0 0 2px}
+.estado p{margin:0;color:var(--muted);font-size:14px}
+.estado .kp{display:flex;flex-direction:column;justify-content:center;padding:8px 18px;border-left:1px solid var(--line);min-width:120px}
+.estado .kp b{font:600 28px/1 var(--f-disp);font-variant-numeric:tabular-nums}
+.estado .kp small{color:var(--muted);font-size:12.5px}
+.estado.ok .sinal{background:var(--ok)}.estado.ok h2{color:var(--ok)}
+.estado.nok .sinal{background:var(--nok)}.estado.nok h2{color:var(--nok)}
+.estado.erro .sinal{background:var(--off)}.estado.erro h2{color:var(--off)}
+/* folha */
+.folha{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:3px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px;user-select:none;-webkit-user-select:none}
+.folha::before{content:"";position:absolute;inset:7px;border:1.5px solid var(--ink);opacity:.55;pointer-events:none;border-radius:1px}
+#s-svg{overflow-x:auto;overflow-y:hidden}
+.folha svg{display:block;width:100%;min-width:760px;height:auto}
+.folha text{font-family:var(--f-mono);fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:3px;stroke-linejoin:round;pointer-events:none;font-size:12px}
+.folha text.c{fill:var(--cota)}
+.folha text.m{fill:var(--muted)}
+.folha text.b{font-weight:500;font-size:13px}
+.ferr{position:relative;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 16px 0}
+.ferr .dica{font-size:13px;color:var(--muted);flex:1 1 220px}
+.ferr .btn{padding:3px 10px;font-size:14px}
+.carimbo{position:relative;margin:6px 16px 16px;display:flex;flex-wrap:wrap;border:1.5px solid var(--ink);background:var(--sheet);font-size:13px;line-height:1.25}
+.carimbo>div{padding:4px 12px;border-right:1px solid var(--line);flex:1 1 auto}
+.carimbo>div:last-child{border-right:0}
+.carimbo small{display:block;color:var(--muted);font-size:11px}
+.carimbo .t{background:var(--accent);color:var(--accent-ink);font:600 16px var(--f-disp);display:flex;align-items:center;flex:0 1 auto}
+/* desenho */
+.h{cursor:ew-resize;outline:none;touch-action:none}
+.h .halo{fill:transparent;stroke:var(--accent);stroke-width:1.6px;vector-effect:non-scaling-stroke}
+.h .dot{fill:var(--accent);stroke:var(--sheet);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.h:hover .halo,.h:focus-visible .halo{stroke-width:3.2px}
+.arrasta,.arrasta *{cursor:grabbing!important}
+.sv-cota line,.sv-cota polyline{stroke:var(--cota);stroke-width:1;fill:none}
+.sv-cota .tk{stroke-width:1.6}
+.sv-cota .lead{stroke-dasharray:2 2;opacity:.8}
+.sv-ext{stroke:var(--cota);stroke-width:.7;opacity:.55;stroke-dasharray:4 3}
+/* secções */
+.sec{margin-top:18px}
+.sec>h3{font:600 20px/1 var(--f-disp);margin:0 0 10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1200px){.grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.el{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;border-top:4px solid var(--off);min-width:0}
+.el.ok{border-top-color:var(--ok)}.el.nok{border-top-color:var(--nok)}
+.el header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.el header b{font:600 18px var(--f-disp)}
+.el dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0 0 6px;font-size:14px}
+.el dt{color:var(--muted)}.el dd{margin:0;text-align:right;white-space:nowrap;font:14px var(--f-mono);font-variant-numeric:tabular-nums}
+.el h4{font:600 15px var(--f-disp);margin:10px 0 4px;color:var(--muted)}
+.vrf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0 0 8px;font-size:14px}
+.vrf .n{color:var(--muted)}
+.vrf .v{text-align:right;font:14px var(--f-mono);font-variant-numeric:tabular-nums}
+.uso{grid-column:1/-1;height:8px;background:var(--off-bg);border-radius:2px;position:relative;margin:1px 0 5px}
+.uso i{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:2px}
+.uso.nok i{background:var(--nok)}
+.uso::after{content:"";position:absolute;right:0;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tag{display:inline-flex;gap:5px;align-items:center;font:600 13px var(--f-ui);padding:2px 8px;border-radius:3px;white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.nok{background:var(--nok-bg);color:var(--nok)}.tag.w{background:var(--warn-bg);color:var(--warn)}
+table.t{border-collapse:collapse;width:100%;font-size:13.5px}
+table.t th,table.t td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.t th{font-weight:500;color:var(--muted);font-size:12.5px}
+table.t td:first-child,table.t th:first-child{text-align:left}
+table.t td{font-family:var(--f-mono)}
+.perfis{display:flex;flex-wrap:wrap;gap:5px}
+.pf{font:13px var(--f-mono);padding:3px 7px;border-radius:3px;border:1px solid var(--line);background:var(--off-bg)}
+.pf.ok{background:var(--ok-bg);color:var(--ok)}.pf.nok{background:var(--nok-bg);color:var(--nok)}
+.pf.sel{outline:2px solid var(--ink);outline-offset:1px;font-weight:500}
+.avisos{display:flex;flex-direction:column;gap:6px}
+.av{border-left:4px solid var(--warn);background:var(--warn-bg);padding:7px 11px;border-radius:0 4px 4px 0;font-size:14px}
+.av.e{border-color:var(--nok);background:var(--nok-bg)}
+.des-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0}
+#des-out table{border-collapse:collapse;font-size:14px;margin:6px 0}
+#des-out th,#des-out td{border:1px solid var(--line);padding:4px 10px;text-align:right}
+#des-out th{background:var(--panel2,var(--panel));font-weight:600}
+#des-out .nt{font-size:13px;color:var(--muted);margin:6px 0 0}
+details.pr{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+details.pr summary{cursor:pointer;font:600 17px var(--f-disp)}
+details.pr ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+details.pr li{margin:3px 0}
+html.embebida .marca{display:none}
+@media print{
+  body{background:#fff;padding:0}.rail,.acoes,.ferr{display:none!important}.layout{display:block}
+  .folha svg{min-width:0}.el,.estado{break-inside:avoid}
+}
+</style>
+<div class="wrap">
+  <div class="bar">
+    <div class="marca"><b>Pórticos flexíveis</b><span>GR.IT.CAT.001 §11 · postes, funicular, transversais e maciços</span></div>
+    <div class="acoes">
+      <select id="exemplo" aria-label="Exemplos"><option value="">Exemplos…</option><option value="0">2 catenárias · vão 14 m</option><option value="1">3 catenárias · vão 20 m</option><option value="2">1 catenária · vão 9 m</option><option value="3">Poste intermédio · 2 vãos de 14 m</option><option value="4">Poste intermédio · vãos de 16 e 12 m</option></select>
+      <button class="btn" id="b-repor">Repor</button>
+      <button class="btn" id="b-svg">Guardar alçado (SVG)</button>
+      <button class="btn p" id="b-print">Imprimir</button>
+    </div>
+  </div>
+  <div class="layout">
+    <aside class="rail" id="rail" aria-label="Dados do pórtico"></aside>
+    <main id="saida">
+      <div id="estado"></div>
+      <div class="folha">
+        <div class="ferr">
+          <span class="dica">Arraste os pontos azuis para mover as suspensões (setas do teclado: 5 cm; com Shift: 50 cm).</span>
+          <button class="btn" id="b-forcas" aria-pressed="false">Forças nos cabos</button>
+          <button class="btn on" id="b-cotas" aria-pressed="true">Cotas</button>
+        </div>
+        <div id="s-svg"></div>
+        <div class="carimbo" id="carimbo"></div>
+      </div>
+      <div id="resultados"></div>
+      <div class="sec"><details class="pr" id="d-des"><summary>Desalinhamentos em planta, vão L e sobrelevação r por raio (E-7176 e E-7178)</summary>
+        <div class="des-ctl">
+          <div class="f"><label for="des-d">Desenho</label><select id="des-d"><option value="ZC">E-7176, zona comum</option><option value="LA">E-7178, lâmina de ar</option></select></div>
+          <div class="f"><label for="des-z">Zona</label><select id="des-z"><option value="A">Zona A</option><option value="B">Zona B</option></select></div>
+          <div class="f"><label for="des-c">Catenária</label><select id="des-c"><option value="LP10">LP10 (com LP1, LP2, LP3)</option><option value="LP12">LP12 (com LP4, LP5)</option></select></div>
+          <div class="f"><label for="des-r">Raio da curva R (m)</label><input type="text" id="des-r" inputmode="decimal" value="1500"></div>
+        </div>
+        <div id="des-out"></div>
+      </details></div>
+    </main>
+  </div>
+</div>
+<script>
+/* Motor de cálculo de pórticos flexíveis — GR.IT.CAT.001 (§7, §11, Anexos A, D, E) + GR.IT.CAT.004 (§7.2 maciços).
+   UMD: funciona em Node (testes) e no browser (window.Portico). Unidades: N, m, Pa (cabos e cargas de entrada em kgf). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Portico = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const G = 9.8, E_ = 210e9, G_ = 81e9, SIGCED = 275e6, CS = 2.0, SIGADM = SIGCED / CS;
+
+  // ---------- Perfis (Tabelas 12/13): [Pu kg/m, S cm2, b m, h m, Ix, Iy (1e-6 m4), Wx, Wy (1e-6 m3), It (1e-8 m4), Iw (1e-8 m6)]
+  const HEA = {
+    180: [35.5, 45.25, .18, .171, 25.1, 9.246, 293.6, 102.7, 14.66, 5.9014],
+    200: [42.3, 53.83, .20, .190, 36.92, 13.36, 388.6, 133.6, 20.43, 10.558],
+    220: [50.5, 64.34, .22, .210, 54.1, 19.55, 515.2, 177.7, 28.09, 18.961],
+    240: [60.3, 76.84, .24, .230, 77.63, 27.69, 675.1, 230.7, 41.03, 32.164],
+    260: [68.2, 86.82, .26, .250, 104.5, 36.68, 836.4, 282.1, 52, 50.499],
+    280: [76.4, 97.26, .28, .270, 136.7, 47.63, 1013, 340.2, 61.39, 77.014],
+    300: [88.3, 112.53, .30, .290, 182.6, 63.1, 1260, 420.6, 84.24, 117.47],
+    320: [97.6, 124.37, .30, .310, 229.3, 69.85, 1479, 465.7, 108.8, 148.26],
+    340: [104.8, 133.47, .30, .330, 276.9, 74.36, 1678, 495.7, 128.7, 179.02],
+    360: [112.1, 142.76, .30, .350, 330.9, 78.87, 1891, 525.8, 151, 213.77],
+    400: [124.8, 158.98, .30, .390, 450.7, 85.64, 2311, 570.9, 191.4, 289.36]};
+  const HEB = {
+    180: [51.2, 65.25, .18, .180, 56.96, 13.63, 425.7, 151.4, 42.24, 9.1728],
+    200: [61.3, 78.08, .20, .200, 80.61, 20.03, 569.6, 200.3, 59.59, 16.706],
+    220: [71.5, 91.04, .22, .220, 112.6, 28.43, 735.5, 258.5, 77.02, 28.951],
+    240: [83.2, 105.99, .24, .240, 149.2, 39.23, 938.3, 326.9, 103.6, 47.628],
+    260: [93, 118.44, .26, .260, 192.7, 52.35, 1148, 395, 125.7, 73.628],
+    280: [103.1, 131.36, .28, .280, 251.7, 65.95, 1376, 471, 145.3, 110.72],
+    300: [117, 149.08, .30, .300, 308.2, 85.63, 1678, 570.9, 187.4, 165.1],
+    320: [126.7, 161.34, .30, .320, 366.6, 92.39, 1926, 615.9, 229.2, 202.62],
+    340: [134.2, 170.9, .30, .340, 431.9, 96.90, 2156, 646, 262, 240.56],
+    360: [141.8, 180.63, .30, .360, 576.8, 101.4, 2400, 676.1, 297.9, 282.93],
+    400: [155.3, 197.78, .30, .400, 798.9, 108.2, 2884, 721.3, 361.1, 375.11]};
+  // A coluna Ix da Tabela 13 está deslocada um tamanho (o HEB180 traz o Ix do HEB200 …). Valores de catálogo:
+  const HEB_IX_REAL = {180: 38.31, 200: 56.96, 220: 80.91, 240: 112.6, 260: 149.2, 280: 192.7, 300: 251.7,
+    320: 308.2, 340: 366.6, 360: 431.9, 400: 576.8};
+
+  function perfil(nome, hebNorma) {
+    const fam = nome.slice(0, 3), n = parseInt(nome.slice(3), 10);
+    const t = (fam === 'HEA' ? HEA : HEB)[n];
+    if (!t) return null;
+    let Ix = t[4];
+    if (fam === 'HEB' && !hebNorma) Ix = HEB_IX_REAL[n];
+    return {nome, fam, n, Pu: t[0], A: t[1] * 1e-4, X: t[2], Y: t[3], Ix: Ix * 1e-6, Iy: t[5] * 1e-6,
+      Wx: t[6] * 1e-6, Wy: t[7] * 1e-6, It: t[8] * 1e-8, Iw: t[9] * 1e-8};
+  }
+  function listaPerfis(fams, hebNorma) {
+    const out = [];
+    (fams || ['HEA', 'HEB']).forEach(f => {
+      Object.keys(f === 'HEA' ? HEA : HEB).forEach(n => out.push(perfil(f + n, hebNorma)));
+    });
+    out.sort((a, b) => a.Pu - b.Pu || (a.nome < b.nome ? -1 : 1));
+    return out;
+  }
+  const Kcoef = I => 1 / (6 * E_ * I);
+  function f0Imperf(p, Le) {
+    const ix = Math.sqrt(p.Ix / p.A), iy = Math.sqrt(p.Iy / p.A);
+    const ax = p.n >= 400 ? 0.21 : 0.34, ay = p.n >= 400 ? 0.34 : 0.49;
+    const s = Math.sqrt(E_ / SIGCED);
+    return [Le * 2 * ax * ix / (p.Y * Math.PI * s) - 0.4 * ax * ix * ix / p.Y,
+      Le * 2 * ay * iy / (p.X * Math.PI * s) - 0.4 * ay * iy * iy / p.X];
+  }
+  function Mcr(p, L) {
+    const Iz = p.Iy, a = Math.PI * Math.PI * E_ * Iz / Math.pow(2 * L, 2);
+    return a * Math.sqrt(Math.pow(2 / 0.7, 2) * p.Iw / Iz + Math.pow(2 * L, 2) * G_ * p.It / (Math.PI * Math.PI * E_ * Iz));
+  }
+
+  // ---------- Tabela 8
+  const CABOS = {Bz50: [0.435, 0.49, 750], Bz65: [0.615, 0.57, 1050], Bz95: [0.832, 0.68, 1440], Bz120: [1.044, 0.76, 1725]};
+  const ORD_CABOS = ['Bz50', 'Bz65', 'Bz95', 'Bz120'];
+  const CAT_PESO = 1.60, FC_VENTO = 0.70, CS_VENTO = 0.60;
+  /* Isoladores do pórtico (GR.IT.CAT.001 §11.4 e Tabela 8; Tabela 9 e E-7176).
+   * A: isolador de suspensão entre a TS e a TI (e = 1,83 m) + ni horizontais na TI (eq. 181);
+   * B: isolador de suspensão no pêndulo funicular–TS (Q ≥ 0,64 m) + ni horizontais na TI e na TS (eq. 184–185);
+   * C: sem isolador de suspensão (Q = 0,065 m); ni horizontais na TI, na TS e no funicular (eq. 187–189).
+   * Comprimento: o isolador de 5 t é o de pé de consola (E-6222 ZT 517 mm, E-6225 ZM 676 mm); o de 9 t não tem comprimento nos desenhos (usa-se o mesmo). */
+  const ISO_COMP = {ZT: 0.517, ZM: 0.676};
+  function isoladores(I, nc, e, Q) {
+    const t = I.montagem, comp = ISO_COMP[I.zt], ni = Math.max(0, Math.round(I.ni || 0)), w = ISO[I.iso + '|' + I.zt][0];
+    const horiz = t === 'A' ? ['TI'] : t === 'B' ? ['TI', 'TS'] : ['TI', 'TS', 'F'];
+    const vert = t === 'A' ? 'TS-TI' : t === 'B' ? 'F-TS' : null;
+    const nH = horiz.length * ni, nV = vert ? nc : 0, avisos = [];
+    // «isoladores intermédios (repartidos entre as suspensões adjacentes)» (11.4): ni por cabo, nos intervalos entre catenárias;
+    // com uma só catenária não há intervalo e ficam junto aos postes (metade de cada lado)
+    const modo = nc >= 2 ? 'entre' : 'postes', porInt = [];
+    if (modo === 'entre') for (let g = 0; g < nc - 1; g++) porInt.push(Math.round((g + 1) * ni / (nc - 1)) - Math.round(g * ni / (nc - 1)));
+    else porInt.push(Math.ceil(ni / 2), Math.floor(ni / 2));
+    if (vert === 'F-TS' && Q < comp + 0.05) avisos.push('O pêndulo mínimo (Q = ' + Q.toFixed(3).replace('.', ',') + ' m) não tem espaço para o isolador de suspensão (' + (comp * 1000).toFixed(0) + ' mm).');
+    if (vert === 'TS-TI' && e < comp + 0.3) avisos.push('A distância TS–TI (' + e.toFixed(2).replace('.', ',') + ' m) não tem espaço para o isolador de suspensão (' + (comp * 1000).toFixed(0) + ' mm).');
+    if (t === 'A' && ni > 0) avisos.push('Tipo A: a eq. 181 conta ' + ni + ' isoladores horizontais na TI no vento paralelo, mas o peso (11.4.2) só conta os isoladores de suspensão.');
+    return {tipo: t, tipoIso: I.iso, comp, ni, horiz, vert, modo, porInt, nH, nV, total: nH + nV, massa: (nH + nV) * w, wiso: w, avisos};
+  }
+  const ISO = {'5t|ZT': [11, 5.6], '5t|ZM': [16, 6.3], '9t|ZT': [14, 5.8], '9t|ZM': [21, 6.7]};
+  const SUSP_PESO = 15, SUSP_VENTO = 7.5;
+  // ---------- Tabela 9
+  const E_TS_TI = {A: {ZT: 1.83, ZM: 2.00}, B: {ZT: 1.41, ZM: 1.41}, C: {ZT: 1.41, ZM: 1.41}};
+  const Q9 = {
+    normal: {A: {ZT: [.065, .16, .29, .305], ZM: [.065, .16, .29, .305]},
+      B: {ZT: [.640, .653, .865, .880], ZM: [.800, .813, 1.025, 1.040]},
+      C: {ZT: [.065, .16, .29, .305], ZM: [.065, .16, .29, .305]}},
+    sla: {B: {ZT: [.638, .653, .870, .885], ZM: [.798, .813, .930, 1.035]},
+      C: {ZT: [null, null, .350, .365], ZM: [null, null, .350, .365]}},
+    dupla: {B: {ZT: [.740, .755, .970, .980], ZM: [.900, .915, 1.130, 1.145]},
+      C: {ZT: [.165, .170, .390, .405], ZM: [.165, .170, .390, .405]}}};
+  function QTab(vari, mont, zt, funic, pend) {
+    const v = Q9[vari] && Q9[vari][mont] && Q9[vari][mont][zt];
+    if (!v) return null;
+    return v[(pend === 'curto' ? 0 : 2) + (funic === 'simples' ? 0 : 1)];
+  }
+
+
+  // ---------- Desalinhamentos em planta, L e r por raio (E-7176 zona comum, E-7178 lâmina de ar; regras em vigor)
+  // linhas: [Rmin, Rmax, catenárias ('*' = qualquer), L, r, a, b, c, d, e, g]  (mm; L em m; Rmin <= R < Rmax)
+  const DES_COLS = ['a', 'b', 'c', 'd', 'e', 'g'];
+  const QA = '*', L10 = 'LP10', L12 = 'LP12';
+  const DESALINH = {
+    ZC: {desenho: 'E-7176', nome: 'Zona comum em pórticos flexíveis', Rmin: 325,
+      A: [[2850, 8000, QA, 58.5, 500, 150, 200, 300, -50, 0, 100], [2000, 2850, QA, 58.5, 500, 200, 300, 400, 0, 100, 200],
+        [1350, 2000, QA, 54.0, 500, 250, 300, 450, 50, 100, 250], [1200, 1350, QA, 49.5, 500, 250, 300, 450, 50, 100, 250],
+        [890, 1200, QA, 45.0, 500, 250, 300, 450, 50, 100, 250], [670, 890, QA, 40.5, 500, 250, 300, 450, 50, 100, 250],
+        [480, 670, QA, 36.0, 500, 250, 300, 450, 50, 100, 250],
+        [350, 480, L10, 31.5, 450, 250, 300, 450, 50, 100, 250], [350, 480, L12, 31.5, 380, 250, 300, 450, 50, 100, 250],
+        [325, 350, L10, 31.5, 450, 250, 350, 450, 50, 150, 250], [325, 350, L12, 31.5, 380, 250, 350, 450, 50, 150, 250]],
+      B: [[2000, 8000, QA, 54.0, 500, 200, 200, 300, 0, 0, 100], [1350, 2000, QA, 54.0, 500, 250, 300, 450, 50, 100, 250],
+        [1200, 1350, QA, 49.5, 500, 250, 300, 450, 50, 100, 250], [890, 1200, QA, 45.0, 500, 250, 300, 450, 50, 100, 250],
+        [670, 890, QA, 40.5, 500, 250, 300, 450, 50, 100, 250], [480, 670, QA, 36.0, 500, 250, 300, 450, 50, 100, 250],
+        [350, 480, L10, 31.5, 450, 250, 300, 450, 50, 100, 250], [350, 480, L12, 31.5, 380, 250, 300, 450, 50, 100, 250],
+        [325, 350, L10, 31.5, 450, 250, 350, 450, 50, 150, 250], [325, 350, L12, 31.5, 380, 250, 350, 450, 50, 150, 250]],
+      // 260 <= R < 325: o desenho só dá L e r (sem a..g)
+      baixo: [[285, 325, L10, 31.5, 500], [285, 325, L12, 31.5, 430], [260, 285, L10, 27.0, 400], [260, 285, L12, 27.0, 330]],
+      alinh: 'Alinhamento: L = 63,0 m (normal) ou 58,5 m, r = 500 mm; os desalinhamentos estão cotados na planta do desenho.'},
+    LA: {desenho: 'E-7178', nome: 'Seccionamento de lâmina de ar em pórticos flexíveis', Rmin: 535,
+      A: [[3000, 5000, QA, 58.5, 500, 150, 250, 600, 250, 150, 200], [2600, 3000, QA, 58.5, 500, 250, 250, 650, 150, 150, 250],
+        [2300, 2600, QA, 58.5, 500, 250, 300, 650, 150, 100, 250], [1950, 2300, QA, 54.0, 500, 250, 300, 650, 150, 100, 250],
+        [1650, 1950, QA, 49.5, 500, 250, 300, 650, 150, 100, 250], [1360, 1650, QA, 45.0, 500, 250, 300, 650, 150, 100, 250],
+        [1100, 1360, QA, 40.5, 500, 250, 250, 650, 150, 150, 250], [760, 1100, QA, 36.0, 500, 250, 250, 650, 150, 150, 250],
+        [535, 760, L10, 31.5, 450, 250, 250, 650, 150, 150, 250], [535, 760, L12, 31.5, 380, 250, 250, 650, 150, 150, 250]],
+      B: [[3200, 5000, QA, 54.0, 500, 150, 200, 600, 250, 200, 200], [2300, 3200, QA, 54.0, 500, 200, 250, 650, 200, 150, 250],
+        [1950, 2300, QA, 54.0, 500, 250, 300, 650, 150, 100, 250], [1650, 1950, QA, 49.5, 500, 250, 300, 650, 150, 100, 250],
+        [1360, 1650, QA, 45.0, 500, 250, 300, 650, 150, 100, 250], [1100, 1360, QA, 40.5, 500, 250, 250, 650, 150, 150, 250],
+        [760, 1100, QA, 36.0, 500, 250, 250, 650, 150, 150, 250],
+        [535, 760, L10, 31.5, 450, 250, 250, 650, 150, 150, 250], [535, 760, L12, 31.5, 380, 250, 250, 650, 150, 150, 250]],
+      // 380 <= R < 535: vão de 31,5 + 27,0 + 31,5 m e colunas extra h, i (tabela do desenho, sem zona)
+      baixo: [[400, 535, L10, 31.5, 450, {a: 250, b: 250, c: 350, d: 650, e: 150, g: 150, h: 50, i: 250}],
+        [380, 400, L10, 31.5, 450, {a: 250, b: 250, c: 400, d: 650, e: 150, g: 150, h: 0, i: 250}],
+        [400, 535, L12, 31.5, 380, {a: 250, b: 250, c: 350, d: 650, e: 150, g: 150, h: 50, i: 250}],
+        [380, 400, L12, 31.5, 380, {a: 250, b: 250, c: 400, d: 650, e: 150, g: 150, h: 0, i: 250}]],
+      alinh: 'Alinhamento: L normal 63,0 ou 58,5 m, mínimo 31,5 m; r = 500 mm (L ≥ 36,0 m, qualquer catenária), 450 mm (LP1/2/3/10, L = 31,5 m) ou 380 mm (LP4/5/12, L = 31,5 m).'}};
+  // des: 'ZC' | 'LA'; zona: 'A' | 'B'; cat: 'LP10' | 'LP12' (LP1/2/3 com LP10, LP4/5 com LP12); R em metros
+  function desalinh(des, zona, cat, R) {
+    const D = DESALINH[des];
+    if (!D || !(R > 0)) return {erro: 'Indique o raio.'};
+    const c = (cat === 'LP12' || cat === 'LP4' || cat === 'LP5') ? L12 : L10;
+    const hit = rows => rows.find(w => R >= w[0] && R < w[1] && (w[2] === QA || w[2] === c));
+    const w = hit(D[zona]);
+    if (w) return {desenho: D.desenho, R, zona, cat: c, L: w[3], r: w[4], v: {a: w[5], b: w[6], c: w[7], d: w[8], e: w[9], g: w[10]},
+      faixa: [w[0], w[1]], geral: w[2] === QA};
+    const b = hit(D.baixo);
+    if (b) return {desenho: D.desenho, R, zona: null, cat: c, L: b[3], r: b[4], v: b[5] || null, faixa: [b[0], b[1]], geral: false, baixo: true};
+    return {desenho: D.desenho, R, erro: R < D.Rmin ? 'O ' + D.desenho + ' não dá regras para R < ' + (D.baixo.reduce((m, x) => Math.min(m, x[0]), D.Rmin)) + ' m.' :
+      'Para este raio não há linha na tabela (R ≥ ' + Math.max.apply(null, D[zona].map(x => x[1])) + ' m: ver a planta de alinhamento do ' + D.desenho + ').'};
+  }
+
+  // ---------- Maciços (IT.CAT.004 §7.2.1): momentos em daN·m
+  const dm = a => a.map(v => v.toFixed(2)).join(' · ');
+  const MACICOS = {
+    Ipe: [[3, 7500, 10000, 1.30, 3.240, '1,50 × 1,20 × 1,80'], [4, 9500, 14000, 1.30, 4.212, '1,80 × 1,30 × 1,80'],
+      [5, 12000, 18000, 1.30, 5.670, '2,10 × 1,50 × 1,80'], [6, 14000, 21000, 1.30, 6.336, '2,20 × 1,60 × 1,80'],
+      [7, 17000, 25000, 1.30, 7.452, '2,30 × 1,80 × 1,80'], [8, 20000, 28000, 1.30, 8.208, '2,40 × 1,90 × 1,80'],
+      [9, 24000, 34000, 1.70, 9.500, '2,50 × 1,90 × 2,00'], [10, 28000, 38000, 1.70, 10.920, '2,60 × 2,10 × 2,00'],
+      [11, 34000, 44000, 1.70, 12.480, '2,60 × 2,40 × 2,00'], [12, 45000, 63000, 2.00, 17.342, '2,90 × 2,60 × 2,30'],
+      [13, 60000, 82000, 2.00, 21.344, '3,20 × 2,90 × 2,30'], [14, 85000, 115000, 2.00, 29.716, '3,80 × 3,40 × 2,30']],
+    Ipeq: [[3, 7500, 10000, 1.70, 3.600, '1,50 × 1,20 × 2,00'], [4, 9500, 14000, 1.70, 4.680, '1,80 × 1,30 × 2,00'],
+      [5, 12000, 18000, 1.70, 6.300, '2,10 × 1,50 × 2,00'], [6, 14000, 21000, 1.70, 7.040, '2,20 × 1,60 × 2,00'],
+      [7, 17000, 25000, 1.70, 8.280, '2,30 × 1,80 × 2,00'], [8, 20000, 28000, 1.70, 9.120, '2,40 × 1,90 × 2,00'],
+      [9, 24000, 34000, 1.70, 10.450, '2,50 × 1,90 × 2,20'], [10, 28000, 38000, 1.70, 12.012, '2,60 × 2,10 × 2,20'],
+      [11, 34000, 44000, 1.70, 13.728, '2,60 × 2,40 × 2,20'], [12, 45000, 63000, 2.00, 18.096, '2,90 × 2,60 × 2,40'],
+      [13, 60000, 82000, 2.00, 21.504, '3,20 × 2,80 × 2,40'], [14, 85000, 115000, 2.00, 30.192, '3,70 × 3,40 × 2,40']],
+    Ipes: [[3, 7500, 10000, 1.3, 4.83, '2,30 · 1,60 · 1,0 · 0,5 · 1,8'], [4, 9500, 14000, 1.3, 5.28, '2,40 · 1,80 · 1,0 · 0,5 · 1,8'],
+      [5, 12000, 18000, 1.7, 5.85, '2,20 · 2,10 · 1,0 · 0,6 · 2,0'], [6, 14000, 21000, 1.7, 6.53, '2,40 · 2,20 · 1,0 · 0,6 · 2,0'],
+      [7, 17000, 25000, 1.7, 7.46, '2,60 · 2,30 · 1,0 · 0,7 · 2,1'], [8, 20000, 28000, 1.7, 8.59, '2,70 · 2,40 · 1,0 · 0,7 · 2,2'],
+      [9, 24000, 34000, 2.0, 9.66, '2,80 · 2,50 · 1,0 · 0,7 · 2,4'], [10, 28000, 38000, 2.0, 11.41, '3,10 · 2,60 · 1,0 · 0,8 · 2,4'],
+      [11, 34000, 44000, 2.0, 13.19, '3,40 · 2,60 · 1,0 · 0,8 · 2,6'], [12, 45000, 63000, 2.3, 14.80, '3,50 · 2,70 · 1,0 · 0,9 · 2,7'],
+      [13, 60000, 82000, 2.3, 17.60, '3,70 · 2,80 · 1,1 · 1,0 · 2,8']],
+    Npt: [[3, 7500, 10000, 1.30, 4.320, '1,60 · 1,20 · 2,40 · 1,80 · 0,80'], [4, 9500, 14000, 1.30, 5.290, '1,70 · 1,40 · 2,50 · 1,80 · 0,85'],
+      [5, 12000, 18000, 1.30, 5.940, '1,80 · 1,50 · 2,60 · 1,80 · 0,90'], [6, 14000, 21000, 1.30, 6.480, '2,00 · 1,50 · 2,80 · 1,80 · 1,00'],
+      [7, 17000, 25000, 1.30, 7.488, '2,20 · 1,60 · 3,00 · 1,80 · 1,10'], [8, 20000, 28000, 1.30, 8.424, '2,20 · 1,80 · 3,00 · 1,80 · 1,10'],
+      [9, 24000, 34000, 1.70, 10.080, '2,40 · 1,80 · 3,20 · 2,00 · 1,20'], [10, 28000, 38000, 1.70, 11.600, '2,40 · 2,00 · 3,40 · 2,00 · 1,20'],
+      [11, 34000, 44000, 1.70, 13.340, '2,40 · 2,30 · 3,40 · 2,00 · 1,20'], [12, 45000, 63000, 2.00, 19.435, '2,70 · 2,60 · 3,80 · 2,30 · 1,35'],
+      [13, 60000, 82000, 2.00, 26.875, '3,20 · 3,00 · 4,30 · 2,30 · 1,60'], [14, 85000, 115000, 2.00, 34.776, '3,60 · 3,60 · 4,80 · 2,30 · 1,60']],
+    Ipts: [[3, null, 10000, 1.30, 6.298, '1,20 · 1,70 · 2,70 · 1,90 · 0,85'], [4, null, 14000, 1.70, 7.920, '1,50 · 1,80 · 2,90 · 2,00 · 0,90'],
+      [5, null, 18000, 1.70, 9.576, '1,80 · 1,90 · 3,00 · 2,10 · 0,95'], [6, null, 21000, 1.70, 10.450, '2,00 · 1,90 · 3,00 · 2,20 · 0,95'],
+      [7, null, 25000, 1.70, 12.420, '2,30 · 2,00 · 3,10 · 2,30 · 1,00'], [8, null, 28000, 1.70, 14.112, '2,50 · 2,10 · 3,10 · 2,40 · 1,05'],
+      [9, null, 34000, 1.70, 15.750, '2,80 · 2,10 · 3,20 · 2,50 · 1,05'], [10, null, 38000, 1.70, 18.304, '3,20 · 2,20 · 3,20 · 2,60 · 1,10'],
+      [11, null, 44000, 1.70, 19.734, '3,70 · 2,20 · 3,20 · 2,60 · 1,10']],
+    // GR.IT.CAT.004 §7.2.2 (postes intermédios): c × b × H
+    Npe: [[4, 9500, 14000, 1.30, 2.700, '1,00 × 1,50 × 1,80'], [5, 12000, 18000, 1.70, 3.000, '1,00 × 1,50 × 2,00'],
+      [6, 14000, 21000, 1.70, 3.740, '1,10 × 1,70 × 2,00'], [7, 17000, 25000, 1.70, 4.752, '1,20 × 1,80 × 2,20'],
+      [8, 20000, 28000, 1.70, 5.434, '1,30 × 1,90 × 2,20'], [9, 24000, 34000, 1.70, 6.468, '1,40 × 2,10 × 2,20'],
+      [10, 28000, 38000, 1.70, 8.096, '1,60 × 2,30 × 2,20'], [11, 34000, 44000, 1.70, 9.900, '1,80 × 2,50 × 2,20'],
+      [12, 45000, 63000, 2.00, 13.041, '2,10 × 2,70 × 2,30'], [13, 60000, 82000, 2.00, 19.136, '2,60 × 3,20 × 2,30'],
+      [14, 85000, 115000, 2.00, 27.094, '3,10 × 3,80 × 2,30']],
+    Npeq: [[4, 9500, 14000, 1.70, 3.000, '1,00 × 1,50 × 2,00'], [5, 12000, 18000, 1.70, 3.300, '1,00 × 1,50 × 2,20'],
+      [6, 14000, 21000, 1.70, 4.114, '1,10 × 1,70 × 2,20'], [7, 17000, 25000, 1.70, 5.184, '1,20 × 1,80 × 2,40'],
+      [8, 20000, 28000, 1.70, 5.928, '1,30 × 1,90 × 2,40'], [9, 24000, 34000, 1.70, 7.056, '1,40 × 2,10 × 2,40'],
+      [10, 28000, 38000, 1.70, 8.832, '1,60 × 2,30 × 2,40'], [11, 34000, 44000, 1.70, 10.800, '1,80 × 2,50 × 2,40'],
+      [12, 45000, 63000, 2.00, 12.844, '1,90 × 2,60 × 2,60'], [13, 60000, 82000, 2.00, 18.720, '2,40 × 3,00 × 2,60'],
+      [14, 85000, 115000, 2.00, 28.080, '3,00 × 3,60 × 2,60']]};
+  const MAC_NOME = {Ipe: 'Escavação, terreno normal (Ipe)', Ipeq: 'Plataforma de passageiros (Ipeq)', Ipes: 'Escavação, terreno inconsistente (Ipes)',
+    Npt: 'Talude, terreno normal (Npt)', Ipts: 'Talude, terreno inconsistente (Ipts)',
+    Npe: 'Poste intermédio, escavação (Npe)', Npeq: 'Poste intermédio, plataforma de passageiros (Npeq)'};
+  function escolheMacico(fam, MpNm, MwNm) {
+    const Mp = MpNm / 10, Mw = MwNm / 10;   // 1 daN = 10 N
+    const tab = MACICOS[fam];
+    for (const r of tab) {
+      if ((r[1] === null || Mp <= r[1]) && Mw <= r[2]) return {tipo: r[0] + ' ' + fam, Mp: r[1], Mw: r[2], enc: r[3], vol: r[4], dim: r[5]};
+    }
+    return null;
+  }
+
+  const phi = (h, H7, F) => h * h * (3 * H7 - h) * F;
+
+  // ---------- Funicular (Anexo E)
+  function funicular(L, xs, P, F, d) {
+    const n = xs.length;
+    let sol = null;
+    const sPL = P.reduce((a, p, i) => a + p * (L - xs[i]), 0);
+    for (let k = 0; k < n; k++) {
+      let sA = 0;
+      for (let i = 0; i < k; i++) sA += P[i] * (xs[k] - xs[i]);
+      const VE = (F * sPL + d * sA) / (L * F + d * xs[k]);
+      const R1 = (VE * xs[k] - sA) / F;
+      const ys = [];
+      for (let j = 0; j < n; j++) {
+        let s = 0;
+        for (let i = 0; i < j; i++) s += P[i] * (xs[j] - xs[i]);
+        ys.push((VE * xs[j] - s) / R1);
+      }
+      if (Math.max.apply(null, ys) <= F * (1 + 1e-9) && R1 > 0) { sol = {k, VE, R1, ys}; break; }
+    }
+    if (!sol) return null;
+    const sumP = P.reduce((a, b) => a + b, 0);
+    const VD = sumP - sol.VE;
+    let sL = 0;
+    for (let i = 0; i < n; i++) sL += P[i] * (L - xs[i]);
+    const yL = (sol.VE * L - sL) / sol.R1;
+    return {kF: sol.k, VE: sol.VE, VD, R1: sol.R1, ys: sol.ys, TE: Math.hypot(sol.R1, sol.VE), TD: Math.hypot(sol.R1, VD), fecho: yL + d};
+  }
+
+  // ---------- Verificação de um poste (§7)
+  function verificaPoste(p, H7, W, qv) {
+    qv = qv || 75 * G;
+    const X = p.X, Y = p.Y;
+    const Pv = p.Pu * G * H7;
+    const V3 = qv * H7 * X * 1.55, V4 = qv * H7 * Y * 1.85;
+    const W4v = H7 / 2 * V3, W5v = H7 / 2 * V4;
+    const W11v = 0.75 * V3 * Math.pow(H7, 3), W12v = 0.75 * V4 * Math.pow(H7, 3);
+    const Le = 2 * H7;
+    const f0 = f0Imperf(p, Le), f0par = f0[0], f0perp = f0[1];
+    const PcrPerp = Math.PI * Math.PI * E_ * p.Ix / (Le * Le), PcrPar = Math.PI * Math.PI * E_ * p.Iy / (Le * Le);
+    const Kperp = Kcoef(p.Ix), Kpar = Kcoef(p.Iy);
+    const W1 = W.W1, z = W.W2 >= 0 ? 1 : -1, W3 = W.W2 + z * W.W4;
+    const Mperp = Math.abs(W.W2), Mvperp = Math.abs(W3) + Math.abs(W4v), Mvpar = Math.abs(W.W5) + Math.abs(W5v);
+    const ampPerp = 1 / (1 - W1 / PcrPerp), ampPar = 1 / (1 - W1 / PcrPar);
+    const M2pp = W1 * (f0perp + (W.W6 + W.W11 + W11v) * Kperp) * ampPerp;
+    const M2ppar = W1 * f0par * ampPar;
+    const M2parpar = W1 * (f0par + (W.W12 + W12v) * Kpar) * ampPar;
+    const M2perppar = W1 * (f0perp + W.W6 * Kperp) * ampPerp;
+    const sigAx = (W1 + Pv) / p.A;
+    const sh1 = sigAx + M2pp / p.Wx + M2ppar / p.Wy + Mvperp / p.Wx;
+    const sh2 = sigAx + M2perppar / p.Wx + M2parpar / p.Wy + Mperp / p.Wx + Mvpar / p.Wy;
+    const mcr = Mcr(p, H7);
+    const ftp = Kperp * W.W6, ftpAdm = 0.012 * H7;
+    const crOk = (Mvperp + M2pp) < mcr;
+    return {Pv, V3, V4, W4v, W5v, W11v, W12v, Le, f0par, f0perp, PcrPerp, PcrPar, Kperp, Kpar, W3, Mperp, Mvperp, Mvpar,
+      M2pp, M2ppar, M2parpar, M2perppar, sh1, sh2, Mcr: mcr, crOk, ftp, ftpAdm, sigAx,
+      ok: sh1 < SIGADM && sh2 < SIGADM && crOk && Math.abs(ftp) < ftpAdm,
+      util: Math.max(sh1 / SIGADM, sh2 / SIGADM, (Mvperp + M2pp) / mcr, Math.abs(ftp) / ftpAdm)};
+  }
+
+  // ---------- Pórtico completo
+  const DEFAULT = {
+    L: 14.0,
+    cats: [{x: 3.5, vao: 54, c1: 0, s1: 0, PE: 0}, {x: 10.5, vao: 54, c1: 0, s1: 0, PE: 0}],
+    montagem: 'B', zt: 'ZT', variante: 'normal', funic: 'simples', pend: 'normal', Q: null, e: null,
+    hFC: 5.50, dFCTI: 0.30, NivE: 0.85, NivD: 0.85, dtp: 0.15, enc0: 1.30,
+    alturas: [9, 10, 11, 12, 13, 14, 15, 16], macico: 'Ipe',
+    ni: 2, iso: '5t', t0: 200, pressao: 75,
+    fams: ['HEA', 'HEB'], perfil: 'auto', hebNorma: false,
+    caboTransMin: 'Bz50', caboFunMin: 'Bz65', flechaPct: 10};
+
+  function caboPara(Nkgf, minimo) {
+    for (let i = ORD_CABOS.indexOf(minimo); i < ORD_CABOS.length; i++) if (Nkgf <= CABOS[ORD_CABOS[i]][2]) return ORD_CABOS[i];
+    return null;
+  }
+  function normaliza(Hmin, lista) {
+    const s = lista.slice().sort((a, b) => a - b);
+    for (const h of s) if (h >= Hmin - 1e-9) return h;
+    return null;
+  }
+
+  function calcula(inp) {
+    const I = Object.assign({}, DEFAULT, inp);
+    const L = I.L, cats = I.cats.slice().sort((a, b) => a.x - b.x), n = cats.length;
+    if (!(L > 0) || n < 1) return {erro: 'Indique o vão do pórtico e pelo menos uma catenária.'};
+    for (const c of cats) if (!(c.x > 0 && c.x < L)) return {erro: 'As suspensões têm de ficar entre os dois postes (0 < x < vão).'};
+    for (let i = 1; i < n; i++) if (cats[i].x - cats[i - 1].x < 1e-6) return {erro: 'Duas suspensões na mesma posição.'};
+    const qs = I.pressao / 75, qv = I.pressao * G;
+    const mont = I.montagem, zt = I.zt;
+    const e = I.e != null ? I.e : E_TS_TI[mont][zt];
+    const Q = I.Q != null ? I.Q : QTab(I.variante, mont, zt, I.funic, I.pend);
+    if (Q == null) return {erro: 'A Tabela 9 não tem valor de Q para esta combinação; indique o pêndulo manualmente.'};
+    const H1r = I.hFC + I.dFCTI;
+    const iso = ISO[I.iso + '|' + zt], wiso = iso[0], viso = iso[1];
+    const avisos = [];
+    const xs = cats.map(c => c.x);
+    const xe = [0].concat(xs, [L]);
+    const trib = cats.map((c, i) => (xe[i + 2] - xe[i]) / 2);
+    const c1 = cats.reduce((a, c) => a + c.c1, 0), s1 = cats.reduce((a, c) => a + c.s1, 0);
+    const c3 = cats.reduce((a, c) => a + FC_VENTO * c.vao * qs, 0) * G, s3 = cats.reduce((a, c) => a + CS_VENTO * c.vao * qs, 0) * G;
+    const t0 = I.t0 * G;
+    const I1 = t0 + Math.abs(c1) * G, S1 = t0 + Math.abs(s1) * G, I3 = c3, S3 = s3;
+    const IT = I1 + I3, ST = S1 + S3;
+    let cT = I.caboTransMin, cS = I.caboTransMin, cF = I.caboFunMin;
+    let P, h, Hmin, H, F, d, fun, enc, postes, nF;
+    for (let outer = 0; outer < 6; outer++) {
+      const nT = caboPara(IT / G, I.caboTransMin), nS = caboPara(ST / G, I.caboTransMin);
+      cT = nT || 'Bz120'; cS = nS || 'Bz120';
+      if (!nT || !nS) avisos.push('A força nas transversais excede o cabo Bz120.');
+      P = cats.map((c, i) => {
+        let w = CAT_PESO * c.vao + c.PE + SUSP_PESO;
+        if (mont === 'A' || mont === 'B') w += wiso;
+        w += (CABOS[cT][0] + CABOS[cS][0] + 1.10 * CABOS[cF][0]) * trib[i];
+        if (mont === 'B' || mont === 'C') w += I.ni * wiso * (mont === 'C' ? 3 : 2) / n;
+        return w * G;
+      });
+      const encF = I.encForce || [null, null], hF = I.Hforce || [null, null];
+      enc = [encF[0] != null ? encF[0] : I.enc0, encF[1] != null ? encF[1] : I.enc0];
+      const nivs = [I.NivE, I.NivD];
+      for (let it = 0; it < 8; it++) {
+        h = [0, 1].map(k => enc[k] + nivs[k] + H1r + e + Q + I.dtp);
+        Hmin = h.map(v => v + I.flechaPct / 100 * L);
+        H = Hmin.map((v, k) => hF[k] != null ? hF[k] : normaliza(v, I.alturas));
+        if (H.indexOf(null) >= 0) return {erro: 'A altura mínima ' + Math.max.apply(null, Hmin).toFixed(2) + ' m excede as alturas normalizadas disponíveis.'};
+        F = [H[0] - h[0], H[1] - h[1]];
+        d = F[1] - F[0];
+        if (F[0] <= 0 || F[1] <= 0) return {erro: 'A altura do poste intermédio não chega ao funicular (flecha ≤ 0). Verifique os vãos.'};
+        fun = funicular(L, xs, P, F[0], d);
+        if (!fun) return {erro: 'O funicular não tem solução (verifique as posições das suspensões e a flecha).'};
+        nF = caboPara(Math.max(fun.TE, fun.TD) / G, I.caboFunMin);
+        if (!nF) { avisos.push('A tensão no funicular excede o cabo Bz120.'); nF = 'Bz120'; }
+        postes = calcPostes(I, {H, enc, nivs, H1r, e, Q, F, fun, c1, s1, I1, S1, I3, S3, t0, n, L, qv, qs, cT, cS, cF: nF, viso});
+        const encNew = [0, 1].map(k => encF[k] != null ? encF[k] : (postes[k].macico ? postes[k].macico.enc : enc[k]));
+        if (encNew[0] === enc[0] && encNew[1] === enc[1]) break;
+        enc = encNew;
+      }
+      if (nF === cF) break;
+      cF = nF;
+    }
+    // geometria para o desenho
+    const pend = fun.ys.map(y => F[0] + Q - y);
+    const isos = isoladores(I, n, e, Q); isos.avisos.forEach(t => avisos.push(t));
+    return {inp: I, e, Q, H1r, h, Hmin, H, F, d, enc, fun, P, cabos: {TI: cT, TS: cS, F: cF}, I1, S1, I3, S3, IT, ST, c1, s1, c3, s3,
+      postes, avisos, trib, pend, xs, iso: isos};
+  }
+
+  function calcPostes(I, c) {
+    const {H, enc, nivs, H1r, e, F, fun, n, L, qv, qs, c1, s1, I1, S1, I3, S3, t0} = c;
+    const mont = I.montagem;
+    const ri = CABOS[c.cT][1] * qs * G, rs = CABOS[c.cS][1] * qs * G, rf = CABOS[c.cF][1] * qs * G;
+    const vi = c.viso * qs * G, vc = SUSP_VENTO * qs * G, ni = I.ni, nc = n;
+    let I4, S4, R4;
+    I4 = (ri * L + vi * ni + vc / 2 * nc) / 2;
+    if (mont === 'A') { S4 = (rs * L + (vi + vc / 2) * nc) / 2; R4 = rf * L / 2; }
+    else if (mont === 'B') { S4 = (rs * L + vi * ni + vc / 2 * nc) / 2; R4 = rf * L / 2; }
+    else { S4 = (rs * L + vi * ni + vc / 2 * nc) / 2; R4 = (rf * L + vi * ni) / 2; }
+    const SE1 = s1 >= 0 ? S1 : t0, SD1 = s1 >= 0 ? t0 : S1;
+    const IE1 = c1 >= 0 ? I1 : t0, ID1 = c1 >= 0 ? t0 : I1;
+    const out = [];
+    for (let k = 0; k < 2; k++) {
+      const H7 = H[k] - enc[k], H1 = nivs[k] + H1r, H2 = H1 + e, H3 = H7 - I.dtp, R1 = fun.R1;
+      const Sx = k === 0 ? SE1 : SD1, Ix = k === 0 ? IE1 : ID1, V = k === 0 ? fun.VE : fun.VD;
+      const W = {W1: V, W2: R1 * H3 + Sx * H2 + Ix * H1, W4: S3 * H2 + I3 * H1, W5: R4 * H3 + S4 * H2 + I4 * H1,
+        W6: phi(H3, H7, R1) + phi(H2, H7, Sx) + phi(H1, H7, Ix),
+        W11: phi(H2, H7, S3) + phi(H1, H7, I3),
+        W12: phi(H3, H7, R4) + phi(H2, H7, S4) + phi(H1, H7, I4)};
+      out.push({H: H[k], H7, H1, H2, H3, W, R4, S4, I4, S1: Sx, I1: Ix, Niv: nivs[k], enc: enc[k]});
+    }
+    const cand = I.perfil === 'auto' ? listaPerfis(I.fams, I.hebNorma) : [perfil(I.perfil, I.hebNorma)];
+    let esc = null;
+    for (const p of cand) {
+      const vs = [0, 1].map(k => verificaPoste(p, out[k].H7, out[k].W, qv));
+      if (vs[0].ok && vs[1].ok) { esc = [p, vs]; break; }
+    }
+    if (!esc) { const p = cand[cand.length - 1]; esc = [p, [0, 1].map(k => verificaPoste(p, out[k].H7, out[k].W, qv))]; }
+    for (let k = 0; k < 2; k++) {
+      out[k].perfil = esc[0]; out[k].ver = esc[1][k];
+      out[k].Mp = Math.abs(out[k].W.W2); out[k].Mw = esc[1][k].Mvperp;
+      out[k].macico = escolheMacico(I.macico, out[k].Mp, out[k].Mw);
+    }
+    return out;
+  }
+
+  // ---------- Pórtico com poste intermédio (§11.2; IT.CAT.041 §12.6)
+  const INTER_DEFAULT = {L2: 14.0, cats2: [{x: 3.5, vao: 54, c1: 0, s1: 0, PE: 0}, {x: 10.5, vao: 54, c1: 0, s1: 0, PE: 0}], NivM: 0.85, macicoM: 'Npe'};
+  function calculaInter(inp) {
+    const I = Object.assign({}, DEFAULT, INTER_DEFAULT, inp);
+    const e = I.e != null ? I.e : E_TS_TI[I.montagem][I.zt];
+    const Q = I.Q != null ? I.Q : QTab(I.variante, I.montagem, I.zt, I.funic, I.pend);
+    if (Q == null) return {erro: 'A Tabela 9 não tem valor de Q para esta combinação; indique o pêndulo manualmente.'};
+    const H1r = I.hFC + I.dFCTI, qv = I.pressao * G, avisos = [];
+    const cand = I.perfil === 'auto' ? listaPerfis(I.fams, I.hebNorma) : [perfil(I.perfil, I.hebNorma)];
+    let enc = [I.enc0, I.enc0, I.enc0], res = null, conv = false;
+    for (let it = 0; it < 10; it++) {
+      const hM = enc[1] + I.NivM + H1r + e + Q + I.dtp;
+      const HM = normaliza(hM + I.flechaPct / 100 * Math.max(I.L, I.L2), I.alturas);
+      if (HM == null) return {erro: 'A altura mínima do poste intermédio excede as alturas normalizadas disponíveis.'};
+      const r1 = calcula(Object.assign({}, I, {L: I.L, cats: I.cats, NivE: I.NivE, NivD: I.NivM, encForce: [enc[0], enc[1]], Hforce: [null, HM]}));
+      if (r1.erro) return {erro: 'Vão 1: ' + r1.erro};
+      const r2 = calcula(Object.assign({}, I, {L: I.L2, cats: I.cats2, NivE: I.NivM, NivD: I.NivD, encForce: [enc[1], enc[2]], Hforce: [HM, null]}));
+      if (r2.erro) return {erro: 'Vão 2: ' + r2.erro};
+      const pE = r1.postes[0], pD = r2.postes[1], P1 = r1.postes[1], P2 = r2.postes[0];
+      // postes de extremidade: o perfil mais leve que serve os dois
+      let escE = null;
+      for (const p of cand) { const v = [verificaPoste(p, pE.H7, pE.W, qv), verificaPoste(p, pD.H7, pD.W, qv)]; if (v[0].ok && v[1].ok) { escE = [p, v]; break; } }
+      if (!escE) { const p = cand[cand.length - 1]; escE = [p, [verificaPoste(p, pE.H7, pE.W, qv), verificaPoste(p, pD.H7, pD.W, qv)]]; }
+      // poste intermédio: situação normal (as duas forças opostas) e rotura do lado com menores esforços
+      const sw = (a, b) => ({W1: a.W1 + b.W1, W2: Math.abs(b.W2 - a.W2), W4: a.W4 + b.W4, W5: a.W5 + b.W5, W6: Math.abs(b.W6 - a.W6), W11: a.W11 + b.W11, W12: a.W12 + b.W12});
+      const WN = sw(P1.W, P2.W);
+      const gov = Math.abs(P1.W.W2) >= Math.abs(P2.W.W2) ? P1 : P2;
+      const WR = gov.W;
+      let escM = null;
+      for (const p of cand) { const v = [verificaPoste(p, P1.H7, WN, qv), verificaPoste(p, P1.H7, WR, qv)]; if (v[0].ok && v[1].ok) { escM = [p, v]; break; } }
+      if (!escM) { const p = cand[cand.length - 1]; escM = [p, [verificaPoste(p, P1.H7, WN, qv), verificaPoste(p, P1.H7, WR, qv)]]; }
+      const [vN, vR] = escM[1], vM = vN.util >= vR.util ? vN : vR, caso = vN.util >= vR.util ? 'normal' : 'rotura';
+      const MpM = Math.max(Math.abs(WN.W2), Math.abs(WR.W2)), MwM = Math.max(vN.Mvperp, vR.Mvperp);
+      const macE = escolheMacico(I.macico, Math.abs(pE.W.W2), escE[1][0].Mvperp), macD = escolheMacico(I.macico, Math.abs(pD.W.W2), escE[1][1].Mvperp);
+      const macM = escolheMacico(I.macicoM, MpM, MwM);
+      const postE = Object.assign({}, pE, {perfil: escE[0], ver: escE[1][0], macico: macE, Mp: Math.abs(pE.W.W2), Mw: escE[1][0].Mvperp});
+      const postD = Object.assign({}, pD, {perfil: escE[0], ver: escE[1][1], macico: macD, Mp: Math.abs(pD.W.W2), Mw: escE[1][1].Mvperp});
+      const postM = Object.assign({}, P1, {W: caso === 'normal' ? WN : WR, perfil: escM[0], ver: vM, macico: macM, Mp: MpM, Mw: MwM, casos: {normal: vN, rotura: vR}, caso, WN, WR, ladoRotura: gov === P1 ? 1 : 2, R4: P1.R4 + P2.R4});
+      res = {r1, r2, postes: [postE, postM, postD], H: [pE.H, HM, pD.H]};
+      const encNew = [macE ? macE.enc : enc[0], macM ? macM.enc : enc[1], macD ? macD.enc : enc[2]];
+      if (encNew[0] === enc[0] && encNew[1] === enc[1] && encNew[2] === enc[2]) { conv = true; break; }
+      enc = encNew;
+    }
+    if (!conv) avisos.push('O encastramento dos maciços não estabilizou; confirme as alturas.');
+    res.r1.postes = [res.postes[0], res.postes[1]]; res.r2.postes = [res.postes[1], res.postes[2]];
+    res.r1.enc = [enc[0], enc[1]]; res.r2.enc = [enc[1], enc[2]];
+    res.postes.forEach(p => { if (!p.macico) avisos.push('Um maciço excede a tabela escolhida; é preciso maciço especial.'); });
+    return Object.assign(res, {inter: true, inp: I, enc, e, Q, H1r, avisos: avisos.concat(res.r1.avisos, res.r2.avisos)});
+  }
+
+  return {G, E_, G_, SIGCED, SIGADM, HEA, HEB, perfil, listaPerfis, Kcoef, f0Imperf, Mcr, CABOS, ORD_CABOS, ISO, E_TS_TI, Q9, QTab,
+    isoladores, ISO_COMP, MACICOS, MAC_NOME, escolheMacico, funicular, verificaPoste, calcula, calculaInter, INTER_DEFAULT, DEFAULT, phi, DESALINH, desalinh};
+});
+
+</script>
+<script>
+(function(){
+'use strict';
+const P = window.Portico, G = P.G;
+const CHAVE = 'porticos.v2';
+const C2 = (x, vao, c1, s1) => ({x, vao, c1, s1, PE: 0});
+const EXEMPLOS = [
+  {},
+  {L:20, cats:[C2(5,54,50,50), C2(10,54,50,50), C2(15,54,50,50)]},
+  {L:9, cats:[C2(4.5,54,50,50)]},
+  {inter:true, L:14, L2:14, cats:[C2(3.5,54,50,50), C2(10.5,54,50,50)], cats2:[C2(3.5,54,-50,-50), C2(10.5,54,-50,-50)]},
+  {inter:true, L:16, L2:12, cats:[C2(4,54,50,50), C2(12,54,50,50)], cats2:[C2(6,54,50,50)]}
+];
+const clone = o => JSON.parse(JSON.stringify(o));
+const BASE = Object.assign(clone(P.DEFAULT), clone(P.INTER_DEFAULT), {cats: [C2(3.5,54,50,50), C2(10.5,54,50,50)], cats2: [C2(3.5,54,-50,-50), C2(10.5,54,-50,-50)], inter:false, forcas:false, cotas:true});
+let S = clone(BASE);
+try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g && g.cats && g.cats.length) S = Object.assign(clone(BASE), g); } catch (e) {}
+function guarda(){ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- utilitários ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm = (n, d = 2) => (n == null || !isFinite(n)) ? '–' : Number(n).toLocaleString('pt-PT', {minimumFractionDigits: d, maximumFractionDigits: d});
+const num = v => { const t = String(v).trim().replace(',', '.'); if (t === '' || !/^-?\d*\.?\d*$/.test(t)) return NaN; return parseFloat(t); };
+const txt = v => (v == null ? '' : String(v).replace('.', ','));
+
+/* ---------- coluna de dados ---------- */
+const CAMPOS = [
+  ['Pórtico', [
+    ['L', 'Vão entre postes', 'm'], ['inter', 'Poste intermédio (dois vãos)', 'chk'], ['L2', 'Vão 2 (M–D)', 'm', 'int'], ['NivM', 'Nivelamento M', 'm', 'int'],
+    ['macicoM', 'Maciço do poste M', null, 'int'],
+    ['montagem', 'Tipo de pórtico', [['A','A'],['B','B'],['C','C']]], ['zt', 'Zona', [['ZT','ZT · tipo'],['ZM','ZM · montanha']]],
+    ['variante', 'Variante', [['normal','Normal'],['sla','Com SLA'],['dupla','Suspensão dupla (T)']]], ['funic', 'Funicular', [['simples','Simples'],['duplo','Duplo']]],
+    ['pend', 'Pêndulo', [['normal','Normal'],['curto','Curto']]],
+    ['Q', 'Pêndulo Q (tabela)', 'm', 'opc'], ['e', 'TI–TS (tabela)', 'm', 'opc']]],
+  ['Cotas de montagem', [
+    ['hFC', 'Altura do FC', 'm'], ['dFCTI', 'Distância FC–TI', 'm'], ['NivE', 'Nivelamento E', 'm'], ['NivD', 'Nivelamento D', 'm'],
+    ['dtp', 'Funicular–topo (dtp)', 'm'], ['flechaPct', 'Flecha mínima', '%'], ['enc0', 'Encastramento arbitrado', 'm']]],
+  ['Postes e maciços', [
+    ['alturas', 'Alturas normalizadas', 'm', 'lista'], ['perfil', 'Perfil', null], ['macico', 'Maciço dos postes E e D', null]]],
+  ['Cargas e cabos', [
+    ['t0', 'Tensão de montagem t0', 'kgf'], ['ni', 'Isol. intermédios', 'un'], ['iso', 'Isolador', [['5t','5 t'],['9t','9 t']]],
+    ['pressao', 'Pressão do vento', [['75','75 daN/m²'],['90','90 daN/m²']]], ['caboTransMin', 'Cabo mín. transversais', [['Bz50','Bz50'],['Bz65','Bz65'],['Bz95','Bz95']]],
+    ['caboFunMin', 'Cabo mín. funicular', [['Bz65','Bz65'],['Bz95','Bz95'],['Bz120','Bz120']]]]]
+];
+const MAC_E = ['Ipe','Ipeq','Ipes','Npt','Ipts'], MAC_M = ['Npe','Npeq'];
+function construirRail() {
+  let h = '';
+  for (const [tit, campos] of CAMPOS) {
+    h += '<fieldset><legend>' + tit + '</legend>';
+    for (const c of campos) {
+      const [k, lab, u, modo] = c;
+      const cls = modo === 'int' ? ' data-int="1"' : '';
+      if (u === 'chk') {
+        h += '<label class="chk"><input type="checkbox" id="c-inter"> ' + lab + '</label>';
+      } else if (k === 'perfil') {
+        const nomes = P.listaPerfis(['HEA','HEB'], S.hebNorma).map(p => p.nome);
+        h += '<div class="f s"><label for="i-perfil">Perfil dos postes</label><select id="i-perfil" data-k="perfil"><option value="auto">Automático</option>' +
+          nomes.map(n => '<option>' + n + '</option>').join('') + '</select></div>';
+        h += '<div class="chk"><input type="checkbox" id="c-hea" checked> <label for="c-hea">HEA</label> <input type="checkbox" id="c-heb" checked> <label for="c-heb">HEB</label></div>';
+        h += '<label class="chk"><input type="checkbox" id="c-hebn"> Usar o Ix da Tabela 13 nos HEB (tem erro)</label>';
+      } else if (k === 'macico' || k === 'macicoM') {
+        const lista = k === 'macico' ? MAC_E : MAC_M;
+        h += '<div class="f s"' + cls + '><label for="i-' + k + '">' + lab + '</label><select id="i-' + k + '" data-k="' + k + '">' +
+          lista.map(m => '<option value="' + m + '">' + esc(P.MAC_NOME[m]) + '</option>').join('') + '</select></div>';
+      } else if (Array.isArray(u)) {
+        const op = u.map(o => Array.isArray(o) ? o : [o, o]);
+        h += '<div class="f s"' + cls + '><label for="i-' + k + '">' + lab + '</label><select id="i-' + k + '" data-k="' + k + '">' +
+          op.map(o => '<option value="' + o[0] + '">' + esc(o[1]) + '</option>').join('') + '</select></div>';
+      } else {
+        h += '<div class="f"' + cls + '><label for="i-' + k + '">' + lab + '</label><input type="text" inputmode="decimal" id="i-' + k + '" data-k="' + k + '"' +
+          (modo === 'lista' ? ' data-lista="1"' : '') + (modo === 'opc' ? ' data-opc="1" placeholder="tabela"' : '') + '><span class="u">' + u + '</span></div>';
+      }
+    }
+    h += '</fieldset>';
+  }
+  h += '<fieldset><legend id="lg-c1">Catenárias suspensas</legend><p class="nota">Cada linha é uma suspensão no funicular. x conta-se a partir do poste da esquerda. c1 e s1 são as forças radiais do FC e do CS (a norma usa 50 kgf nos exemplos); o sinal indica o poste que recebe a força (+ esquerdo, − direito).</p><div class="cats" id="cats"></div>' +
+    '<div class="acoes"><button class="btn" data-add="cats">+ Catenária</button><button class="btn" data-igual="cats">Espaçar por igual</button></div></fieldset>';
+  h += '<fieldset id="fs-c2" data-int="1"><legend>Catenárias do vão 2 (M–D)</legend><div class="cats" id="cats2"></div>' +
+    '<div class="acoes"><button class="btn" data-add="cats2">+ Catenária</button><button class="btn" data-igual="cats2">Espaçar por igual</button></div></fieldset>';
+  $('rail').innerHTML = h;
+}
+function pintarCats() {
+  ['cats', 'cats2'].forEach(l => {
+    $(l).innerHTML = S[l].map((c, i) => '<div class="cat"><span class="tit">Catenária ' + (i + 1) + '</span>' +
+      [['x','x (m)'],['vao','Vão (m)'],['c1','c1 (kgf)'],['s1','s1 (kgf)'],['PE','Equip. (kgf)']].map(([k, lb]) =>
+        '<span><small>' + lb + '</small><input type="text" inputmode="decimal" data-cl="' + l + '" data-ci="' + i + '" data-ck="' + k + '" value="' + txt(c[k]) + '" aria-label="' + lb + ' da catenária ' + (i + 1) + '"></span>').join('') +
+      '<button class="x" data-del="' + l + ':' + i + '" title="Remover" aria-label="Remover catenária ' + (i + 1) + '"' + (S[l].length < 2 ? ' disabled' : '') + '>×</button></div>').join('');
+  });
+}
+function mostrarInter() {
+  document.querySelectorAll('#rail [data-int]').forEach(el => { el.hidden = !S.inter; });
+  $('lg-c1').textContent = S.inter ? 'Catenárias do vão 1 (E–M)' : 'Catenárias suspensas';
+}
+function preencherRail() {
+  document.querySelectorAll('#rail [data-k]').forEach(el => {
+    const k = el.dataset.k; let v = S[k];
+    if (el.dataset.lista) v = S.alturas.join('; ');
+    else if (el.tagName === 'SELECT') v = String(v);
+    else v = v == null ? '' : txt(v);
+    el.value = v;
+  });
+  $('c-hea').checked = S.fams.includes('HEA'); $('c-heb').checked = S.fams.includes('HEB'); $('c-hebn').checked = !!S.hebNorma; $('c-inter').checked = !!S.inter;
+  pintarCats(); mostrarInter();
+}
+function ligarRail() {
+  $('rail').addEventListener('input', ev => {
+    const el = ev.target;
+    if (el.dataset.k && el.tagName === 'INPUT') {
+      const k = el.dataset.k;
+      if (el.dataset.lista) {
+        const l = el.value.split(/[;\s]+/).map(num).filter(v => isFinite(v) && v > 0);
+        el.classList.toggle('bad', !l.length); if (l.length) S.alturas = l;
+      } else if (el.dataset.opc && el.value.trim() === '') { S[k] = null; el.classList.remove('bad'); }
+      else { const v = num(el.value); el.classList.toggle('bad', !isFinite(v)); if (!isFinite(v)) return; S[k] = v; }
+    } else if (el.dataset.ci !== undefined) {
+      const v = num(el.value); el.classList.toggle('bad', !isFinite(v)); if (!isFinite(v)) return; S[el.dataset.cl][+el.dataset.ci][el.dataset.ck] = v;
+    } else return;
+    calcular();
+  });
+  $('rail').addEventListener('change', ev => {
+    const el = ev.target;
+    if (el.tagName === 'SELECT' && el.dataset.k) {
+      const k = el.dataset.k; S[k] = (k === 'pressao') ? +el.value : el.value; calcular();
+    } else if (el.id === 'c-inter') { S.inter = el.checked; mostrarInter(); calcular(); }
+    else if (el.id === 'c-hea' || el.id === 'c-heb' || el.id === 'c-hebn') {
+      S.fams = [$('c-hea').checked && 'HEA', $('c-heb').checked && 'HEB'].filter(Boolean);
+      if (!S.fams.length) { S.fams = ['HEA']; $('c-hea').checked = true; }
+      S.hebNorma = $('c-hebn').checked; calcular();
+    }
+  });
+  $('rail').addEventListener('click', ev => {
+    const t = ev.target;
+    if (t.dataset.del) { const [l, i] = t.dataset.del.split(':'); if (S[l].length > 1) { S[l].splice(+i, 1); pintarCats(); calcular(); } }
+    if (t.dataset.add) {
+      const l = t.dataset.add, Lv = l === 'cats' ? S.L : S.L2, u = S[l][S[l].length - 1]; const x = Math.min(Lv - 0.5, +(u.x + 1.5).toFixed(2));
+      S[l].push({x, vao: u.vao, c1: u.c1, s1: u.s1, PE: 0}); S[l].sort((a, b) => a.x - b.x); pintarCats(); calcular();
+    }
+    if (t.dataset.igual) { const l = t.dataset.igual, Lv = l === 'cats' ? S.L : S.L2, n = S[l].length; S[l].forEach((c, i) => c.x = +(Lv * (i + 1) / (n + 1)).toFixed(2)); pintarCats(); calcular(); }
+  });
+}
+
+/* ---------- cálculo e apresentação ---------- */
+let R = null;
+function calcular() {
+  const inp = clone(S); inp.pressao = +S.pressao;
+  R = S.inter ? P.calculaInter(inp) : P.calcula(inp);
+  guarda(); render();
+}
+const vaos = R_ => R_.inter ? [R_.r1, R_.r2] : [R_];
+const nomePoste = (R_, k) => R_.inter ? ['E', 'M', 'D'][k] : ['E', 'D'][k];
+function render() {
+  const r = R;
+  if (r.erro) {
+    $('estado').innerHTML = '<div class="estado erro"><div class="sinal">!</div><div class="txt"><h2>Sem solução</h2><p>' + esc(r.erro) + '</p></div></div>';
+    $('s-svg').innerHTML = ''; $('carimbo').innerHTML = ''; $('resultados').innerHTML = ''; return;
+  }
+  const ps = r.postes, ok = ps.every(p => p.ver.ok), u = Math.max.apply(null, ps.map(p => p.ver.util));
+  const nomes = ps[0].perfil.nome === ps[ps.length - 1].perfil.nome && (!r.inter || ps[1].perfil.nome === ps[0].perfil.nome) ? ps[0].perfil.nome :
+    ps.map(p => p.perfil.nome).join(' / ');
+  const falhas = [];
+  ps.forEach((p, k) => {
+    const casos = p.casos ? [['normal', p.casos.normal], ['rotura', p.casos.rotura]] : [['', p.ver]];
+    casos.forEach(([c, v]) => {
+      const L = 'poste ' + nomePoste(r, k) + (c ? ' (' + c + ')' : '');
+      if (v.sh1 >= P.SIGADM) falhas.push('σh1 ' + L); if (v.sh2 >= P.SIGADM) falhas.push('σh2 ' + L);
+      if (!v.crOk) falhas.push('Momento crítico ' + L); if (Math.abs(v.ftp) >= v.ftpAdm) falhas.push('Flecha no topo ' + L);
+    });
+  });
+  const Hs = r.inter ? r.H : r.H;
+  $('estado').innerHTML = '<div class="estado ' + (ok ? 'ok' : 'nok') + '"><div class="sinal">' + (ok ? '✓' : '✕') + '</div><div class="txt"><h2>' +
+    (ok ? 'Os postes verificam' : 'Os postes não verificam') + '</h2><p>' + (ok ? 'Perfil ' + nomes + ', altura ' + Hs.map(h => fm(h, 0)).join(' / ') + ' m.' :
+      esc(falhas.join(' · ')) + (S.perfil !== 'auto' ? '. Escolha “Automático” para o programa propor o perfil.' : '. Nenhum perfil da lista chegou; ajuste a altura, os cabos ou as forças.')) +
+    '</p></div><div class="kp"><b>' + fm(u * 100, 0) + ' %</b><small>utilização máxima</small></div>' +
+    '<div class="kp"><b>' + nomes + '</b><small>perfil</small></div></div>';
+  $('s-svg').innerHTML = desenho(r);
+  const r0 = vaos(r)[0], Ltot = r.inter ? r.r1.inp.L + r.r2.inp.L : S.L;
+  $('carimbo').innerHTML = '<div class="t">Alçado do pórtico</div><div>Vão<small>' + (r.inter ? fm(r.r1.inp.L) + ' + ' + fm(r.r2.inp.L) : fm(S.L)) + ' m</small></div><div>H ' + ps.map((p, k) => nomePoste(r, k)).join(' / ') +
+    '<small>' + Hs.map(h => fm(h, 1)).join(' / ') + ' m</small></div><div>Flecha F<small>' + vaos(r).map(v => fm(v.F[0])).join(' / ') + ' m</small></div><div>Pêndulo Q<small>' + fm(r.Q, 3) + ' m</small></div>' +
+    '<div>Tipo<small>' + S.montagem + ' · ' + S.zt + ' · ' + S.variante + '</small></div><div>Cotas em metros<small>forças em N</small></div>';
+  $('resultados').innerHTML = resultados(r);
+  const pq = $('i-Q'), pe = $('i-e'); if (pq) pq.placeholder = txt(fm(P.QTab(S.variante, S.montagem, S.zt, S.funic, S.pend), 3)) || 'tabela'; if (pe) pe.placeholder = txt(fm(P.E_TS_TI[S.montagem][S.zt], 2));
+}
+
+function uso(valor, limite) { const p = Math.min(100, Math.max(0, valor / limite * 100)); return '<div class="uso' + (valor >= limite ? ' nok' : '') + '"><i style="width:' + p.toFixed(1) + '%"></i></div>'; }
+function linhaV(n, valor, limite, unidade, d) {
+  return '<span class="n">' + n + '</span><span class="v">' + fm(valor, d) + ' / ' + fm(limite, d) + ' ' + unidade + '</span>' + uso(valor, limite);
+}
+function bloqVer(v) {
+  const adm = P.SIGADM / 1e6;
+  return '<div class="vrf">' + linhaV('Tensão σh1', v.sh1 / 1e6, adm, 'MPa', 1) + linhaV('Tensão σh2', v.sh2 / 1e6, adm, 'MPa', 1) +
+    linhaV('Momento crítico (Mv⊥ + M2)', (v.Mvperp + v.M2pp) / 1000, v.Mcr / 1000, 'kN·m', 1) + linhaV('Flecha no topo', Math.abs(v.ftp) * 1000, v.ftpAdm * 1000, 'mm', 0) + '</div>';
+}
+function blocoMacico(p, familia) {
+  const m = p.macico;
+  return '<h4>Esforços no encastramento</h4><dl><dt>Mp (sem vento)</dt><dd>' + fm(p.Mp / 10, 0) + ' daN·m</dd><dt>Mw (com vento ⊥)</dt><dd>' + fm(p.Mw / 10, 0) + ' daN·m</dd>' +
+    '<dt>Carga vertical W1</dt><dd>' + fm(p.W.W1, 0) + ' N</dd></dl><h4>Maciço</h4>' +
+    (m ? '<dl><dt>Tipo</dt><dd>' + m.tipo + '</dd><dt>Dimensões</dt><dd>' + esc(m.dim) + ' m</dd><dt>Encastramento</dt><dd>' + fm(m.enc) + ' m</dd><dt>Volume</dt><dd>' + fm(m.vol, 2) + ' m³</dd></dl>' :
+      '<p class="nota">Os momentos excedem a tabela deste tipo de maciço. É preciso um maciço especial.</p>');
+}
+function cartaPoste(r, k) {
+  const p = r.postes[k], v = p.ver, L = nomePoste(r, k), ok = v.ok;
+  const inter = !!p.casos;
+  let corpo = '<dl><dt>Perfil</dt><dd>' + p.perfil.nome + ' · ' + fm(p.perfil.Pu * p.H, 0) + ' kg</dd><dt>Altura H (com encastr.)</dt><dd>' + fm(p.H, 1) + ' m</dd><dt>Altura livre H7</dt><dd>' + fm(p.H7) + ' m</dd>' +
+    '<dt>H1 · H2 · H3</dt><dd>' + fm(p.H1) + ' · ' + fm(p.H2) + ' · ' + fm(p.H3) + ' m</dd></dl>';
+  if (inter) {
+    corpo += '<h4>Situação normal (forças dos dois vãos)' + (p.caso === 'normal' ? ' · condicionante' : '') + '</h4>' + bloqVer(p.casos.normal) +
+      '<h4>Rotura do lado com menos esforços' + (p.caso === 'rotura' ? ' · condicionante' : '') + '</h4>' + bloqVer(p.casos.rotura) +
+      '<p class="nota">Na rotura o poste fica só com as forças do vão ' + p.ladoRotura + ' (o mais carregado), como um poste de extremidade (GR.IT.CAT.001, 11.2).</p>';
+  } else corpo += '<h4>Verificação (hipótese I e II)</h4>' + bloqVer(v);
+  corpo += blocoMacico(p);
+  return '<div class="el ' + (ok ? 'ok' : 'nok') + '"><header><b>Poste ' + L + (inter ? ' (intermédio)' : '') + '</b><span class="tag ' + (ok ? 'ok' : 'nok') + '">' + (ok ? 'Verifica' : 'Não verifica') + ' · ' + fm(v.util * 100, 0) + ' %</span></header>' + corpo + '</div>';
+}
+function chipsPerfis(I, itens) {
+  const cand = P.listaPerfis(I.fams, I.hebNorma), qv = I.pressao * G;
+  const sel = itens.sel;
+  return '<div class="perfis">' + cand.map(p => {
+    const u = Math.max.apply(null, itens.casos.map(c => P.verificaPoste(p, c.H7, c.W, qv).util));
+    return '<span class="pf ' + (u < 1 ? 'ok' : 'nok') + (p.nome === sel ? ' sel' : '') + '" title="Utilização máxima">' + p.nome + ' ' + fm(u * 100, 0) + ' %</span>';
+  }).join('') + '</div>';
+}
+function tabelaPerfis(r) {
+  const I = r.inp, ps = r.postes;
+  const fim = ps.length - 1;
+  const ends = {casos: [{H7: ps[0].H7, W: ps[0].W}, {H7: ps[fim].H7, W: ps[fim].W}], sel: ps[0].perfil.nome};
+  let h = '<div class="sec"><h3>Perfis possíveis' + (r.inter ? ' (postes E e D)' : '') + '</h3>' + chipsPerfis(I, ends) +
+    '<p class="nota">Utilização de cada perfil com os esforços do pórtico atual (ordenados por peso). A moldura marca o perfil escolhido.</p></div>';
+  if (r.inter) {
+    const M = ps[1], mi = {casos: [{H7: M.H7, W: M.WN}, {H7: M.H7, W: M.WR}], sel: M.perfil.nome};
+    h += '<div class="sec"><h3>Perfis possíveis (poste M)</h3>' + chipsPerfis(I, mi) + '</div>';
+  }
+  return h;
+}
+function blocoVao(r, titulo) {
+  const I = r.inp, f = r.fun;
+  return '<div class="sec"><h3>' + titulo + '</h3><div class="grid3">' +
+    '<div class="el"><header><b>Altura dos postes</b></header><dl>' +
+    '<dt>FC + FC–TI (H1 de referência)</dt><dd>' + fm(r.H1r) + ' m</dd><dt>TI–TS</dt><dd>' + fm(r.e) + ' m</dd><dt>Pêndulo mínimo Q</dt><dd>' + fm(r.Q, 3) + ' m</dd><dt>Amarração dtp</dt><dd>' + fm(I.dtp) + ' m</dd>' +
+    '<dt>h = Enc + Niv + H1 + e + Q + dtp</dt><dd>' + fm(r.h[0]) + ' · ' + fm(r.h[1]) + ' m</dd><dt>Hmin = h + ' + fm(I.flechaPct, 0) + ' % do vão</dt><dd>' + fm(r.Hmin[0]) + ' · ' + fm(r.Hmin[1]) + ' m</dd>' +
+    '<dt>H normalizada</dt><dd>' + fm(r.H[0], 1) + ' · ' + fm(r.H[1], 1) + ' m</dd><dt>Flecha máxima F</dt><dd>' + fm(r.F[0]) + ' · ' + fm(r.F[1]) + ' m</dd><dt>Desnível d dos apoios</dt><dd>' + fm(r.d) + ' m</dd>' +
+    '<dt>Encastramento final</dt><dd>' + fm(r.enc[0]) + ' · ' + fm(r.enc[1]) + ' m</dd></dl></div>' +
+    '<div class="el"><header><b>Funicular</b><span class="tag w">' + r.cabos.F + '</span></header><dl>' +
+    '<dt>Reação horizontal R1</dt><dd>' + fm(f.R1, 0) + ' N</dd><dt>Vertical à esquerda (VE)</dt><dd>' + fm(f.VE, 0) + ' N</dd><dt>Vertical à direita (VD)</dt><dd>' + fm(f.VD, 0) + ' N</dd>' +
+    '<dt>Tração à esquerda (TE)</dt><dd>' + fm(f.TE, 0) + ' N</dd><dt>Tração à direita (TD)</dt><dd>' + fm(f.TD, 0) + ' N</dd><dt>Flecha máxima na suspensão n.º</dt><dd>' + (f.kF + 1) + '</dd></dl>' +
+    '<h4>Suspensões</h4><table class="t"><tr><th>#</th><th>x (m)</th><th>P (N)</th><th>y (m)</th><th>Pêndulo (m)</th></tr>' +
+    r.xs.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + fm(x) + '</td><td>' + fm(r.P[i], 0) + '</td><td>' + fm(f.ys[i]) + '</td><td>' + fm(r.pend[i], 3) + '</td></tr>').join('') + '</table></div>' +
+    '<div class="el"><header><b>Transversais</b></header><dl>' +
+    '<dt>TI sem vento I1</dt><dd>' + fm(r.I1, 0) + ' N</dd><dt>TI com vento IT</dt><dd>' + fm(r.IT, 0) + ' N</dd><dt>Cabo da TI</dt><dd>' + r.cabos.TI + '</dd>' +
+    '<dt>TS sem vento S1</dt><dd>' + fm(r.S1, 0) + ' N</dd><dt>TS com vento ST</dt><dd>' + fm(r.ST, 0) + ' N</dd><dt>Cabo da TS</dt><dd>' + r.cabos.TS + '</dd>' +
+    '<dt>Vento no FC (I3)</dt><dd>' + fm(r.I3, 0) + ' N</dd><dt>Vento no CS (S3)</dt><dd>' + fm(r.S3, 0) + ' N</dd><dt>Σ c1 · Σ s1</dt><dd>' + fm(r.c1, 0) + ' · ' + fm(r.s1, 0) + ' kgf</dd></dl></div>' +
+    '</div></div>';
+}
+function resultados(r) {
+  const n = r.postes.length;
+  let h = '<div class="sec"><h3>Postes</h3><div class="' + (n === 3 ? 'grid3' : 'grid2') + '">' + r.postes.map((p, k) => cartaPoste(r, k)).join('') + '</div></div>' + tabelaPerfis(r);
+  if (r.inter) h += blocoVao(r.r1, 'Vão 1 (E–M): alturas, funicular e transversais') + blocoVao(r.r2, 'Vão 2 (M–D): alturas, funicular e transversais');
+  else h += blocoVao(r, 'Alturas e funicular');
+  const av = avisosPortico(r);
+  h += '<div class="sec"><h3>Avisos</h3><div class="avisos">' + (av.length ? av.map(a => '<div class="av' + (a.e ? ' e' : '') + '">' + esc(a.t) + '</div>').join('') : '<div class="av" style="border-color:var(--ok);background:var(--ok-bg)">Sem avisos.</div>') + '</div></div>';
+  h += '<div class="sec"><details class="pr"><summary>Pressupostos e pontos por confirmar</summary><ul>' +
+    '<li>As forças radiais c1 e s1 entram como dados (kgf); a norma usa 50 kgf nos exemplos. t0 = 200 kgf (1960 N) e o vento de 75 daN/m² (90 em pontes e viadutos com mais de 30 m) vêm da GR.IT.CAT.001 e da IT.CAT.041, 6.3.</li>' +
+    '<li>O vento nos condutores usa a Tabela 8 (0,70 kgf/m no FC e 0,60 no CS). O exemplo do curso calcula 75 × 9,8 × d × 0,72, que dá um valor cerca de 6 % menor no FC.</li>' +
+    '<li>A distância FC–TI (0,30 m) e as alturas normalizadas dos postes são valores de partida; confirmar com o projeto.</li>' +
+    '<li>Tipos A, B e C são os da GR.IT.CAT.001, 11.4.4 (carga do vento paralelo, Figuras 12 e 13). Nos desenhos E-7176 e E-7178 o tipo A tem a distância TI–TS de 1,83 m (Tabela 9) e os tipos B e C de 1,41 m. As montagens L (lâmina de ar, E-7178) e T (suspensão dupla, E-7095) ainda não estão todas na tabela de Q.</li>' +
+    '<li>A Tabela 13 da norma traz o Ix dos HEB deslocado um tamanho. O programa usa o Ix de catálogo; a caixa “Usar o Ix da Tabela 13” reproduz o valor impresso.</li>' +
+    '<li>A Tabela 9 dá Q = 0,930 m para a variante SLA em ZM com funicular simples e pêndulo normal; o padrão das outras linhas sugere 1,030 m.</li>' +
+    '<li>Poste intermédio (GR.IT.CAT.001, 11.2): verifica-se a situação normal (forças dos dois vãos em oposição) e a rotura do lado com menos esforços, em que o poste fica com as forças do outro lado como um poste de extremidade. Mantém-se o vento (conservador); a IT.CAT.041, 12.6, dispensa-o nas solicitações excepcionais. Maciço Npe ou Npeq da GR.IT.CAT.004, 7.2.2.</li>' +
+    '<li>Os postes E e D usam o mesmo perfil; o poste M pode ter perfil diferente. A altura do poste M é comum aos dois vãos (a do vão mais longo).</li>' +
+    '<li>O maciço é o da tabela da GR.IT.CAT.004, 7.2. A forma desenhada é esquemática (orientação em planta por confirmar).</li>' +
+    '<li>Isoladores no desenho: tipo A com isolador de suspensão entre a TS e a TI (e = 1,83 m) e ni na TI (eq. 181); tipo B com o isolador de suspensão no pêndulo funicular–TS (Q ≥ 0,64 m) e ni na TI e na TS; tipo C sem isolador de suspensão (Q = 0,065 m) e ni na TI, na TS e no funicular (eq. 187–189). É a leitura das fórmulas do vento (11.4.4), do peso (11.4.2) e das Tabelas 9 e 8, com o esquema do E-7176 (tipos B e C). O comprimento é o do isolador de pé de consola (E-6222 ZT 517 mm, E-6225 ZM 676 mm); os ni ficam entre as catenárias (a norma reparte o peso dos isoladores intermédios pelas suspensões adjacentes); com uma só catenária ficam junto aos postes. Confirmar a posição com o projeto de pormenor.</li>' +
+    '<li>O desenho assume as transversais e o funicular direitos (sem flecha própria) e os carris centrados em cada suspensão.</li></ul></details></div>';
+  return h;
+}
+function avisosPortico(r) {
+  const I = r.inp, out = [];
+  r.avisos.forEach(t => out.push({t, e: true}));
+  r.postes.forEach((p, k) => {
+    const L = nomePoste(r, k), fam = r.inter && k === 1 ? I.macicoM : I.macico;
+    if (!p.macico) out.push({t: 'Poste ' + L + ': os momentos excedem a tabela de maciços ' + fam + '. Verifique outro tipo de maciço ou calcule um maciço especial.', e: true});
+    else if (p.macico.enc > I.enc0 + 1e-9) out.push({t: 'Poste ' + L + ': o maciço pede encastramento de ' + fm(p.macico.enc) + ' m (arbitrado ' + fm(I.enc0) + ' m). A altura do poste já foi recalculada.'});
+    if (p.ver.util >= 0.9 && p.ver.ok) out.push({t: 'Poste ' + L + ' com pouca folga (' + fm(p.ver.util * 100, 0) + ' %).'});
+  });
+  const pf = r.postes.map(p => p.perfil.nome);
+  if (pf[0] !== pf[pf.length - 1]) out.push({t: 'Os postes E e D têm perfis diferentes.'});
+  vaos(r).forEach((v, i) => { if (Math.abs(v.d) > 1e-9) out.push({t: (r.inter ? 'Vão ' + (i + 1) + ': ' : '') + 'os apoios do funicular estão a alturas diferentes (d = ' + fm(v.d) + ' m).'}); });
+  if (I.variante === 'sla' && I.montagem === 'B' && I.zt === 'ZM' && I.pend === 'normal' && I.funic === 'simples' && I.Q == null)
+    out.push({t: 'Q = 0,930 m (Tabela 9, SLA ZM) parece gralha; o padrão sugere 1,030 m. Confirmar ou indicar Q à mão.'});
+  const hs = r.H; if (hs.some(h => h !== hs[0])) out.push({t: 'Os postes têm alturas normalizadas diferentes (' + hs.map(h => fm(h, 0)).join(', ') + ' m).'});
+  if (r.inter) { const f1 = r.r1.F[0], f2 = r.r2.F[1]; if (Math.max(r.r1.F[1], r.r2.F[0]) > Math.min(f1, f2) * 1.5 + 0.5) out.push({t: 'Os vãos têm comprimentos muito diferentes e o poste M tem flecha maior no vão mais curto.'}); }
+  return out;
+}
+
+/* ---------- desenho ---------- */
+function blocoDim(m, tipo) {
+  if (!m || !(tipo === 'Ipe' || tipo === 'Ipeq' || tipo === 'Ipes' || tipo === 'Npe' || tipo === 'Npeq')) return null;
+  const n = m.dim.split(/[×·]/).map(s => parseFloat(s.trim().replace(',', '.'))).filter(isFinite);
+  return n.length >= 3 ? {w: n[0], H: n[n.length - 1]} : null;
+}
+/* isolador (alçado): eixo de (xa,ya) a (xb,yb), em px; saias alternadas grande/pequena como nos isoladores E-6222/E-6225 */
+function isoSVG(xa, ya, xb, yb, grande) {
+  const dx = xb - xa, dy = yb - ya, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  const rc = Math.max(2, L * 0.045), rb = Math.max(5, L * (grande ? 0.24 : 0.21)), rs = rb * 0.7, cap = Math.min(5, L * 0.09), n = Math.max(4, Math.round((L - 2 * cap) / (rb * 0.78)));
+  const st = 'stroke="var(--ink)" stroke-width=".9" stroke-linejoin="round"', f = v => v.toFixed(2);
+  let g = '<g class="iso" transform="translate(' + f(xa) + ' ' + f(ya) + ') rotate(' + f(ang) + ')">';
+  g += '<rect x="' + f(cap) + '" y="' + f(-rc) + '" width="' + f(L - 2 * cap) + '" height="' + f(2 * rc) + '" fill="var(--insul2)" ' + st + '/>';
+  const pas = (L - 2 * cap) / n;
+  for (let k = 0; k < n; k++) { const r = k % 2 ? rs : rb, w = pas * 0.52; g += '<rect x="' + f(cap + pas * (k + 0.5) - w / 2) + '" y="' + f(-r) + '" width="' + f(w) + '" height="' + f(2 * r) + '" rx="1.2" fill="var(--insul)" ' + st + '/>'; }
+  g += '<rect x="0" y="' + f(-rc * 2.1) + '" width="' + f(cap) + '" height="' + f(rc * 4.2) + '" fill="var(--metal)" ' + st + '/><rect x="' + f(L - cap) + '" y="' + f(-rc * 2.1) + '" width="' + f(cap) + '" height="' + f(rc * 4.2) + '" fill="var(--metal)" ' + st + '/>';
+  return g + '</g>';
+}
+function desenho(R_) {
+  const sp = R_.inter ? [{r: R_.r1, off: 0, a: 0, b: 1}, {r: R_.r2, off: R_.r1.inp.L, a: 1, b: 2}] : [{r: R_, off: 0, a: 0, b: 1}];
+  const I = R_.inp, last = sp[sp.length - 1], Ltot = last.off + last.r.inp.L;
+  const nivs = R_.inter ? [I.NivE, I.NivM, I.NivD] : [I.NivE, I.NivD];
+  const xp = R_.inter ? [0, R_.r1.inp.L, Ltot] : [0, Ltot];
+  const post = R_.postes, np = post.length, enc = R_.inter ? R_.enc : R_.enc;
+  const cota = S.cotas, forcas = S.forcas;
+  const foot = nivs.map(n => -n);
+  const bl = post.map((p, k) => blocoDim(p.macico, (R_.inter && k === 1) ? I.macicoM : I.macico));
+  const zBot = post.map((p, k) => foot[k] - (bl[k] ? Math.max(bl[k].H, enc[k]) : enc[k]));
+  const zTop = post.map((p, k) => foot[k] + p.H7);
+  const zmin = Math.min.apply(null, zBot), zmax = Math.max.apply(null, zTop) + 0.5;
+  const Wv = 1280, area = 820, ytop = 30, base = R_.inter ? 150 : 120;
+  const s = Math.min(area / (Ltot + 0.001), 640 / (zmax - zmin));
+  const x0 = (Wv - Ltot * s) / 2;
+  const X = x => x0 + x * s, Z = z => ytop + (zmax - z) * s;
+  const Hv = Math.round(ytop + (zmax - zmin) * s + base);
+  const r0 = sp[0].r;
+  const zTI = r0.H1r, zTS = r0.H1r + r0.e, hFCz = I.hFC;
+  const wp = k => post[k].perfil.Y;
+  let o = '<svg viewBox="0 0 ' + Wv + ' ' + Hv + '" data-x0="' + x0.toFixed(3) + '" data-s="' + s.toFixed(5) + '" role="img" aria-label="Alçado cotado do pórtico flexível" xmlns="http://www.w3.org/2000/svg">';
+  const T = (x, y, t, cls, anc) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '"' + (cls ? ' class="' + cls + '"' : '') + (anc ? ' text-anchor="' + anc + '"' : '') + '>' + t + '</text>';
+  const Ln = (x1, y1, x2, y2, st) => '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"' + (st ? ' ' + st : '') + '/>';
+  // terreno
+  const gx0 = X(0) - 1.6 * s, gx1 = X(Ltot) + 1.6 * s;
+  o += '<polyline points="' + gx0.toFixed(1) + ',' + Z(foot[0]).toFixed(1) + ' ' + xp.map((x, k) => X(x).toFixed(1) + ',' + Z(foot[k]).toFixed(1)).join(' ') + ' ' + gx1.toFixed(1) + ',' + Z(foot[np - 1]).toFixed(1) + '" fill="none" stroke="var(--solo-l)" stroke-width="1.6"/>';
+  for (let k = 0; k < np; k++) {
+    const xc = X(xp[k]), y = Z(foot[k]);
+    for (let i = -6; i <= 6; i++) { const xx = xc + i * 0.28 * s; if (Math.abs(xx - xc) < wp(k) * s / 2 + 2) continue; o += Ln(xx, y, xx - 5, y + 7, 'stroke="var(--solo-l)" stroke-width=".8" opacity=".7"'); }
+  }
+  o += Ln(gx0 - 20, Z(0), gx1 + 20, Z(0), 'stroke="var(--muted)" stroke-width="1" stroke-dasharray="14 4 2 4"');
+  o += T(X(Ltot) - wp(np - 1) * s / 2 - 40, Z(0) - 6, 'Plano da via (0,00)', 'm', 'end');
+  // maciços e postes
+  for (let k = 0; k < np; k++) {
+    const xc = X(xp[k]), w = Math.max(wp(k) * s, 7), ok = post[k].ver.ok, fam = (R_.inter && k === 1) ? I.macicoM : I.macico;
+    if (bl[k]) o += '<rect x="' + (xc - bl[k].w * s / 2).toFixed(1) + '" y="' + Z(foot[k]).toFixed(1) + '" width="' + (bl[k].w * s).toFixed(1) + '" height="' + (bl[k].H * s).toFixed(1) + '" fill="var(--insul)" stroke="var(--ink)" stroke-width="1" stroke-dasharray="6 3" opacity=".9"/>';
+    else o += '<rect x="' + (xc - 0.6 * s).toFixed(1) + '" y="' + Z(foot[k]).toFixed(1) + '" width="' + (1.2 * s).toFixed(1) + '" height="' + (enc[k] * s).toFixed(1) + '" fill="var(--insul)" stroke="var(--ink)" stroke-width="1" stroke-dasharray="6 3" opacity=".7"/>';
+    o += '<rect x="' + (xc - w / 2).toFixed(1) + '" y="' + Z(zTop[k]).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + ((post[k].H7 + enc[k]) * s).toFixed(1) + '" fill="var(--metal)" stroke="' + (ok ? 'var(--ink)' : 'var(--nok)') + '" stroke-width="' + (ok ? 1.4 : 2.4) + '"/>';
+    o += T(xc, Z(zTop[k]) - 22, 'Poste ' + nomePoste(R_, k) + ' · ' + post[k].perfil.nome, 'b', 'middle');
+    if (post[k].macico) o += T(xc, Z(foot[k] - (bl[k] ? bl[k].H : enc[k])) + 16, esc(post[k].macico.tipo) + (bl[k] ? ' · ' + esc(post[k].macico.dim) : ''), 'm', 'middle');
+  }
+  // por vão
+  sp.forEach((q, qi) => {
+    const r = q.r, L = r.inp.L, a = q.a, b = q.b, off = q.off;
+    const zA = foot[a] + post[a].H7 - I.dtp, zD = zA + r.d;
+    r.xs.forEach(x => {
+      const xc = X(off + x), g = 0.834 * s, rh = Math.max(0.15 * s, 5);
+      o += '<rect x="' + (xc - g - 2.5).toFixed(1) + '" y="' + Z(0).toFixed(1) + '" width="5" height="' + rh.toFixed(1) + '" fill="var(--ink)" opacity=".75"/><rect x="' + (xc + g - 2.5).toFixed(1) + '" y="' + Z(0).toFixed(1) + '" width="5" height="' + rh.toFixed(1) + '" fill="var(--ink)" opacity=".75"/>' +
+        Ln(xc - g - 8, Z(0) + rh, xc + g + 8, Z(0) + rh, 'stroke="var(--ink)" stroke-width="1.4" opacity=".75"');
+    });
+    const xi = X(off) + wp(a) * s / 2, xd = X(off + L) - wp(b) * s / 2;
+    o += Ln(xi, Z(zTI), xd, Z(zTI), 'stroke="var(--ink)" stroke-width="2.2"') + Ln(xi, Z(zTS), xd, Z(zTS), 'stroke="var(--ink)" stroke-width="1.6"');
+    const pa = post[a], pb = post[b];
+    // isoladores (GR.IT.CAT.001 §11.4, Tabela 8, E-7176): horizontais (ni) junto aos postes e de suspensão em cada catenária
+    const isoI = r.iso, lenpx = isoI.comp * s, big = isoI.tipoIso === '9t', hz = k => isoI.horiz.indexOf(k) >= 0, pasI = lenpx + 2, entre = isoI.modo === 'entre';
+    const nl = entre ? 0 : isoI.porInt[0], nr = entre ? 0 : isoI.porInt[1];
+    const shR = k => hz(k) && nr ? nr * pasI + 8 : 0, shL = k => hz(k) && nl ? nl * pasI + 8 : 0;
+    const xsPx = r.xs.map(x => X(off + x));
+    // série de m isoladores centrada em (xc) sobre uma recta horizontal
+    const serie = (xc, y, m) => { let g = ''; const tot = m * lenpx + (m - 1) * 2; for (let j = 0; j < m; j++) { const xa = xc - tot / 2 + j * pasI; g += isoSVG(xa, y, xa + lenpx, y, big); } return g; };
+    const isoH = (k, z) => { let g = ''; if (!hz(k)) return g; const y = Z(z);
+      if (entre) isoI.porInt.forEach((m, j) => { if (m) g += serie((xsPx[j] + xsPx[j + 1]) / 2, y, m); });
+      else {
+        for (let j = 0; j < nl; j++) g += isoSVG(xi + 3 + j * pasI, y, xi + 3 + j * pasI + lenpx, y, big);
+        for (let j = 0; j < nr; j++) g += isoSVG(xd - 3 - j * pasI - lenpx, y, xd - 3 - j * pasI, y, big);
+      }
+      return g; };
+    o += isoH('TI', zTI) + isoH('TS', zTS);
+    o += T(xd - 6 - shR('TS'), Z(zTS) - 5, 'TS · ' + r.cabos.TS + (forcas ? ' · ' + fm(pb.S1, 0) + ' N' : ''), 'm', 'end') + T(xd - 6 - shR('TI'), Z(zTI) + 15, 'TI · ' + r.cabos.TI + (forcas ? ' · ' + fm(pb.I1, 0) + ' N' : ''), 'm', 'end');
+    if (forcas) o += T(xi + 6 + shL('TS'), Z(zTS) - 5, fm(r.postes[0].S1, 0) + ' N', 'm', 'start') + T(xi + 6 + shL('TI'), Z(zTI) + 15, fm(r.postes[0].I1, 0) + ' N', 'm', 'start');
+    const pts = [[0, zA]].concat(r.xs.map((x, i) => [x, zA - r.fun.ys[i]]), [[L, zD]]);
+    o += '<polyline points="' + pts.map(p => X(off + p[0]).toFixed(1) + ',' + Z(p[1]).toFixed(1)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>';
+    if (hz('F')) {
+      const seg = (p0, p1, ta, m) => { const ax = X(off + p0[0]), ay = Z(p0[1]), bx = X(off + p1[0]), by = Z(p1[1]), dd = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / dd, uy = (by - ay) / dd; let g = '';
+        for (let j = 0; j < m; j++) { const t1 = ta + j * pasI, t2 = t1 + lenpx; g += isoSVG(ax + ux * t1, ay + uy * t1, ax + ux * t2, ay + uy * t2, big); } return g; };
+      if (entre) isoI.porInt.forEach((m, j) => { if (!m) return; const p0 = pts[j + 1], p1 = pts[j + 2], dd = Math.hypot(X(off + p1[0]) - X(off + p0[0]), Z(p1[1]) - Z(p0[1])), tot = m * lenpx + (m - 1) * 2; o += seg(p0, p1, (dd - tot) / 2, m); });
+      else [[pts[0], pts[1], wp(a), nl], [pts[pts.length - 1], pts[pts.length - 2], wp(b), nr]].forEach(([p0, p1, wpk, cnt]) => {
+        const ax = X(off + p0[0]), ay = Z(p0[1]), bx = X(off + p1[0]), by = Z(p1[1]), dd = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / dd; o += seg(p0, p1, (wpk * s / 2 + 3) / Math.max(0.2, Math.abs(ux)), cnt); });
+    }
+    o += T(xi + 6, Z(zA) - 8, 'Funicular · ' + r.cabos.F + (forcas ? ' · R1 ' + fm(r.fun.R1, 0) + ' N' : ''), 'm', 'start');
+    if (forcas) o += T(xi + 6, Z(zTop[a]) + 14, 'V ' + fm(r.fun.VE, 0) + ' N', 'c', 'start') + T(xd - 6, Z(zTop[b]) + 14, 'V ' + fm(r.fun.VD, 0) + ' N', 'c', 'end');
+    r.xs.forEach((x, i) => {
+      const yf = Z(zA - r.fun.ys[i]), xc = X(off + x);
+      o += Ln(xc, yf, xc, Z(zTS), 'stroke="var(--ink)" stroke-width="1.4"') + Ln(xc, Z(zTS), xc, Z(hFCz), 'stroke="var(--ink)" stroke-width="1" stroke-dasharray="1 3"');
+      const vIso = isoI.vert === 'F-TS' ? isoSVG(xc, yf + 3, xc, yf + 3 + lenpx, big) : isoI.vert === 'TS-TI' ? isoSVG(xc, Z(zTS) + 3, xc, Z(zTS) + 3 + lenpx, big) : '';
+      o += vIso;
+      o += '<circle cx="' + xc.toFixed(1) + '" cy="' + Z(hFCz).toFixed(1) + '" r="4" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.6"/>';
+      o += T(xc + 12, (yf + Z(zTS)) / 2 + 4, fm(r.pend[i], 2), 'm', 'start') + T(xc, Z(hFCz) + 18, 'C' + (i + 1) + (R_.inter ? (qi + 1 === 1 ? 'a' : 'b') : '') + ' · x ' + fm(x), 'm', 'middle');
+      o += '<g class="h" data-l="' + (qi ? 'cats2' : 'cats') + '" data-i="' + i + '" tabindex="0" role="slider" aria-label="Posição da catenária ' + (i + 1) + (R_.inter ? ' do vão ' + (qi + 1) : '') + '" aria-valuenow="' + x + '"><circle class="halo" cx="' + xc.toFixed(1) + '" cy="' + yf.toFixed(1) + '" r="11"/><circle class="dot" cx="' + xc.toFixed(1) + '" cy="' + yf.toFixed(1) + '" r="5"/></g>';
+    });
+  });
+  { const ii = (R_.inter ? R_.r1 : R_).iso;
+    o += T(14, 20, 'Isoladores ' + (ii.tipoIso === '5t' ? '5 t' : '9 t') + ' (' + fm(ii.comp * 1000, 0) + ' mm): ' + (ii.vert ? 'suspensão ' + (ii.vert === 'F-TS' ? 'funicular–TS' : 'TS–TI') + ' em cada catenária · ' : 'sem isolador de suspensão · ') + ii.ni + ' horizontais ' + (ii.modo === 'entre' ? 'entre catenárias em cada ' : 'junto aos postes em cada ') + (ii.horiz.length > 1 ? ii.horiz.map(k => k === 'F' ? 'funicular' : k).join(', ').replace(/, ([^,]*)$/, ' e $1') : ii.horiz[0]), 'm', 'start'); }
+  if (cota) o += cotas(R_, {X, Z, s, foot, zTop, zBot, wp, sp, xp, nivs, enc, post, np, zTI, zTS, hFCz, Ltot, I});
+  return o + '</svg>';
+}
+
+function cotas(R_, c) {
+  const {X, Z, s, foot, zTop, zBot, wp, sp, xp, enc, post, np, zTI, zTS, hFCz, Ltot, I} = c;
+  let o = '<g class="sv-cota">';
+  const T = (x, y, t, anc, cls) => '<text class="' + (cls || 'c') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anc || 'middle') + '">' + t + '</text>';
+  const tick = (x, y) => '<line class="tk" x1="' + (x - 4).toFixed(1) + '" y1="' + (y + 4).toFixed(1) + '" x2="' + (x + 4).toFixed(1) + '" y2="' + (y - 4).toFixed(1) + '"/>';
+  function cadeia(xl, itens, lado, xe) {
+    let g = '';
+    const zs = []; itens.forEach(it => { zs.push(it.z1, it.z2); });
+    const ya = Z(Math.max.apply(null, zs)), yb = Z(Math.min.apply(null, zs));
+    g += '<line x1="' + xl.toFixed(1) + '" y1="' + (ya - 4).toFixed(1) + '" x2="' + xl.toFixed(1) + '" y2="' + (yb + 4).toFixed(1) + '"/>';
+    const marcas = {}; itens.forEach(it => { marcas[it.z1.toFixed(4)] = it.z1; marcas[it.z2.toFixed(4)] = it.z2; });
+    Object.keys(marcas).forEach(k => {
+      const y = Z(marcas[k]); g += tick(xl, y) + '<line class="sv-ext" x1="' + xl.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + (xe + lado * 3).toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    });
+    const et = itens.map(it => ({y: (Z(it.z1) + Z(it.z2)) / 2 + 4, y0: (Z(it.z1) + Z(it.z2)) / 2, t: it.t})).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 13) et[i].y = et[i - 1].y + 13;
+    et.forEach(e => {
+      const desl = Math.abs(e.y - 4 - e.y0) > 2, xt = xl + lado * (desl ? 14 : 7);
+      if (desl) g += '<line class="lead" x1="' + xl.toFixed(1) + '" y1="' + e.y0.toFixed(1) + '" x2="' + (xt - lado * 2).toFixed(1) + '" y2="' + (e.y - 4).toFixed(1) + '"/>';
+      g += T(xt, e.y, e.t, lado < 0 ? 'end' : 'start');
+    });
+    return g;
+  }
+  // postes de extremidade (cadeias completas) e intermédio (resumo)
+  [0, np - 1].forEach(k => {
+    const lado = k === 0 ? -1 : 1, xe = X(xp[k]) + lado * Math.max(wp(k) * s / 2, 4);
+    const p = post[k], gr = foot[k], top = zTop[k], zb = gr - enc[k];
+    o += cadeia(xe + lado * 36, [{z1: zb, z2: gr, t: 'Enc ' + fm(enc[k])}, {z1: gr, z2: gr + p.H1, t: 'H1 ' + fm(p.H1)}, {z1: gr + p.H1, z2: gr + p.H2, t: 'e ' + fm(I.e != null ? I.e : R_.e)},
+      {z1: gr + p.H2, z2: gr + p.H3, t: 'F+Q ' + fm(p.H3 - p.H2)}, {z1: gr + p.H3, z2: top, t: 'dtp ' + fm(I.dtp)}], lado, xe);
+    o += cadeia(xe + lado * 112, [{z1: gr, z2: top, t: 'H7 ' + fm(p.H7)}], lado, xe);
+    o += cadeia(xe + lado * 160, [{z1: zb, z2: top, t: 'H ' + fm(p.H, 1)}], lado, xe);
+    const xn = X(xp[k]) - lado * (Math.max(wp(k) * s / 2, 4) + 22);
+    o += cadeia(xn, [{z1: gr, z2: 0, t: 'Niv ' + fm(I[k === 0 ? 'NivE' : 'NivD'])}], -lado, X(xp[k]) - lado * Math.max(wp(k) * s / 2, 4));
+  });
+  if (np === 3) {
+    const xm = X(xp[1]), w = Math.max(wp(1) * s / 2, 4), p = post[1];
+    o += cadeia(xm + w + 30, [{z1: foot[1] - enc[1], z2: foot[1], t: 'Enc ' + fm(enc[1])}, {z1: foot[1], z2: zTop[1], t: 'H7 ' + fm(p.H7)}], 1, xm + w);
+    o += T(xm, Z(zTop[1]) - 36, 'H ' + fm(p.H, 1), 'c', 'middle');
+    const xn = xm - w - 22;
+    o += cadeia(xn, [{z1: foot[1], z2: 0, t: 'Niv ' + fm(I.NivM)}], -1, xm - w);
+  }
+  // flecha F e desnível d de cada vão
+  sp.forEach(q => {
+    const r = q.r, a = q.a, b = q.b, zA = foot[a] + post[a].H7 - I.dtp, xf = X(q.off + r.xs[r.fun.kF]);
+    const xr = X(q.off) + wp(a) * s / 2;
+    o += '<line class="sv-ext" x1="' + xr.toFixed(1) + '" y1="' + Z(zA).toFixed(1) + '" x2="' + X(q.off + r.inp.L).toFixed(1) + '" y2="' + Z(zA).toFixed(1) + '"/>';
+    o += cadeia(xf - 26, [{z1: zA - r.F[0], z2: zA, t: 'F ' + fm(r.F[0])}], -1, xf);
+    if (Math.abs(r.d) > 1e-6) o += cadeia(X(q.off + r.inp.L) - wp(b) * s / 2 - 30, [{z1: Math.min(zA, zA + r.d), z2: Math.max(zA, zA + r.d), t: 'd ' + fm(r.d)}], -1, X(q.off + r.inp.L) - wp(b) * s / 2);
+  });
+  // FC e FC–TI no maior intervalo livre
+  const nos = [0]; sp.forEach(q => { q.r.xs.forEach(x => nos.push(q.off + x)); if (q.a === 0 && np === 3) nos.push(xp[1]); }); nos.push(Ltot);
+  let bi = 0, bg = -1; for (let i = 0; i < nos.length - 1; i++) { const g = nos[i + 1] - nos[i]; if (g > bg) { bg = g; bi = i; } }
+  const xm = X(nos[bi] + 0.25 * (nos[bi + 1] - nos[bi]));   // a um quarto do intervalo: o centro tem os isoladores
+  o += cadeia(xm - 14, [{z1: 0, z2: hFCz, t: 'FC ' + fm(hFCz)}, {z1: hFCz, z2: zTI, t: fm(I.dFCTI)}], -1, xm);
+  // cadeias horizontais
+  const zb0 = Math.min.apply(null, zBot), yb = Z(zb0) + 46;
+  const pos = nos.map(X);
+  o += '<line x1="' + (pos[0] - 4).toFixed(1) + '" y1="' + yb.toFixed(1) + '" x2="' + (pos[pos.length - 1] + 4).toFixed(1) + '" y2="' + yb.toFixed(1) + '"/>';
+  pos.forEach(x => { o += tick(x, yb) + '<line class="sv-ext" x1="' + x.toFixed(1) + '" y1="' + (Z(zb0) + 24).toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + (yb + 4).toFixed(1) + '"/>'; });
+  for (let i = 0; i < pos.length - 1; i++) o += T((pos[i] + pos[i + 1]) / 2, yb - 6 - (pos[i + 1] - pos[i] < 38 && i % 2 ? 13 : 0), fm(nos[i + 1] - nos[i]));
+  let yt = yb + 30;
+  const cad = (xa, xb, y, t) => '<line x1="' + (xa - 4).toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + (xb + 4).toFixed(1) + '" y2="' + y.toFixed(1) + '"/>' + tick(xa, y) + tick(xb, y) +
+    '<line class="sv-ext" x1="' + xa.toFixed(1) + '" y1="' + (y - 26).toFixed(1) + '" x2="' + xa.toFixed(1) + '" y2="' + (y + 4).toFixed(1) + '"/><line class="sv-ext" x1="' + xb.toFixed(1) + '" y1="' + (y - 26).toFixed(1) + '" x2="' + xb.toFixed(1) + '" y2="' + (y + 4).toFixed(1) + '"/>' + T((xa + xb) / 2, y - 6, t);
+  if (np === 3) { o += cad(X(0), X(xp[1]), yt, 'Vão 1 ' + fm(xp[1])) + cad(X(xp[1]), X(Ltot), yt, 'Vão 2 ' + fm(Ltot - xp[1])); yt += 30; }
+  o += cad(X(0), X(Ltot), yt, 'Comprimento do pórtico ' + fm(Ltot));
+  return o + '</g>';
+}
+
+/* ---------- arrastar suspensões ---------- */
+function moverCat(l, i, x) {
+  const arr = S[l], Lv = l === 'cats' ? S.L : S.L2, n = arr.length, a = i > 0 ? arr[i - 1].x + 0.3 : 0.3, b = i < n - 1 ? arr[i + 1].x - 0.3 : Lv - 0.3;
+  x = Math.round(x * 20) / 20; x = Math.max(a, Math.min(b, x)); if (x === arr[i].x) return false;
+  arr[i].x = x;
+  const inp = document.querySelector('[data-cl="' + l + '"][data-ci="' + i + '"][data-ck="x"]'); if (inp) inp.value = txt(x);
+  calcular(); return true;
+}
+function ligarArrasto() {
+  const box = $('s-svg'); let arr = null;
+  box.addEventListener('pointerdown', ev => {
+    const g = ev.target.closest && ev.target.closest('.h'); if (!g) return;
+    ev.preventDefault(); arr = {l: g.dataset.l, i: +g.dataset.i}; document.body.classList.add('arrasta');
+  });
+  window.addEventListener('pointermove', ev => {
+    if (arr === null) return;
+    const svg = box.querySelector('svg'); if (!svg) return;
+    const m = svg.getScreenCTM().inverse(), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const q = pt.matrixTransform(m), off = (arr.l === 'cats2' && S.inter) ? S.L : 0;
+    moverCat(arr.l, arr.i, (q.x - parseFloat(svg.dataset.x0)) / parseFloat(svg.dataset.s) - off);
+  });
+  const fim = () => { arr = null; document.body.classList.remove('arrasta'); };
+  window.addEventListener('pointerup', fim); window.addEventListener('pointercancel', fim);
+  box.addEventListener('keydown', ev => {
+    const g = ev.target.closest && ev.target.closest('.h'); if (!g) return;
+    const d = ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : 0; if (!d) return;
+    ev.preventDefault(); const l = g.dataset.l, i = +g.dataset.i; moverCat(l, i, S[l][i].x + d * (ev.shiftKey ? 0.5 : 0.05));
+    const novo = box.querySelector('.h[data-l="' + l + '"][data-i="' + i + '"]'); if (novo) novo.focus();
+  });
+}
+
+/* ---------- botões ---------- */
+function ligarBotoes() {
+  $('b-print').onclick = () => window.print();
+  $('b-repor').onclick = () => { S = clone(BASE); preencherRail(); calcular(); };
+  $('exemplo').onchange = ev => { const v = ev.target.value; if (v === '') return; S = Object.assign(clone(BASE), clone(EXEMPLOS[+v])); preencherRail(); calcular(); ev.target.value = ''; };
+  $('b-forcas').onclick = ev => { S.forcas = !S.forcas; ev.currentTarget.classList.toggle('on', S.forcas); ev.currentTarget.setAttribute('aria-pressed', S.forcas); calcular(); };
+  $('b-cotas').onclick = ev => { S.cotas = !S.cotas; ev.currentTarget.classList.toggle('on', S.cotas); ev.currentTarget.setAttribute('aria-pressed', S.cotas); calcular(); };
+  $('b-svg').onclick = () => {
+    const svg = document.querySelector('#s-svg svg'); if (!svg) return;
+    const cs = getComputedStyle(document.documentElement);
+    let t = new XMLSerializer().serializeToString(svg);
+    ['--sheet','--ink','--muted','--cota','--accent','--metal','--insul','--solo-l','--nok'].forEach(v => { t = t.split('var(' + v + ')').join(cs.getPropertyValue(v).trim() || '#000'); });
+    const c = n => cs.getPropertyValue(n).trim();
+    const css = 'text{font-family:monospace;font-size:12px;fill:' + c('--ink') + ';paint-order:stroke;stroke:' + c('--sheet') + ';stroke-width:3px}text.c{fill:' + c('--cota') + '}text.m{fill:' + c('--muted') + '}text.b{font-size:13px}' +
+      '.sv-cota line,.sv-cota polyline{stroke:' + c('--cota') + ';stroke-width:1;fill:none}.sv-cota .tk{stroke-width:1.6}.sv-ext{stroke-dasharray:4 3;opacity:.55;stroke-width:.7}.lead{stroke-dasharray:2 2}' +
+      '.h .halo{fill:none;stroke:' + c('--accent') + '}.h .dot{fill:' + c('--accent') + '}';
+    t = t.replace('<svg ', '<svg style="background:' + c('--sheet') + '" ').replace(/(<svg[^>]*>)/, '$1<style>' + css + '</style>');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'image/svg+xml'})); a.download = 'portico_flexivel.svg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('b-forcas').classList.toggle('on', !!S.forcas); $('b-cotas').classList.toggle('on', !!S.cotas);
+}
+construirRail(); preencherRail(); ligarRail(); ligarBotoes(); ligarArrasto(); calcular();
+
+/* ---------- desalinhamentos em planta (consulta) ---------- */
+function renderDes() {
+  const R_ = parseFloat(String($('des-r').value).replace(',', '.')), d = $('des-d').value, z = $('des-z').value, c = $('des-c').value;
+  const w = P.desalinh(d, z, c, R_), D = P.DESALINH[d];
+  let h = '';
+  if (w.erro) h = '<p class="nt">' + esc(w.erro) + '</p>';
+  else {
+    const cols = w.v ? Object.keys(w.v) : [];
+    h = '<table><thead><tr><th>Raio [m]</th><th>L [m]</th><th>r [mm]</th>' + cols.map(k => '<th>' + k + ' [mm]</th>').join('') + '</tr></thead><tbody><tr><td>' +
+      w.faixa[0] + ' ≤ R &lt; ' + w.faixa[1] + '</td><td>' + fm(w.L, 2) + '</td><td>' + w.r + '</td>' + cols.map(k => '<td>' + w.v[k] + '</td>').join('') + '</tr></tbody></table>' +
+      '<p class="nt">' + (w.baixo ? 'Linha da tabela sem zona A/B' + (w.v ? '' : ' (para este raio o desenho só dá L e r)') + '. ' : 'Zona ' + w.zona + ', ' + (w.geral ? 'qualquer catenária' : w.cat) + '. ') +
+      'Regras em vigor do ' + w.desenho + '. L é o vão entre pórticos consecutivos ao longo da via, r a sobrelevação do FC e a, b, c, d, e, g os desalinhamentos da planta' + (d === 'LA' ? ' (h e i só na tabela de 380 ≤ R &lt; 535)' : '') +
+      ', com os sentidos indicados na planta do desenho.</p>';
+  }
+  h += '<p class="nt">' + esc(D.alinh) + ' Os desenhos têm também as regras anteriores a setembro de 2016 (Anexo C da IT.CAT.011), que não estão aqui. O significado de zona A e B é o do desenho e fica por confirmar com a IT.CAT.011.</p>';
+  $('des-out').innerHTML = h;
+}
+['des-d', 'des-z', 'des-c'].forEach(i => $(i).addEventListener('change', renderDes));
+$('des-r').addEventListener('input', renderDes);
+renderDes();
+
+
+/* ---------- caderno de montagem: folha enviada à aplicação única ---------- */
+const PAPEL = '--sheet:#ffffff;--ink:#13202b;--muted:#5a6773;--line:#cdd5dc;--accent:#0d7f79;--cota:#1d5f94;--insul:#dbe6ee;--insul2:#b9c8d3;--metal:#9fb0bd;--solo:#d9cfbf;--solo-l:#8a7b66;--ok:#17744a;--nok:#b3261e;--warn:#8a5a00;--off:#5d6975;--f-mono:"IBM Plex Mono",Consolas,"Courier New",monospace;';
+const CSS_SVG = '.fx text{font-family:var(--f-mono);fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:3px;stroke-linejoin:round;font-size:12px}.fx text.c{fill:var(--cota)}.fx text.m{fill:var(--muted)}.fx text.b{font-weight:500;font-size:13px}' +
+  '.fx .sv-cota line,.fx .sv-cota polyline{stroke:var(--cota);stroke-width:1;fill:none}.fx .sv-cota .tk{stroke-width:1.6}.fx .sv-cota .lead{stroke-dasharray:2 2;opacity:.8}.fx .sv-ext{stroke:var(--cota);stroke-width:.7;opacity:.55;stroke-dasharray:4 3}';
+function svgFolha() {
+  const el = document.querySelector('#s-svg svg'); if (!el) return '';
+  const k = el.cloneNode(true); k.querySelectorAll('.h').forEach(n => n.remove());
+  k.setAttribute('class', 'fx'); k.setAttribute('style', PAPEL + 'background:#fff;display:block;width:100%;height:auto'); k.removeAttribute('role');
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'style'); s.textContent = CSS_SVG; k.insertBefore(s, k.firstChild);
+  return new XMLSerializer().serializeToString(k);
+}
+function folhaPortico(nome) {
+  const keepC = S.cotas, keepF = S.forcas; S.cotas = true; S.forcas = false; calcular();
+  const r = R; if (!r || r.erro) { S.cotas = keepC; S.forcas = keepF; calcular(); return null; }
+  const svg = svgFolha(); S.cotas = keepC; S.forcas = keepF; calcular();
+  const ps = r.postes, ok = ps.every(p => p.ver.ok), u = Math.max.apply(null, ps.map(p => p.ver.util)), I = r.inp;
+  const mont = {A: 'tipo A', B: 'tipo B', C: 'tipo C'}[I.montagem] || I.montagem;
+  const nm = k => nomePoste(r, k);
+  const postes = ps.map((p, k) => [nm(k) + (r.inter && k === 1 ? ' (intermédio)' : ''), p.perfil.nome, fm(p.perfil.Pu * p.H, 0) + ' kg', fm(p.H, 1) + ' m', fm(p.H7) + ' m', p.macico ? fm(p.macico.enc) + ' m' : '–', fm(p.ver.util * 100, 0) + ' %']);
+  const maci = ps.map((p, k) => [nm(k), p.macico ? p.macico.tipo : 'especial', p.macico ? p.macico.dim + ' m' : 'fora da tabela', p.macico ? fm(p.macico.enc) + ' m' : '–', p.macico ? fm(p.macico.vol, 2) + ' m³' : '–', fm(p.Mp / 10, 0) + ' / ' + fm(p.Mw / 10, 0) + ' daN·m']);
+  const tabelas = [
+    {titulo: 'Postes', cab: ['Poste', 'Perfil', 'Massa', 'H com encastr.', 'H7 livre', 'Encastr.', 'Utilização'], linhas: postes},
+    {titulo: 'Maciços de fundação (IT.CAT.004, 7.2)', cab: ['Poste', 'Tipo', 'c × b × H', 'Encastr.', 'Volume', 'Mp / Mw'], linhas: maci}];
+  const vaos2 = r.inter ? [['Vão 1 (E–M)', r.r1], ['Vão 2 (M–D)', r.r2]] : [['Pórtico', r]];
+  const cotas = [];
+  vaos2.forEach(([tt, v]) => {
+    const f = v.fun, pre = r.inter ? tt.slice(0, 5) + ' · ' : '';
+    cotas.push([pre + 'Vão', fm(v.inp.L, 2), 'Distância entre postes']);
+    cotas.push([pre + 'H', fm(v.H[0], 1) + ' / ' + fm(v.H[1], 1), 'Altura dos postes com encastramento']);
+    cotas.push([pre + 'Enc', fm(v.enc[0]) + ' / ' + fm(v.enc[1]), 'Encastramento final']);
+    cotas.push([pre + 'F', fm(v.F[0]) + ' / ' + fm(v.F[1]), 'Flecha máxima do funicular']);
+    cotas.push([pre + 'e', fm(v.e), 'TI–TS']);
+    cotas.push([pre + 'Q', fm(v.Q, 3), 'Pêndulo mínimo']);
+    cotas.push([pre + 'dtp', fm(v.inp.dtp), 'Amarração do funicular ao topo do poste']);
+    cotas.push([pre + 'Funicular', v.cabos.F, 'R1 = ' + fm(f.R1, 0) + ' N · TE ' + fm(f.TE, 0) + ' N · TD ' + fm(f.TD, 0) + ' N']);
+    cotas.push([pre + 'TI / TS', v.cabos.TI + ' / ' + v.cabos.TS, 'I1 ' + fm(v.I1, 0) + ' N · S1 ' + fm(v.S1, 0) + ' N']);
+    tabelas.push({titulo: 'Suspensões · ' + tt, cab: ['#', 'x (m)', 'Carga P (N)', 'y funicular (m)', 'Pêndulo (m)'], linhas: v.xs.map((x, i) => [String(i + 1), fm(x), fm(v.P[i], 0), fm(f.ys[i]), fm(v.pend[i], 3)])});
+  });
+  const checks = [];
+  ps.forEach((p, k) => { const casos = p.casos ? [['normal', p.casos.normal], ['rotura', p.casos.rotura]] : [['', p.ver]];
+    casos.forEach(([c, v]) => { const L = 'Poste ' + nm(k) + (c ? ' (' + c + ')' : '');
+      checks.push({desc: L + ': σh1', valor: fm(v.sh1 / 1e6, 1) + ' MPa', lim: '< ' + fm(P.SIGADM / 1e6, 1) + ' MPa', estado: v.sh1 < P.SIGADM ? 'ok' : 'nok'});
+      checks.push({desc: L + ': σh2', valor: fm(v.sh2 / 1e6, 1) + ' MPa', lim: '< ' + fm(P.SIGADM / 1e6, 1) + ' MPa', estado: v.sh2 < P.SIGADM ? 'ok' : 'nok'});
+      checks.push({desc: L + ': momento crítico', valor: v.crOk ? 'verifica' : 'excede', lim: 'Mcr', estado: v.crOk ? 'ok' : 'nok'});
+      checks.push({desc: L + ': flecha no topo', valor: fm(Math.abs(v.ftp) * 1000, 0) + ' mm', lim: '≤ ' + fm(v.ftpAdm * 1000, 0) + ' mm', estado: Math.abs(v.ftp) < v.ftpAdm ? 'ok' : 'nok'}); }); });
+  const nomes = ps.map(p => p.perfil.nome).filter((x, i, a) => a.indexOf(x) === i).join(' / ');
+  return {app: 'portico', titulo: nome || ('Pórtico flexível, vão ' + fm(S.L, 2) + (r.inter ? ' + ' + fm(S.L2, 2) : '') + ' m'),
+    subt: 'Pórtico flexível ' + mont + (r.inter ? ' com poste intermédio' : '') + ' · ' + (I.zt === 'ZT' ? 'zona terrestre' : 'zona marítima'),
+    norma: 'GR.IT.CAT.001 §11 · IT.CAT.004 §7.2', estado: ok ? 'ok' : 'nok', util: Math.round(u * 100), utilDe: 'postes ' + nomes,
+    dados: [['Vão', fm(S.L, 2) + ' m'], ...(r.inter ? [['Vão 2', fm(S.L2, 2) + ' m']] : []), ['Tipo de pórtico', mont], ['Funicular', I.funic || '–'], ['Catenárias vão 1', String(S.cats.length)], ...(r.inter ? [['Catenárias vão 2', String(S.cats2.length)]] : []), ['Perfil dos postes', nomes]],
+    cotas, tabelas, checks, avisos: avisosPortico(r).map(a => a.t), svg, caso: clone(S)};
+}
+window.addEventListener('message', ev => { const m = ev.data; if (!m || typeof m !== 'object' || !m.cmd) return;
+  if (m.cmd === 'folhas') { let fs = []; try { const f = folhaPortico(m.nome); fs = f ? [f] : []; } catch (x) { fs = []; } ev.source.postMessage({de: 'portico', tipo: 'folhas', reqId: m.reqId, folhas: fs}, '*'); }
+  else if (m.cmd === 'tema') { const r = document.documentElement; if (!m.tema || m.tema === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', m.tema); }
+  else if (m.cmd === 'abrir' && m.caso) { S = Object.assign(clone(BASE), clone(m.caso)); preencherRail(); calcular(); }
+});
+if (window.parent !== window) { document.documentElement.classList.add('embebida'); window.parent.postMessage({de: 'portico', tipo: 'pronta'}, '*'); }
+
+})();
+</script>
+
+<style id="norma-comum">
+/* Norma comum v1 */
+:root{--paper:#F1F1EF;--sheet:#FFFFFF;--ink:#2B3038;--muted:#5A5E66;--rule:#D8D8D4;--soft:#EAEAE6;--brand:#F9D115;
+--verd:#7A5E00;--verdbd:#EBD98F;--verdbg:#FDF3CE;--amber:#8F5D00;--amberbg:#F7EEDC;--red:#9B2C2C;--redbg:#F7E4E4;
+--ok:#2F6B4F;--okbg:#E4F0E9;--hdr:#2B3038;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0F1216;--sheet:#171B21;--ink:#E7E9ED;--muted:#9AA2AE;--rule:#2A2F38;--soft:#1F242C;--brand:#F9D115;
+--verd:#E9C64A;--verdbd:#6B5A1E;--verdbg:#3A3213;--amber:#F2C14E;--amberbg:#352B10;--red:#F08A8A;--redbg:#3B1E1E;
+--ok:#9BD07A;--okbg:#1D2B1C;--hdr:#12161C;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0F1216;--sheet:#171B21;--ink:#E7E9ED;--muted:#9AA2AE;--rule:#2A2F38;--soft:#1F242C;--brand:#F9D115;
+--verd:#E9C64A;--verdbd:#6B5A1E;--verdbg:#3A3213;--amber:#F2C14E;--amberbg:#352B10;--red:#F08A8A;--redbg:#3B1E1E;
+--ok:#9BD07A;--okbg:#1D2B1C;--hdr:#12161C;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:dark}
+:root[data-theme="light"]{--paper:#F1F1EF;--sheet:#FFFFFF;--ink:#2B3038;--muted:#5A5E66;--rule:#D8D8D4;--soft:#EAEAE6;--brand:#F9D115;
+--verd:#7A5E00;--verdbd:#EBD98F;--verdbg:#FDF3CE;--amber:#8F5D00;--amberbg:#F7EEDC;--red:#9B2C2C;--redbg:#F7E4E4;
+--ok:#2F6B4F;--okbg:#E4F0E9;--hdr:#2B3038;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:light}
+/* Norma comum v1: ajustes das apps embebidas (cores técnicas dos desenhos mantêm-se) */
+body{font-family:var(--sans)}
+.cotas em,.cotas div.d b{color:var(--verd)}
+.h .dot{fill:var(--cota)}.h .halo{stroke:var(--cota)}.h .ping{stroke:var(--cota)}
+.btn,button.chip{border-radius:var(--r)}
+</style>
+<script>/* reencaminha atalhos para a janela principal (Ctrl+S, Ctrl+B) */
+addEventListener('keydown',function(e){ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){ var k=e.key.toLowerCase(); if(k==='s'||k==='b'){ e.preventDefault(); try{ parent.postMessage({de:'*',tipo:'tecla',k:k},'*'); }catch(x){} } } },true);
+</script>
+<script id="a11y-js">
+(function(){
+ var live=document.createElement('div'); live.className='sr-only'; live.setAttribute('role','status'); live.setAttribute('aria-live','polite'); live.id='a11y-live'; document.body.appendChild(live);
+ var h1=document.querySelector('.marca b,header h1,.ttl b,h1'); if(h1&&!/^H1$/.test(h1.tagName)){ h1.setAttribute('role','heading'); h1.setAttribute('aria-level','1'); }
+ if(!document.querySelector('main,[role=main]')){ var mm=document.querySelector('.layout,.wrap,#app,body>div'); if(mm) mm.setAttribute('role','main'); }
+ function nomeDe(e){ if(e.getAttribute('aria-label')||e.getAttribute('aria-labelledby')) return; var id=e.id; if(id&&document.querySelector('label[for="'+CSS.escape(id)+'"]')) return; if(e.closest('label')) return;
+  var t='', p=e.parentElement, i;
+  if(p){ var l=p.querySelector(':scope > label, :scope > .l, :scope > span.lab'); if(l&&!l.contains(e)) t=l.textContent; }
+  if(!t){ var pr=e.previousElementSibling; for(i=0;pr&&i<3&&!t;i++,pr=pr.previousElementSibling){ if(pr.matches('label,.l,span,div,b,small')&&!pr.querySelector('input,select')) t=pr.textContent; } }
+  if(!t&&p&&p.previousElementSibling&&!p.previousElementSibling.querySelector('input,select')) t=p.previousElementSibling.textContent;
+  if(!t) t=e.getAttribute('title')||e.getAttribute('placeholder')||'';
+  t=t.replace(/\s+/g,' ').trim().slice(0,90); if(t) e.setAttribute('aria-label',t); }
+ function varre(){ document.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(nomeDe);
+  document.querySelectorAll('button:not([aria-label])').forEach(function(b){ if(!(b.textContent||'').trim()&&b.title) b.setAttribute('aria-label',b.title); });
+  document.querySelectorAll('[role=tablist]').forEach(function(tl){ if(tl.__k) return; tl.__k=1; tl.addEventListener('keydown',function(ev){ if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft') return; var t=[].slice.call(tl.querySelectorAll('[role=tab]')), i=t.indexOf(document.activeElement); if(i<0) return; ev.preventDefault(); var n=t[(i+(ev.key==='ArrowRight'?1:-1)+t.length)%t.length]; n.focus(); n.click(); }); });
+  var e=document.querySelector('.estado h2'); if(e){ var tx=(e.textContent+'. '+((document.querySelector('.estado p')||{}).textContent||'')).replace(/\s+/g,' ').trim(); if(tx!==varre.u){ varre.u=tx; clearTimeout(varre.t2); varre.t2=setTimeout(function(){ live.textContent=tx; },900); } } }
+ var tm; function agenda(){ clearTimeout(tm); tm=setTimeout(varre,250); }
+ new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true,characterData:true}); varre();
+})();
+</script></body></html>

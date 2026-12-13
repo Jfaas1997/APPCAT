@@ -1,0 +1,1989 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pórticos rígidos</title><style id="a11y-css">
+/* Acessibilidade e toque (partilhado pelas três ferramentas) */
+:focus-visible{outline:3px solid var(--cota,#1d5f94)!important;outline-offset:2px;border-radius:3px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{box-shadow:0 0 0 2px var(--sheet,#fff)}
+button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),summary{min-height:34px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px}
+@media (pointer:coarse){button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),summary{min-height:44px}
+ input[type=checkbox],input[type=radio]{width:22px;height:22px}input[type=range]{min-height:32px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (forced-colors:active){.estado .sinal{forced-color-adjust:none}}
+</style></head><body>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Pórticos rígidos: não se dimensiona (postes e vigas vêm dos desenhos-tipo da IP). À esquerda os dados, ao centro o alçado cotado. */
+:root{
+  --bg:#e8ecef; --panel:#f8fafb; --sheet:#fdfefe; --grid:#e6ebef; --ink:#13202b; --muted:#5a6773; --line:#cdd5dc; --field:#ffffff;
+  --accent:#0d7f79; --accent-ink:#ffffff; --cota:#1d5f94; --hl-bg:#e3f1f0; --insul:#dbe6ee; --insul2:#b9c8d3; --metal:#9fb0bd; --solo:#d9cfbf; --solo-l:#8a7b66;
+  --tubo:#ffffff; --ok:#17744a; --ok-bg:#dcf0e5; --nok:#b3261e; --nok-bg:#f8dfdb; --warn:#8a5a00; --warn-bg:#faedc9; --off:#5d6975; --off-bg:#e2e7ec;
+  --f-ui:'Barlow Semi Condensed','Segoe UI',Arial,sans-serif; --f-disp:'Barlow Condensed','Arial Narrow','Segoe UI',Arial,sans-serif; --f-mono:'IBM Plex Mono',Consolas,'Courier New',monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1318; --panel:#161d24; --sheet:#11171d; --grid:#1b242d; --ink:#e4ebf0; --muted:#97a5b2; --line:#2a3541; --field:#0f151b; --hl-bg:#173032;
+  --accent:#3fc1b8; --accent-ink:#04201e; --cota:#79b8ea; --insul:#3a4958; --insul2:#2a3743; --metal:#6f8293; --tubo:#161d24; --solo:#2e2a24; --solo-l:#8d7f6a;
+  --ok:#52c488; --ok-bg:#12301f; --nok:#ff8a80; --nok-bg:#3a1714; --warn:#e8b64a; --warn-bg:#352a0c; --off:#97a5b2; --off-bg:#222c36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1318; --panel:#161d24; --sheet:#11171d; --grid:#1b242d; --ink:#e4ebf0; --muted:#97a5b2; --line:#2a3541; --field:#0f151b; --hl-bg:#173032;
+  --accent:#3fc1b8; --accent-ink:#04201e; --cota:#79b8ea; --insul:#3a4958; --insul2:#2a3743; --metal:#6f8293; --tubo:#161d24; --solo:#2e2a24; --solo-l:#8d7f6a;
+  --ok:#52c488; --ok-bg:#12301f; --nok:#ff8a80; --nok-bg:#3a1714; --warn:#e8b64a; --warn-bg:#352a0c; --off:#97a5b2; --off-bg:#222c36; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--f-ui);margin:0;padding-inline:16px;padding-block:0 40px}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1480px;margin-inline:auto}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:12px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.marca{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1 1 260px}
+.marca b{font:600 26px/1 var(--f-disp)}
+.marca span{color:var(--muted);font-size:13px}
+.embebida .bar{display:none}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:5px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}#saida{order:-1}}
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:16px}
+@media (min-width:961px){.rail{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}}
+fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+legend{font:600 17px/1 var(--f-disp);padding:0;margin-bottom:9px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 110px 24px;align-items:center;gap:2px 6px}
+.f>label{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f .u{font-size:12.5px;color:var(--muted)}
+input[type=text],select{font:15px var(--f-mono);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 7px;width:100%;min-width:0}
+input[type=text]{text-align:right}
+input.tx{text-align:left;font-family:var(--f-ui)}
+select{font-family:var(--f-ui);text-align:left}
+input.bad{border-color:var(--nok);background:var(--nok-bg)}
+[hidden]{display:none!important}
+.nota{font-size:13px;color:var(--muted);margin:2px 0 0}
+.pl{border:1px solid var(--line);border-radius:4px;padding:7px 8px;background:var(--field);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}
+.pl small{font-size:11.5px;color:var(--muted)}
+.pl .tit{grid-column:1/-1;font:600 14px var(--f-disp);display:flex;justify-content:space-between;align-items:center}
+.pl .x{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:18px}
+.pl .x:hover{color:var(--nok)}
+.pl input,.pl select{padding:3px 5px;font-size:13.5px}
+.pl .rs{grid-column:1/-1;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:4px;margin-top:2px}
+.pl .rs.nok{color:var(--nok)}.pl .rs.falta{color:var(--warn)}
+.estado.falta .sinal{background:var(--warn)}.estado.falta h2{color:var(--warn)}
+.vrf i.falta{background:var(--warn)}
+.cc{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:10px 12px;margin-bottom:12px}
+.cc.nok{border-color:var(--nok)}.cc.falta{border-color:var(--warn)}
+.cch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cch h4{font:600 18px var(--f-disp);margin:0}
+.tg{font:12px var(--f-mono);padding:1px 8px;border-radius:9px;background:var(--ok-bg);color:var(--ok)}
+.tg.nok{background:var(--nok-bg);color:var(--nok)}.tg.falta{background:var(--warn-bg);color:var(--warn)}
+.ccb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:1180px){.ccb{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.cc:not(.aberta)>.ccb,.cc:not(.aberta)>.cct{display:none}.cc .cch{cursor:pointer}.cc .cch::after{content:'▾';margin-left:auto;color:var(--muted)}.cc.aberta .cch::after{content:'▴'}
+.sec.rec>h3{cursor:pointer}.sec.rec>h3::after{content:' ▾';color:var(--muted)}.sec.rec.aberta>h3::after{content:' ▴'}.sec.rec:not(.aberta)>:not(h3){display:none}}
+.ccf svg{display:block;width:100%;height:auto;background:var(--sheet);border:1px solid var(--line);border-radius:3px}
+.cct table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}.cct td:first-child{width:46%}
+.cct td{padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.cct td.v{font-family:var(--f-mono);text-align:right;word-break:break-word;font-size:12.5px}
+.cct td.l{font-family:var(--f-mono);color:var(--muted);font-size:11.5px;word-break:break-word;width:26%}
+.cortes{margin:0 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2,transparent)}.cortes h5{margin:0 0 3px;font-size:12.5px;font-weight:600}.cortes td.v{font-weight:600;white-space:nowrap;width:22%}.cortes td.n2{font-size:11px;color:var(--muted);width:40%}.cortes .tb{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}.cct i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--ok)}
+.cct i.nok{background:var(--nok)}.cct i.falta{background:var(--warn)}
+.estado{display:flex;align-items:stretch;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel);margin-bottom:12px}
+.estado .sinal{display:flex;align-items:center;justify-content:center;width:60px;font:600 30px/1 var(--f-disp);color:#fff;flex:none}
+.estado .txt{padding:9px 16px;min-width:0;flex:1 1 240px}
+.estado h2{font:600 24px/1.05 var(--f-disp);margin:0 0 2px}
+.estado p{margin:0;color:var(--muted);font-size:14px}
+.estado.ok .sinal{background:var(--ok)}.estado.ok h2{color:var(--ok)}
+.estado.nok .sinal{background:var(--nok)}.estado.nok h2{color:var(--nok)}
+.estado.erro .sinal{background:var(--off)}.estado.erro h2{color:var(--off)}
+.folha{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:3px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px;overflow-x:auto}
+.folha::before{content:"";position:absolute;inset:7px;border:1.5px solid var(--ink);opacity:.55;pointer-events:none;border-radius:1px}
+.folha svg{display:block;width:100%;min-width:760px;height:auto}
+.folha text{font-family:var(--f-mono);fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:3px;stroke-linejoin:round;font-size:14px}
+.folha text.c{fill:var(--cota)}.folha text.m{fill:var(--muted)}.folha text.b{font-weight:500;font-size:15px}.folha text.nm{font:600 20px var(--f-disp)}.folha text.pf{font-size:14px}
+.sv-cota line,.sv-cota polyline{stroke:var(--cota);stroke-width:1;fill:none}
+.sv-cota .tk{stroke-width:1.6}
+.vz{position:relative}.vzb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}.vzb .vzt{font:600 13px var(--f-body,inherit);margin-right:4px}.vzb .vzs{flex:1}.vzb .btn{padding:3px 10px;font-size:13px}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px}.chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:12.5px;cursor:pointer}.chips button:hover{border-color:var(--accent)}.chips button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.vzd{margin:5px 0 0;font-size:11.5px;color:var(--muted)}
+.vz .folha svg{touch-action:pan-y;user-select:none}.vz.zm .folha svg{cursor:grab;touch-action:none}.vz.zm.mv .folha svg{cursor:grabbing}
+.vz.full{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;padding:10px 12px}.vz.full .folha{flex:1;min-height:0;overflow:hidden;display:flex}.vz.full .folha>div{flex:1;min-width:0;display:flex}.vz.full .folha svg{min-width:0;width:100%;height:100%;touch-action:none}.vz.full .vzd{margin-top:4px}
+.sec{margin-top:18px}
+.sec>h3{font:600 20px/1 var(--f-disp);margin:0 0 10px}
+table.t{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--panel);border:1px solid var(--line)}
+table.t th,table.t td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-weight:500;color:var(--muted);font-size:12.5px}
+table.t td.q,table.t th.q{text-align:right;font-family:var(--f-mono)}
+table.t td.c{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap}
+.vrf{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 14px;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.vrf i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--ok)}
+.vrf i.nok{background:var(--nok)}
+.vrf .v{font:14px var(--f-mono);text-align:right}.vrf .l{color:var(--muted);font-size:13px}
+.av{border-left:4px solid var(--warn);background:var(--warn-bg);padding:7px 11px;border-radius:0 4px 4px 0;font-size:14px;margin-bottom:6px}
+</style>
+<div class="wrap">
+<div class="bar"><div class="marca"><b>Pórticos rígidos</b><span>Representação gráfica para preparação de obra · sem dimensionamento</span></div></div>
+<div class="layout">
+<form class="rail" id="rail" onsubmit="return false">
+  <fieldset><legend>Pórtico</legend>
+    <button class="btn" id="novo" type="button" title="Começar outro pórtico: o que já foi enviado fica no caderno">Novo pórtico</button>
+    <div class="f"><label for="tipo">Tipo</label><select id="tipo" style="grid-column:2/4"><option value="atirantado">Rígido atirantado (EC-128)</option><option value="autoportante">Autoportante LP300 (EC-307)</option></select></div>
+    <div class="f"><label for="L">Vão eixo a eixo</label><input type="text" id="L" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="perfil">Perfil dos postes</label><select id="perfil" style="grid-column:2/4"></select></div>
+    <div class="f"><label for="H">Altura livre à viga</label><input type="text" id="H" inputmode="decimal"><span class="u">m</span></div>
+    <p class="nota" id="n-livre"></p>
+    <p class="nota" id="n-tipo"></p>
+  </fieldset>
+  <fieldset><legend>Postes e maciços</legend>
+    <div class="f"><label for="nomeE">Nome poste E</label><input type="text" class="tx" id="nomeE" placeholder="Poste E" style="grid-column:2/4"></div>
+    <div class="f"><label for="nomeD">Nome poste D</label><input type="text" class="tx" id="nomeD" placeholder="Poste D" style="grid-column:2/4"></div>
+    <div class="f"><label for="NivE">NIV poste E</label><input type="text" id="NivE" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="NivD">NIV poste D</label><input type="text" id="NivD" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="macico">Maciço</label><input type="text" class="tx" id="macico" placeholder="ex.: 5Npt" style="grid-column:2/4"></div>
+    <div class="f"><label for="Lposte">Comprimento do poste</label><input type="text" id="Lposte" inputmode="decimal" placeholder="mínimo"><span class="u">m</span></div>
+    <div class="f"><label for="dtp">Topo acima da viga/tirante</label><input type="text" id="dtp" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="hCDTA">Altura do CDTA</label><input type="text" id="hCDTA" inputmode="decimal" placeholder="sem CDTA"><span class="u">m</span></div>
+    <p class="nota">NIV: distância vertical do topo do maciço ao plano de referência, <b>negativa quando o maciço fica abaixo</b> (como nos cadernos). O encastramento é fixo, 1,30 m. Sem comprimento indicado, o desenho mostra o mínimo (encastramento − NIV + H + viga + topo).</p>
+  </fieldset>
+  <fieldset><legend>Vias</legend>
+    <div class="f"><label for="nvias">Número de vias</label><input type="text" id="nvias" inputmode="numeric"><span></span></div>
+    <div class="f"><label for="entre">Entre-eixo</label><input type="text" id="entre" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="desloc">Desvio ao centro</label><input type="text" id="desloc" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="nomesVias">Nomes das vias</label><input type="text" class="tx" id="nomesVias" placeholder="ex.: G2, VA, S_4, VD" style="grid-column:2/4"></div>
+  </fieldset>
+  <fieldset><legend>Postaletes</legend>
+    <div id="pls" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button class="btn" id="add" type="button">Adicionar postalete</button>
+    <p class="nota">Posições medidas desde o eixo do poste da esquerda. Postalete a ≥ 2,0 m do eixo da via que suporta (IT.CAT.066, 8.3). Consola alta: mín. 0,35 m; abertura normal: mín. 0,75 m entre a face inferior da viga e o pino superior da consola.</p>
+  </fieldset>
+  <fieldset><legend>Catenária e cargas</legend>
+    <div class="f"><label for="csis">Catenária</label><select id="csis" style="grid-column:2/4"><option value="LP300">LP300</option><option value="LP10">LP10</option><option value="LP12">LP12</option></select></div>
+    <div class="f"><label for="cva">Vão anterior</label><input type="text" id="cva" inputmode="decimal"><span class="u">m</span></div>
+    <div class="f"><label for="cvb">Vão seguinte</label><input type="text" id="cvb" inputmode="decimal" placeholder="= anterior"><span class="u">m</span></div>
+    <div class="f"><label for="craio">Raio da curva</label><input type="text" id="craio" inputmode="decimal" placeholder="reta"><span class="u">m</span></div>
+    <div class="f"><label for="clado">Poste no</label><select id="clado" style="grid-column:2/4"><option value="ext">exterior da curva</option><option value="int">interior da curva</option></select></div>
+    <div class="f"><label for="cmin">Mín. entre consolas</label><input type="text" id="cmin" inputmode="decimal" placeholder="guarda de ar"><span class="u">m</span></div>
+    <p class="nota">Cargas P, S e C de cada consola calculadas por esta catenária (peso da tabela 8 da IT.CAT.001; tração de montagem da IT.CAT.006; força radial pela estática do cabo tenso, com o D da consola). Em cada consola podem ser substituídas por valores à mão. Distância mínima entre partes vivas de consolas diferentes: por omissão a guarda de ar estática da IT.CAT.066, 18.1.</p>
+  </fieldset>
+  <fieldset><legend>Consolas</legend>
+    <div id="cons" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button class="btn" id="addc" type="button">Adicionar consola</button>
+    <p class="nota">Uma consola por postalete; os postes também as podem levar (vias a ≤ 4,0 m). H = altura do FC, E = abertura da catenária, A = abertura da consola, F = cota, D = desalinhamento; o HFT (fixação do tirante) é H + E + F. Geometria da GR.IT.CAT.007; sem cargas. A rede de proteção (EC-108) vai no lado do postalete oposto à via, quando há via colateral.</p>
+  </fieldset>
+</form>
+<div id="saida">
+  <div class="estado" id="estado"></div>
+  <div class="vz" id="vz-svg"><div class="vzb"><b class="vzt">Alçado do pórtico</b><span class="vzs"></span><button type="button" class="btn" data-a="out" title="Afastar">−</button><button type="button" class="btn" data-a="in" title="Aproximar">+</button><button type="button" class="btn" data-a="fit">Ajustar</button><button type="button" class="btn" data-a="full">Ampliar</button></div><div class="folha"><div id="s-svg"></div></div></div>
+  <div class="sec rec" id="sec-zoom"><h3>Zona das consolas</h3><div class="vz" id="vz-zoom"><div class="vzb"><b class="vzt">Pormenor à escala maior</b><span class="chips" id="focos"></span><span class="vzs"></span><button type="button" class="btn" data-a="out" title="Afastar">−</button><button type="button" class="btn" data-a="in" title="Aproximar">+</button><button type="button" class="btn" data-a="fit">Ajustar</button><button type="button" class="btn" data-a="full">Ampliar</button></div><div class="folha"><div id="s-zoom"></div></div><p class="vzd">Ctrl + roda do rato (ou os botões) para aproximar; arraste para mover; duplo clique aproxima. Em «Ampliar» a roda aproxima diretamente e Esc fecha.</p></div></div>
+  <div class="sec" id="sec-cons"><h3>Consolas: dimensionamento e distâncias</h3><div id="cards"></div></div>
+  <div class="sec rec"><h3>Enquadramento</h3><div class="vrf" id="vrf"></div></div>
+  <div class="sec" id="avisos"></div>
+</div></div></div>
+<script>
+/* Motor de consolas — GR.IT.CAT.007 v.02 (consola normal). Porte de geometria007.py + mecanica007.py + verificar007.py.
+   Sem dependências; corre no browser (global Motor007) e em Node (module.exports). Unidades SI; ângulos internos em rad. */
+(function (root) {
+  'use strict';
+  const { sin, cos, tan, asin, atan, sqrt, PI } = Math;
+  const deg = r => r * 180 / PI;
+
+  // ---------- constantes (007 §1.2, Anexo C) ----------
+  const BITOLA = 1.668, CABECA = 0.070;
+  const C007 = {
+    alfa_a: 1.0, P1C: 0.20, P1T: 0.13, P2: 0.14, P4: 0.025, P5T: 0.10, P7: 0.10, P7A: 0.10, P8: 0.125, P11: 0.10,
+    P3C: { '30x38': 0.065, '40x49': 0.072 },
+    P3A: 0.055, P3F: 0.055, P3P: 0.095, P3R: { '30x38': 0.065, '40x49': 0.072 }, P9: 0.40, P10: 0.60, P12: 0.10, P13: 0.20
+  };
+  const GB_MIN = 0.30, C_MIN = { ZT: 0.55, ZM: 0.70 }, LI = { ZT: 0.517, ZM: 0.676 };
+  const E_ACO = 210e9, SIGMA_CED = 355e6, CS = 2.6, SIGMA_ADM = SIGMA_CED / CS, ALFA_IMP = 0.21;
+  const LAMBDA1 = PI * sqrt(E_ACO / SIGMA_CED);
+
+  const mkBraco = (nome, bx, by, bf, bc, bav = 0) => ({ nome, bx, by, bf, bc, bav });
+  const BC = sqrt(1.150 ** 2 + 0.220 ** 2);
+  const BRACO_X = mkBraco('X (EC-114 I)', 1.150, 0.40, 0.18, BC);
+  // EC-114 rev. 03: bx = pino A -> FC; hA = altura de A acima do FC; bf = 0,18 (confirmado); by = bf + hA
+  const bracoEC114 = (nome, bx, hA, bf = 0.18) => mkBraco(nome, bx, bf + hA, bf, sqrt(bx ** 2 + hA ** 2));
+  const BRACOS_EC114 = {
+    I: bracoEC114('EC-114 Mont. I (LP10/12 normal)', 1.150, 0.220),
+    II: bracoEC114('EC-114 Mont. II (LP10/12 S.L.A.)', 1.150, 0.220),
+    III: bracoEC114('EC-114 Mont. III (compressão)', 1.400, 0.000),
+    IV: bracoEC114('EC-114 Mont. IV (LP300 normal)', 1.300, 0.240),
+    V: bracoEC114('EC-114 Mont. V (LP300 S.L.A.)', 1.300, 0.300),
+    // EC-369 corte Ie: antibalançante a 0,600 m do FC em serviço (cota 600 do desenho). Braço da Mont. IV (hA 0,240) com a haste do pino a 0,360 m do eixo do antibalançante (medido no PDF vetorial, 1:50).
+    IV6: bracoEC114('EC-369 corte Ie (LP300, antibalançante a 0,60 m)', 1.300, 0.240, 0.360)
+  };
+  // Braços da zona neutra seccionada (EC-381 Mont. XII e XIII) e do equipamento tangencial de AMV (EC-382 / E-7197).
+  // bx e hA medidos no PDF vetorial dos desenhos (pino A -> FC), escala 1:5; bf = 0,18 (griffe 44001, como no EC-114). Validado nas Mont. X, XVII, XVIII e XIX (erro < 2 mm).
+  // Nos braços de AMV com L cotado (Mont. XV e XVI) o L do desenho conta desde o fim do olhal, por isso pino-FC = L + 24 mm.
+  const bracoDes = (nome, bx, hA) => mkBraco(nome, bx, 0.18 + hA, 0.18, sqrt(bx ** 2 + hA ** 2));
+  const BRACOS_ZN_AMV = {
+    Z1: bracoDes('EC-381 Mont. XII (ZN seccionada, L = 1200)', 1.200, 0.0515),
+    Z2: bracoDes('EC-381 Mont. XIII (ZN seccionada, L = 800)', 0.800, 0.0515),
+    T2: bracoDes('EC-382 Mont. XVI (AMV curvo, L = 1000)', 1.024, 0.287),
+    T4: bracoDes('EC-382 Mont. XX (AMV tangencial, L = 1300)', 1.300, 0.220),
+    T3a: bracoDes('EC-382 Mont. XVa (AMV curvo, L = 1000)', 1.024, 0.287),
+    T3b: bracoDes('EC-382 Mont. XVb (AMV curvo, L = 1300)', 1.324, 0.287),
+    T3c: bracoDes('EC-382 Mont. XVc (AMV curvo, L = 1750)', 1.774, 0.287),
+    T3d: bracoDes('EC-382 Mont. XVd (AMV curvo, L = 2000)', 2.024, 0.287),
+    T1a: bracoDes('EC-382 Mont. XIVa (AMV regulável, L = 1010 a 1100)', 1.100, 0.049),
+    T1b: bracoDes('EC-382 Mont. XIVb (AMV regulável, L = 1070 a 1430)', 1.430, 0.049),
+    T1c: bracoDes('EC-382 Mont. XIVc (AMV regulável, L = 1370 a 1790)', 1.790, 0.049),
+    T1d: bracoDes('EC-382 Mont. XIVd (AMV regulável, L = 1740 a 2160)', 2.160, 0.049)
+  };
+  // intervalo de regulação do L (pino-FC) nos braços regulaveis, tabela do EC-382 Mont. XIV
+  const REG_BRACOS = { T1a: [1.010, 1.100], T1b: [1.070, 1.430], T1c: [1.370, 1.790], T1d: [1.740, 2.160] };
+  const bracoReg = (id, L) => { const b = BRACOS_ZN_AMV[id], r = REG_BRACOS[id]; if (!r) return b; const l = Math.min(r[1], Math.max(r[0], L)); return mkBraco(b.nome, l, b.by, b.bf, sqrt(l ** 2 + (b.by - b.bf) ** 2)); };
+  // FC sobrelevado: by = 81 mm, cota do eixo do tubo ao FC no E-6185 Mont. B (a norma/desenho prevalece sobre os cadernos, que pediam 122 mm).
+  const BRACO_SOBREL = mkBraco('pinça E-6185 (Mont. B)', 1.150, 0.081, 0.18, BC);
+  // Antivento (E-6187): distância horizontal do FC à fixação ao antibalançante, por tipo de catenária
+  const BAV = { LP1: 0.40, LP2: 0.40, LP3: 0.60, LP4: 0.60, LP5: 0.90, LP10: 0.90, LP12: 0.90 };
+  // E-6184 rev. H (braços rebitados para consola): bx = olho do gancho (pino A) -> FC; hA = A acima do FC; bf = 0,118 (B - hA nas Mont. I e VII).
+  // Cota B (sem escala) lida na EC-233: Mont. I = 0,250; Mont. VII = 0,325. Mont. III e VIII: B deduzido da geometria (0,300), a confirmar.
+  const BF_E6184 = 0.118;
+  const bracoE6184 = (nome, bx, hA) => mkBraco(nome, bx, BF_E6184 + hA, BF_E6184, sqrt(bx ** 2 + hA ** 2));
+  const BRACOS_E6184 = {
+    E1: bracoE6184('E-6184 Mont. I (normal)', 0.721, 0.132),
+    E7: bracoE6184('E-6184 Mont. VII (alongado)', 1.140, 0.207),
+    E3: bracoE6184('E-6184 Mont. III (curvo S.L.A.)', 0.914, 0.182),
+    E8: bracoE6184('E-6184 Mont. VIII (alongado curvo S.L.A.)', 1.168, 0.182)
+  };
+
+  // ---------- tubos ----------
+  function mkTubo(nome, D1, D2) {
+    const A = PI * (D2 ** 2 - D1 ** 2) / 4, I = PI * (D2 ** 4 - D1 ** 4) / 64, W = I / (D2 / 2), i = sqrt(I / A);
+    return {
+      nome, D1, D2, A, I, W, i,
+      PEadm: Le => PI ** 2 * E_ACO * I / (Le ** 2 * CS),
+      w0max: Le => ALFA_IMP * ((Le / i) / LAMBDA1 - 0.2) * i ** 2 / (D2 / 2)
+    };
+  }
+  const TUBOS = {};
+  [['19x26', .019, .026], ['24x32', .024, .032], ['30x38', .030, .038], ['34x42', .034, .042], ['40x49', .040, .049]]
+    .forEach(([n, a, b]) => TUBOS[n] = mkTubo(n, a, b));
+
+  // ---------- geometria (Anexo A) ----------
+  function entrada(o) {
+    return Object.assign({ d: 0, E: 1.40, A: 1.60, F: 0.025, tubo: '30x38', montagem: 'tracao', antivento: false,
+      braco: BRACO_X, zona: 'ZT', bitola: BITOLA }, o);
+  }
+
+  function geometria(e, k = C007) {
+    e = entrada(e);
+    const a0 = asin(e.d / (e.bitola + CABECA));                     // (1)
+    const S = e.H * sin(a0) + e.D * cos(a0);                        // (3)
+    const br = e.braco;
+    const ab = asin((br.by - br.bf) / br.bc);                       // (5)
+    const B = br.bf + br.bc * sin(ab + a0);                         // (6)
+    const Bx = br.bx - br.bc * (cos(ab) - cos(ab + a0));            // (7)
+    const T1 = e.I + S + e.bitola / 2 + CABECA;                     // (8)
+    const A1 = e.A - (e.F + k.P2);                                  // (9)
+    const T = sqrt(e.F ** 2 + (T1 - k.P1T) ** 2) - k.P5T;           // (11)
+    const al1 = asin(e.F / (T + k.P5T));                            // (13)
+    const T3 = T1 - k.P1C - k.P4 * sin(al1);                        // (10)
+    const K = sqrt(A1 ** 2 + T3 ** 2);                              // (12)
+    const al2 = atan(A1 / T3);                                      // (14)
+    const alfa = al1 + al2;                                         // (15)
+    const P3C = k.P3C[e.tubo];
+    const cy = k.P4 * cos(al1), cx = k.P4 * sin(al1);               // (24)(25)
+    const aa = k.alfa_a * PI / 180;
+    const R2 = P3C / sin(al2);                                      // (28)
+    let E1, G1, G, Gb;
+    if (e.montagem === 'sobrelevado') {
+      E1 = e.E - br.by - cy; G1 = E1 / tan(al2) + cx;               // (38)(39)
+      G = G1 - R2 + k.P11; Gb = G1 - R2 - br.bx;                    // (41)(42)
+    } else {
+      E1 = e.E - B - cy; G1 = E1 / tan(al2) + cx;                   // (26)(27)
+      if (e.montagem === 'tracao') {
+        G = e.antivento ? G1 - R2 + br.bav + k.P7A : G1 - R2 - k.P7;   // (29)(30)
+        Gb = G1 - R2 - br.bx;                                       // (31)
+      } else {
+        G = G1 - R2 + br.bx + k.P8; Gb = G - k.P8;                  // (34)(35)
+      }
+    }
+    const Z1 = E1 / sin(al2), Z2 = P3C / tan(al2);                  // (17)(18)
+    const C1 = K - Z1 + Z2;
+    const C2 = (R2 + Gb) * sin(aa) / sin(al2 + aa);                 // (19)
+    const C = C1 + C2;                                              // (20)
+    const R2r = P3C / sin(al2 + aa);                                // (21)
+    const Gbr = C2 * sin(al2) / sin(aa) - R2r;                      // (22)
+    const dx = Gbr - Gb;                                            // (23)
+    G += dx; Gb += dx;                                              // (32)(33)
+    return { a0: deg(a0), S, B, Bx, T1, A1, TL: T, KL: K, alfa: deg(alfa), al1: deg(al1), al2: deg(al2),
+      E1, G1, R2, G, Gb, dx, C1, C2, C, R2r, Gbr,
+      al1_rad: al1, al2_rad: al2, N: T3, Av: e.A - k.P2, Fv: e.F, TL_total: T + k.P5T };
+  }
+
+  // ---------- mecânica (Anexo B §2) ----------
+  function flexoCompressao(t, Ncomp, M1, w1, Le) {
+    const PE = t.PEadm(Le);
+    const out = { Le, PE_adm: PE, N: Ncomp, M1, w1 };
+    if (Ncomp >= PE) return Object.assign(out, { ok_PE: false, ok_sigma: false, sigma: Infinity, Mmax: Infinity });
+    const amp = 1 / (1 - Ncomp / PE), w0 = Math.abs(t.w0max(Le));
+    const Mmax = Math.abs(M1) + Ncomp * (w0 + Math.abs(w1)) * amp;  // (136)/(152)
+    const sigma = Ncomp / t.A + Mmax / t.W;                         // (139)
+    return Object.assign(out, { ok_PE: true, w0, amp, Mmax, sigma, ok_sigma: sigma < SIGMA_ADM });
+  }
+
+  function tirante(g, c, tubo = '19x26', Li = LI.ZT) {
+    const t = TUBOS[tubo], { al1_rad: al1, al2_rad: al2, N, Av, Fv, C: cc } = g;
+    const T = (c.S * (Av - Fv) + c.P * N + c.C * cc * sin(al2)) / (Av * cos(al1));   // (108)
+    const out = { T, tubo, estado: 'ok', nota: 'tração: sem verificação de encurvadura' };
+    if (T > 0) return out;
+    const v = flexoCompressao(t, -T, 0, 0, N / cos(al1) - Li);       // (112) Le = N/cos(α1) − Li
+    Object.assign(out, v);
+    out.estado = (v.ok_PE && v.ok_sigma) ? 'ok' : 'reforco';
+    out.nota = 'compressão: encurvadura (109,114-119)';
+    return out;
+  }
+
+  function tuboConsola(g, c, tubo = '30x38', Li = LI.ZT, T = null) {
+    const t = TUBOS[tubo], { al1_rad: al1, al2_rad: al2, N, C: cc } = g;
+    if (T === null) T = tirante(g, c).T;
+    const TC2 = c.S * cos(al2) - c.P * sin(al2) - T * cos(al1 + al2);    // (121)
+    const TC1 = TC2 + c.C * cos(al2);                                    // (122)
+    const TC = Math.min(TC1, TC2);                                       // (130)
+    const F = c.C * sin(al2), L = N / cos(al2);                          // (123)(127)
+    const geom_ok = cc > 0 && cc < L;
+    const M1 = geom_ok ? Math.abs(F * (L - cc) * cc / L) : 0;            // (126)
+    const b = Math.min(Math.max(cc, 0), Math.max(L - cc, 0));
+    const w1 = Math.abs(F) * b * (L ** 2 - b ** 2) ** 1.5 / (E_ACO * t.I * L * 9 * sqrt(3));   // (129)
+    const Le = L - Li;                                                   // (132)
+    const out = { TC1, TC2, TC, F, L, M1, w1, tubo, geom_ok };
+    if (TC >= 0) {
+      const sigma = TC / t.A + M1 / t.W;
+      Object.assign(out, { Le, ok_PE: true, sigma, ok_sigma: sigma < SIGMA_ADM, Mmax: M1 });
+    } else Object.assign(out, flexoCompressao(t, -TC, M1, w1, Le));
+    out.estado = (geom_ok && out.ok_PE && out.ok_sigma) ? 'ok' : 'braco_apoio';
+    return out;
+  }
+
+  function antibalancante(g, c, tubo = '34x42') {
+    const t = TUBOS[tubo], d = g.B, L = g.G, Gb = g.Gb, Gm = L - Gb, a = L - Gm;
+    const MD = Math.abs(c.C) * d;
+    let w1 = 0;
+    if (a > 0 && MD !== 0)
+      w1 = Math.abs(MD / (6 * E_ACO * t.I * a) * ((a ** 2 / 3) ** 1.5 - a ** 2 * sqrt(a ** 2 / 3) - L ** 3 + Gm ** 3 + a ** 2 * L));   // (146)
+    const out = { d, L, G: Gm, MD, tubo };
+    Object.assign(out, flexoCompressao(t, Math.abs(c.C), MD, w1, L + Gm));   // (147)
+    out.estado = (out.ok_PE && out.ok_sigma) ? 'ok' : 'nok';
+    return out;
+  }
+
+  // ---------- fixação rígida do antibalançante (007 §1.5.6, eqs. 55-63) e braço de apoio da consola (§1.5.7, eqs. 64-66) ----------
+  // L = distância entre eixos das articulações; o tubo 30x38 da E-6213 tem l = L − 50 mm.
+  function fixacaoRigida(g, e, k = C007) {
+    const a2 = g.al2_rad, aa = k.alfa_a * PI / 180, cx = k.P4 * sin(g.al1_rad);
+    if (e.montagem === 'compressao') {
+      const a = k.P9 * cos(a2) - k.P3F * sin(a2) + g.Bx - k.P10;                  // (59)
+      let b = g.E1 - k.P9 * sin(a2) - k.P3F * cos(a2) - k.P3A;                    // (60)
+      b += -k.P10 * sin(aa);                                                      // (61)(62)
+      return { modo: 'compressao', a, b, L: sqrt(a * a + b * b), l: sqrt(a * a + b * b) - 0.05, inclinada: true };   // (63)
+    }
+    let L = g.E1 - k.P9 * sin(a2) - k.P3F * cos(a2) - k.P3A;                      // (55)
+    const f = g.Bx - cx - k.P9 * cos(a2) + k.P3F * sin(a2);                       // (56)
+    L += f * sin(aa);                                                             // (57)(58)
+    return { modo: 'tracao', f, L, l: L - 0.05, inclinada: false };
+  }
+  function bracoApoio(g, e, k = C007) {
+    const a2 = g.al2_rad, P3R = k.P3R[e.tubo] || 0.065;
+    const a = (g.C - k.P12) * cos(a2) - P3R * sin(a2) + k.P1C - k.P3P;            // (64)
+    const b = e.A - k.P13 - P3R * cos(a2) - (g.C - k.P12) * sin(a2) - k.P2;       // (65)
+    return { a, b, L: sqrt(a * a + b * b) };                                      // (66)
+  }
+  // E-6213: montagem pela combinação consola / antibalançante
+  const montagemE6213 = (tuboConsola, tuboAntib) => {
+    const k4 = tuboConsola === '40x49', ant = (tuboAntib === '34x42' || tuboAntib === '40x49');
+    return (k4 ? 1 : 0) + (ant ? 2 : 0) === 0 ? 'I' : k4 && !ant ? 'II' : !k4 && ant ? 'III' : 'IV';
+  };
+
+  // ---------- comprimentos de corte (caderno) ----------
+  const DESC_TT = { ZT: 0.855, ZM: 1.016 };
+  const DESC_K = { '30x38': { ZT: 0.472, ZM: 0.631 }, '40x49': { ZT: 0.565, ZM: 0.724 } };
+  const DESC_L = { tracao: 0.07, compressao: 0.07, sobrelevado: 0.04 };
+  const cortes = (g, e, tuboTir = '19x26') => ({
+    TT: tuboTir === '19x26' ? g.TL - DESC_TT[e.zona] : null,
+    K: g.KL - DESC_K[e.tubo][e.zona],
+    L: g.G - DESC_L[e.montagem]
+  });
+
+  // ---------- verificações + semáforo ----------
+  const chk = (id, desc, valor, limite, ok, unid, fonte) => ({ id, desc, valor, limite, estado: ok ? 'ok' : 'nok', unid, fonte });
+
+  function verificar(e, cargas = null, opc = {}) {
+    e = entrada(e);
+    const tuboAntib = opc.tuboAntib || '34x42', tuboTir = opc.tuboTir || '19x26';
+    const g = geometria(e, opc.k || C007);
+    const Li = opc.Li != null ? opc.Li : LI[e.zona];
+    const res = { geo: g, checks: [], mec: {}, cortes: cortes(g, e, tuboTir) }, ch = res.checks;
+    res.apoios = { fixRigida: fixacaoRigida(g, e), bracoApoio: bracoApoio(g, e), montagemE6213: montagemE6213(e.tubo, tuboAntib) };
+    const gbMin = opc.gbMin != null ? opc.gbMin : GB_MIN;
+    ch.push(chk('Gb', 'Folga de regulação Gb', g.Gb, gbMin, g.Gb >= gbMin - 1e-9, 'm', opc.gbMin != null ? 'IT.CAT.066 §8.1.1 (Gb > 250 mm)' : '007 §3.2'));
+    ch.push(chk('C_Li', 'Cota C ≥ Li + 0,025', g.C, Li + 0.025, g.C >= Li + 0.025 - 1e-9, 'm', '007 (16)-(20)'));
+    ch.push(chk('C_min', 'Cota C mínima da zona', g.C, C_MIN[e.zona], g.C >= C_MIN[e.zona] - 1e-9, 'm', '007'));
+    ch.push(chk('alfa', 'Ângulo α = α1+α2 ≥ 20°', g.alfa, 20, g.alfa >= 20, '°', '007 (15)'));
+    ch.push(chk('C_K', 'Cota C dentro do tubo (C < K)', g.C, g.KL, g.C > 0 && g.C < g.KL, 'm', 'geometria'));
+    if (e.montagem === 'sobrelevado') res.mec = { estado: 'fora', nota: '§5 plataformas altas: mecânica ainda não implementada' };
+    else if (!cargas) res.mec = { estado: 'falta', nota: 'cargas P, S, C não definidas' };
+    else {
+      // cargas.vento = {S, C} (N, módulos): S e C da 007 incluem o vento perpendicular à via; sem saber o sentido verificam-se os dois e vale o pior de cada peça
+      const V = cargas.vento, casos = V ? [{ nome: 'vento para a via', S: cargas.S + V.S, C: cargas.C + V.C }, { nome: 'vento para o poste', S: cargas.S - V.S, C: cargas.C - V.C }] : [{ nome: 'sem vento', S: cargas.S, C: cargas.C }];
+      const lista = casos.map(k => { const c = Object.assign({}, cargas, { S: k.S, C: k.C }), tir = tirante(g, c, tuboTir, Li), tub = tuboConsola(g, c, e.tubo, Li, tir.T), ant = antibalancante(g, c, tuboAntib); return { caso: k.nome, S: k.S, C: k.C, tir, tub, ant }; });
+      const pior = (f, ok) => lista.reduce((m, x) => { const a = x[f], sc = (ok(a) ? 0 : 1e12) + (isFinite(a.sigma) ? (a.sigma || 0) : 1e11) + Math.abs(a.T || 0) * 1e-6; return !m || sc > m.sc ? { x, a, sc } : m; }, null);
+      const pT = pior('tir', a => a.estado === 'ok'), pK = pior('tub', a => a.estado === 'ok'), pA = pior('ant', a => a.estado === 'ok');
+      const tir = pT.a, tub = pK.a, ant = pA.a;
+      res.mec = { tirante: tir, tubo: tub, antib: ant, casos: lista.map(x => ({ caso: x.caso, S: x.S, C: x.C, sigmaT: x.tir.sigma || 0, sigmaK: x.tub.sigma, sigmaA: x.ant.sigma })), vento: !!V, rege: { tirante: pT.x.caso, tubo: pK.x.caso, antib: pA.x.caso } };
+      ch.push({ id: 'tirante', desc: 'Tirante ' + tuboTir, valor: (tir.sigma || 0) / 1e6, limite: SIGMA_ADM / 1e6, estado: tir.estado === 'ok' ? 'ok' : 'nok', unid: 'MPa', fonte: '007 Anexo B §2.2' });
+      ch.push({ id: 'tubo', desc: 'Tubo consola ' + e.tubo, valor: tub.sigma / 1e6, limite: SIGMA_ADM / 1e6, estado: tub.estado === 'ok' ? 'ok' : 'nok', unid: 'MPa', fonte: '007 Anexo B §2.3' });
+      ch.push({ id: 'antib', desc: 'Antibalançante ' + tuboAntib, valor: ant.sigma / 1e6, limite: SIGMA_ADM / 1e6, estado: ant.estado === 'ok' ? 'ok' : 'nok', unid: 'MPa', fonte: '007 Anexo B §2.4' });
+    }
+    const st = ch.map(c => c.estado);
+    res.estado = st.includes('nok') ? 'nok' : res.mec.estado === 'fora' ? 'fora' : res.mec.estado === 'falta' ? 'falta' : 'ok';
+    return res;
+  }
+
+  const Motor007 = { BAV, BRACOS_E6184, BRACOS_EC114, BRACOS_ZN_AMV, REG_BRACOS, bracoReg, bracoEC114, BRACO_X, BRACO_SOBREL, mkBraco, TUBOS, C007, SIGMA_ADM, LI, GB_MIN, C_MIN, entrada, geometria, cortes, fixacaoRigida, bracoApoio, montagemE6213, tirante, tuboConsola, antibalancante, verificar };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Motor007; else root.Motor007 = Motor007;
+})(typeof self !== 'undefined' ? self : this);
+
+/* Braços de chamada EC-114 rev. 03: linha de eixo construída a partir das cotas do desenho (m; origem no pino A; v para cima). */
+var D2R = Math.PI/180;
+function trace(th0, items, res){
+  // items: ['L',len] | ['A',R,turnDeg] (viragem para baixo, sentido horário). Devolve pontos e o fim.
+  var th=th0*D2R, x=0, y=0, pts=[[0,0]], marks={};
+  items.forEach(function(it,i){
+    if(it[0]==='L'){ x+=it[1]*Math.cos(th); y+=it[1]*Math.sin(th); pts.push([x,y]); }
+    else { var R=it[1], tau=it[2]*D2R, n=Math.max(3,Math.ceil(it[2]/3));
+      for(var k=1;k<=n;k++){ var t2=th-tau*k/n; pts.push([x+R*(Math.sin(th)-Math.sin(t2)), y+R*(Math.cos(t2)-Math.cos(th))]); }
+      var tn=th-tau; x+=R*(Math.sin(th)-Math.sin(tn)); y+=R*(Math.cos(tn)-Math.cos(th)); th=tn; }
+    marks[i]=pts.length-1; });
+  return {pts:pts,x:x,y:y,th:th/D2R,marks:marks};
+}
+var ARMAS = {
+  I:  {nome:'EC-114 Mont. I',  hA:.220, th0:5.5, tipx:1.150, tubo:'Al-Mg 25x30', cod:'07.500.03', nom:'75166510', texto:'480 mm a 5,5°, curva R300 (158°), 655 mm'},
+  II: {nome:'EC-114 Mont. II', hA:.220, th0:6,   tipx:1.150, tubo:'Al-Mg 25x30', cod:'07.500.04', nom:'75166515', texto:'691 mm a 6°, curva R300 (147°), 486 mm'},
+  III:{nome:'EC-114 Mont. III',hA:0,    th0:46,  tipx:1.400, tubo:'Al-Mg 25x30 com reforço 21x25', cod:'07.500.14', nom:'75166520', texto:'duas curvas R275, troço final em declive', dupla:true},
+  IV: {nome:'EC-114 Mont. IV', hA:.240, th0:21,  tipx:1.300, tubo:'Al-Mg 30x36', cod:'07.500.15', nom:'75166525', texto:'109 mm a 21°, curva de 38°, 764 mm'},
+  V:  {nome:'EC-114 Mont. V',  hA:.300, th0:12,  tipx:1.300, tubo:'Al-Mg 30x36', cod:'07.500.16', nom:'75166526', texto:'604 mm a 12°, curva R730 (37°), 179 mm, curva R125 (68°), 128 mm'},
+    IV6:{nome:'EC-369 corte Ie (LP300)', hA:.240, th0:21, tipx:1.300, tubo:'Al-Mg 30x36', cod:'07.500.15', nom:'75166525', texto:'braço da Mont. IV do EC-114 com haste de 360 mm entre o antibalançante e o pino (B = 600 mm)', conf:'ec369'},
+  /* E-6184 rev. H: origem no olho do gancho (pino A); o tubo parte 70 mm acima do olho */
+  E1: {nome:'E-6184 Mont. I', tipo:'reto', hA:.132, tipx:.721, tubo:'Al-Mg 25x30', cod:'02.501.01', nom:'15322100', texto:'tubo L = 732,5 mm a ≈ 10°, cotovelo e griffe 72 mm', conf:true},
+  E7: {nome:'E-6184 Mont. VII', tipo:'reto', hA:.207, tipx:1.140, tubo:'Al-Mg 25x30', cod:'02.501.01', nom:'15322100', texto:'tubo L = 1157,5 mm a ≈ 10°, cotovelo e griffe 72 mm', conf:true},
+  E3: {nome:'E-6184 Mont. III', tipo:'curvo', hA:.182, tipx:.914, tubo:'Al-Mg 30x36 curvo', cod:'02.501.02', nom:'15325204', texto:'troço horizontal e curva R158 (planificado 1050 mm)', conf:false},
+  E8: {nome:'E-6184 Mont. VIII', tipo:'curvo', hA:.182, tipx:1.168, tubo:'Al-Mg 30x36 curvo', cod:'02.501.02', nom:'15325204', texto:'troço horizontal 1145 mm e curva R158 (planificado 1310 mm)', conf:false}
+};
+/* Eixos do tubo medidos no PDF vetorial (EC-381 Mont. XII e XIII; EC-382 Mont. XIV, XV, XVI e XX), m, origem no pino A, y para cima; o último ponto é o FC. */
+var ARMAS_PTS = {
+  XII:[[0,0],[0.4944,0.2231],[0.5188,0.2312],[0.5488,0.2346],[0.5835,0.2313],[1.0771,0.1531],[1.1171,0.1438],[1.1365,0.1347],[1.1574,0.1195],[1.1736,0.102],[1.1847,0.0847],[1.1921,0.0676],[1.1973,0.047],[1.1997,-0.0032],[1.2002,-0.0515]],
+  XIII:[[0,0],[0.2322,0.1342],[0.2502,0.1428],[0.2725,0.1492],[0.3043,0.1521],[0.6659,0.1521],[0.6991,0.1486],[0.7267,0.1396],[0.755,0.1215],[0.7764,0.098],[0.7915,0.0689],[0.7989,0.0342],[0.7995,-0.0019],[0.7849,-0.0181],[0.8002,-0.0515]],
+  XVI:[[0,0],[0.8606,-0.0343],[0.9074,-0.0404],[0.94,-0.0531],[0.9647,-0.0692],[0.9864,-0.0902],[1.002,-0.1122],[1.0134,-0.1358],[1.0209,-0.1637],[1.0241,-0.1978],[1.0238,-0.2404],[1.0244,-0.2872]],
+  XX:[[0,0],[0.0654,0.0177],[0.0774,0.0231],[0.4505,0.1331],[0.5064,0.146],[0.5596,0.1544],[0.6052,0.158],[0.666,0.1586],[0.7213,0.1546],[0.7816,0.1455],[0.8492,0.1286],[1.2308,0.0072],[1.262,-0.0122],[1.2837,-0.0363],[1.2985,-0.0648],[1.3062,-0.1011],[1.2987,-0.2204]],
+  XV:[[0,0],[1.6349,-0.0374],[1.6743,-0.0399],[1.7008,-0.0467],[1.7258,-0.0601],[1.7463,-0.0789],[1.7631,-0.1044],[1.7704,-0.1244],[1.7732,-0.1406],[1.7746,-0.2403],[1.7753,-0.2871]],
+  XIV:[[0,0],[0.2877,0.2036],[0.33,0.2238],[0.4276,0.2256],[0.4547,0.2334],[0.8339,0.2237],[0.9095,0.226],[0.9398,0.2137],[1.1991,0.2077],[1.2335,0.1945],[1.2696,0.194],[1.3014,0.2053],[1.703,0.192],[1.748,0.1685],[1.779,0.127],[1.7886,0.0858],[1.7894,-0.0024],[1.7899,-0.0492]]
+};
+ARMAS.Z1={nome:'EC-381 Mont. XII', hA:.0515, tipx:1.200, tubo:'Al-Mg', cod:'07.500.02', nom:'75166605', texto:'ZN seccionada, L = 1200 mm (EC-119 Mont. I)', pts:ARMAS_PTS.XII, conf:true};
+ARMAS.Z2={nome:'EC-381 Mont. XIII', hA:.0515, tipx:.800, tubo:'Al-Mg', cod:'07.500.01', nom:'75166610', texto:'ZN seccionada, L = 800 mm (EC-119 Mont. II)', pts:ARMAS_PTS.XIII, conf:true};
+ARMAS.T2={nome:'EC-382 Mont. XVI', hA:.287, tipx:1.024, tubo:'Al-Mg', cod:'07.500.05', nom:'75166503', texto:'curvo para AMV, L = 1000 mm (E-7197 Mont. II)', pts:ARMAS_PTS.XVI, conf:true};
+ARMAS.T4={nome:'EC-382 Mont. XX', hA:.220, tipx:1.300, tubo:'Al-Mg 30x36', cod:'07.500.17', nom:'75166527', texto:'curvo para AMV tangencial, L = 1300 mm (E-7197 Mont. IV)', pts:ARMAS_PTS.XX, conf:true};
+[['a',1000,1.024,'06','75166501','IIIa'],['b',1300,1.324,'07','75166504','IIIb'],['c',1750,1.774,'08','75166505','IIIc'],['d',2000,2.024,'09','75166509','IIId']].forEach(function(r){
+  ARMAS['T3'+r[0]]={nome:'EC-382 Mont. XV'+r[0], hA:.287, tipx:r[2], tubo:'Al-Mg', cod:'07.500.'+r[3], nom:r[4], texto:'curvo para AMV, L = '+r[1]+' mm (E-7197 Mont. '+r[5]+')', base:'XV', flex:[0.06,1.52], conf:true}; });
+[['a',1010,1100,1.100,'10','75166502','Ia'],['b',1070,1430,1.430,'11','75166521','Ib'],['c',1370,1790,1.790,'12','75166522','Ic'],['d',1740,2160,2.160,'13','75166523','Id']].forEach(function(r){
+  ARMAS['T1'+r[0]]={nome:'EC-382 Mont. XIV'+r[0], hA:.049, tipx:r[3], tubo:'Al-Mg', cod:'07.500.'+r[4], nom:r[5], texto:'regulável para AMV, L = '+r[1]+' a '+r[2]+' mm (E-7197 Mont. '+r[6]+')', base:'XIV', flex:[0.33,1.703], reg:[r[1]/1000,r[2]/1000], conf:true}; });
+/* braço de eixo medido no PDF: ajusta o comprimento nos regulaveis e nas variantes a-d (alonga o troço central, o resto fica igual) */
+function construirMedido(id,Lreg){
+  var a=ARMAS[id], base=a.pts||ARMAS_PTS[a.base], n=base.length, bx0=base[n-1][0], tipx=a.tipx;
+  if(a.reg&&Lreg!=null&&isFinite(Lreg)) tipx=Math.min(a.reg[1],Math.max(a.reg[0],Lreg));
+  var dL=tipx-bx0, pts;
+  if(a.flex&&Math.abs(dL)>1e-9){ var xa=a.flex[0], xb=a.flex[1], f=(xb+dL-xa)/(xb-xa);
+    pts=base.map(function(p,i){ var x=p[0]; if(i===0||x<=xa) return [x,p[1]]; if(x>=xb) return [x+dL,p[1]]; return [xa+(x-xa)*f,p[1]]; }); }
+  else pts=base.map(function(p){return [p[0],p[1]];});
+  pts[n-1]=[tipx,-a.hA];
+  var s=0, iT=n-2; for(var i=n-1;i>0;i--){ s+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); if(s>=0.075){ iT=i-1; break; } }
+  return {pts:pts, iTubo:Math.max(1,iT), iIni:0, iFim:n-1, tipx:tipx, tipy:-a.hA, hA:a.hA, info:a, aluminio:iT};
+}
+function itensArma(id){
+  var tan=Math.tan; if(id==='IV6') id='IV';
+  if(id==='I'){ var t=.3*tan(11*D2R); return [['L',.480-t],['A',.3,22],['L',.655-t]]; }
+  if(id==='II'){ var t2=.3*tan(16.5*D2R); return [['L',.691-t2],['A',.3,33],['L',.486-t2]]; }
+  if(id==='IV') return [['L',.109],['A',.65,38],['L',.764]];
+  if(id==='V') return [['L',.604],['A',.73,37],['L',.179],['A',.125,68],['L',.128]];
+  return null;
+}
+/* devolve {pts, iTubo (índice onde acaba o tubo de alumínio), iFim, tip:[x,y], eixoA} em m, origem no pino A */
+function construirE(id){
+  var a=ARMAS[id], tipy=-a.hA, yt=.070, pts=[[0,0],[0,yt]], iTubo, out;
+  if(a.tipo==='reto'){
+    var E, th, lo=4, hi=18, P1x, y1;
+    for(var it=0;it<40;it++){ th=(lo+hi)/2;
+      E=trace(-th,[['L',.022],['A',.030,90-th]]); P1x=a.tipx-E.x; y1=yt-P1x*Math.tan(th*D2R);
+      var leg=y1+E.y-tipy-.035;   // sobra de fio vertical abaixo do cotovelo
+      if(leg>0) lo=th; else hi=th; }
+    pts.push([P1x,y1]); iTubo=pts.length-1;
+    E.pts.forEach(function(p,i){ if(i>0) pts.push([P1x+p[0],y1+p[1]]); });
+    pts.push([a.tipx,tipy]);
+  } else {
+    var R=.158, xs=a.tipx-R;
+    pts.push([xs,yt]); iTubo=pts.length-1;
+    var T=trace(0,[['A',R,90]]); T.pts.forEach(function(p,i){ if(i>0) pts.push([xs+p[0],yt+p[1]]); });
+    pts.push([a.tipx,tipy]);
+  }
+  return {pts:pts, iTubo:iTubo, iIni:1, iFim:pts.length-1, tipx:a.tipx, tipy:tipy, hA:a.hA, info:a};
+}
+function construirArma(id,Lreg){
+  if(ARMAS[id].pts||ARMAS[id].base) return construirMedido(id,Lreg);
+  if(ARMAS[id].tipo) return construirE(id);
+  var a=ARMAS[id], tipy=-a.hA, items, th0=a.th0;
+  var cotov=function(thEnd){ var t=thEnd+90; return [['L',.022],['A',.030,t]]; };
+  if(id==='III'){
+    var s1=.26, base=trace(th0,[['L',s1],['A',.275,42]]), th2=th0-42, th3=th2-27;
+    var arc2=trace(th2,[['A',.275,27]]);
+    var el=trace(th3,cotov(th3));
+    var Tx=a.tipx-el.x, Ty=.063, Fx=base.x+arc2.x, Fy=base.y+arc2.y;
+    var c2=Math.cos(th2*D2R), s2n=Math.sin(th2*D2R), c3=Math.cos(th3*D2R), s3n=Math.sin(th3*D2R);
+    var det=c2*s3n-c3*s2n, rx=Tx-Fx, ry=Ty-Fy, S2=(rx*s3n-c3*ry)/det, S3=(c2*ry-s2n*rx)/det;
+    items=[['L',s1],['A',.275,42],['L',S2],['A',.275,27],['L',S3]];
+  } else items=itensArma(id);
+  var T=trace(th0,items), iT=T.pts.length-1, pts=T.pts.slice();
+  var thEnd=T.th, x=T.x, y=T.y;
+  var steel=[[x,y]];
+  if(id!=='V'){ var E=trace(thEnd,cotov(thEnd)); E.pts.forEach(function(p,i){ if(i>0) steel.push([x+p[0],y+p[1]]); }); x+=E.x; y+=E.y; }
+  steel.push([x,y]);
+  // fio vertical até ao nível do FC; a pequena diferença em x distribui-se ao longo do braço
+  var ex=a.tipx-x; var all=pts.concat(steel.slice(1)); var vx=x, vy=y;
+  all.push([vx,tipy]);
+  var n=all.length, out=all.map(function(p,i){ var f=Math.min(1,p[0]/Math.max(1e-6,vx)); return [p[0]+ex*f,p[1]]; });
+  return {pts:out, iTubo:iT, iFim:out.length-1, tipx:a.tipx, tipy:tipy, hA:a.hA, info:a, aluminio:iT};
+}
+if(typeof module!=='undefined') module.exports={ARMAS:ARMAS,construirArma:construirArma,trace:trace};
+
+/* Apoios da consola no poste (EC-359/EC-360), fixação rígida do antibalançante (E-6213, 007 §1.5.6) e braço de apoio (007 §1.5.7).
+ * Pontos no sistema do desenho (m; origem no pino A; y para cima). Partilhado pela app Consolas e pelos pórticos rígidos. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../motor.js'));
+  else root.ApoiosSVG = factory(root.Motor007);
+})(typeof self !== 'undefined' ? self : this, function (M) {
+  'use strict';
+  const fmt = (x, n) => (x == null || !isFinite(x)) ? '–' : x.toFixed(n == null ? 2 : n).replace('.', ',');
+  const L = (a, b, c, d, col, w, ex) => '<line x1="' + a + '" y1="' + (-b) + '" x2="' + c + '" y2="' + (-d) + '" stroke="' + col + '" stroke-width="' + w + '" vector-effect="non-scaling-stroke" ' + (ex || '') + '/>';
+  /* geo: P = pontos (consola_caso.pontos), g = geometria, e = entrada, ap = verificar().apoios, o = {tuboNok, reduzida, lp300}.
+   Suportes EC-360/EC-359 e fixação rígida E-6213: catenária LP300 (IT.CAT.066 §8.1); LP10/LP12 usam o pêndulo flexível E-6188. */
+  function geo(P, g, e, ap, o) {
+    o = o || {};
+    const k = M.C007, a2 = g.al2_rad;
+    const out = {sup: [{y: P.yB, x: P.xB, nome: 'tirante'}, {y: P.yA, x: P.xA, nome: 'tubo'}], prof: o.prof > 0 ? o.prof : 0.30, lp300: !!o.lp300, rig: null, apoio: null, pend: null};
+    // pêndulo flexível E-6188 Mont. I (cabo Bz 10 mm²): do grampo do CS ao aperta-tubo do antibalançante, na vertical de D; onde não há fixação rígida (LP10/LP12, FC sobrelevado)
+    if (!o.lp300 || e.montagem === 'sobrelevado') out.pend = {x: P.xD, x2: Math.min(P.xD, P.x1 - 0.04), y1: P.yD, y2: P.yAnt, L: P.yD - P.yAnt};
+    const tt = [P.xD - k.P9 * Math.cos(a2) + k.P3F * Math.sin(a2), P.yD - k.P9 * Math.sin(a2) - k.P3F * Math.cos(a2)];   // articulação no tubo da consola
+    if (o.reduzida && o.lp300 && e.montagem !== 'sobrelevado') {   // 066 §8.2: «assume a generalidade das características da consola normal»: pêndulo rígido do tubo ao antibalançante
+      out.rig = {t: tt, b: [tt[0], P.yAnt], L: tt[1] - P.yAnt, l: null, modo: 'tracao', mont: null, reduzida: true};
+    }
+    if (o.reduzida || !ap) return out;
+    if (o.lp300 && e.montagem !== 'sobrelevado') {
+      const fr = ap.fixRigida, bb = fr.modo === 'tracao' ? [tt[0], tt[1] - fr.L] : [tt[0] + fr.a, tt[1] - fr.b];
+      out.rig = {t: tt, b: bb, L: fr.L, l: fr.l, modo: fr.modo, mont: ap.montagemE6213};
+    }
+    const ba = ap.bracoApoio, P3R = k.P3R[e.tubo] || 0.065, cm = g.C - k.P12;
+    out.apoio = {p: [k.P3P, P.yB - k.P13], q: [P.xA + cm * Math.cos(a2) - P3R * Math.sin(a2), P.yA + cm * Math.sin(a2) + P3R * Math.cos(a2)], L: ba.L, necessario: !!o.tuboNok};
+    return out;
+  }
+  const rotRect = (cx, cy, w, h, ang, attr) => '<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="' + Math.min(w, h) * 0.18 + '" ' + attr + ' transform="translate(' + cx + ' ' + (-cy) + ') rotate(' + (-ang * 180 / Math.PI) + ')"/>';
+  /* T = função de texto do desenho (x, y, texto, âncora, cor) */
+  function svg(G, P, fs, comTexto, T) {
+    const st = 'stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"', met = 'fill="var(--metal)" ' + st;
+    let s = '<g class="apoios">';
+    const xb = -(G.prof + 0.022);   // fundo do perno: face posterior do poste/postalete + cantoneira
+    (G.sup || []).forEach(q => {
+      const y = q.y;
+      [-0.036, 0.036].forEach(d => { s += L(xb, y + d, 0.02, y + d, 'var(--ink)', 1.4) + '<rect x="0.004" y="' + (-(y + d) - 0.009) + '" width="0.014" height="0.018" ' + met + '/>'; });
+      s += '<rect x="-0.0105" y="' + (-(y + 0.046)) + '" width="0.0105" height="0.092" ' + met + '/>'
+        + '<path d="M0 ' + (-(y + 0.046)) + 'L0.05 ' + (-(y + 0.012)) + 'V' + (-(y - 0.012)) + 'L0 ' + (-(y - 0.046)) + 'Z" ' + met + '/>'
+        + '<rect x="0.04" y="' + (-(y + 0.012)) + '" width="' + (q.x - 0.03) + '" height="0.024" rx="0.004" ' + met + '/>'
+        + '<circle cx="' + q.x + '" cy="' + (-y) + '" r="0.018" ' + met + '/><circle cx="' + q.x + '" cy="' + (-y) + '" r="0.0075" fill="var(--sheet)" ' + st + '/>';
+    });
+    if (G.sup) s += '<rect x="' + (xb - 0.004) + '" y="' + (-(G.sup[0].y + 0.07)) + '" width="0.014" height="' + (G.sup[0].y - G.sup[1].y + 0.14) + '" ' + met + '/>';
+    if (comTexto && G.sup) s += T(0.06, G.sup[0].y + 0.075, (G.lp300 ? 'EC-360 · EC-359' : 'E-6161 · 42001'), 'start', 'var(--muted)');
+    if (G.rig) {
+      const r = G.rig;
+      s += '<g class="peca" data-g="fixrig">'
+        + rotRect(r.t[0], r.t[1], 0.07, 0.07, Math.atan2(P.yD - P.yA, P.xD - P.xA), met)
+        + '<line x1="' + r.t[0] + '" y1="' + (-r.t[1]) + '" x2="' + r.b[0] + '" y2="' + (-r.b[1]) + '" stroke="var(--ink)" stroke-width="5.2" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>'
+        + '<line x1="' + r.t[0] + '" y1="' + (-r.t[1]) + '" x2="' + r.b[0] + '" y2="' + (-r.b[1]) + '" stroke="var(--tubo,#fff)" stroke-width="2.8" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>'
+        + rotRect(r.b[0], r.b[1] - 0.055, 0.055, 0.05, 0, met)
+        + [r.t, r.b].map(p => '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="' + fs * 0.26 + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>').join('')
+        + (comTexto ? T(r.t[0] + (r.modo === 'tracao' ? -fs * 0.7 : fs * 0.7), (r.t[1] + r.b[1]) / 2 - fs * 0.3, 'E-6213', r.modo === 'tracao' ? 'end' : 'start') : '') + '</g>';
+    }
+    if (G.pend && G.pend.L > 0.02) {
+      const q = G.pend, sw = fs * 0.2;
+      s += '<g class="peca" data-g="pend"><line x1="' + q.x + '" y1="' + (-q.y1) + '" x2="' + q.x2 + '" y2="' + (-q.y2) + '" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>'
+        + '<circle cx="' + q.x + '" cy="' + (-(q.y1 - 0.02)) + '" r="' + sw + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'
+        + '<rect x="' + (q.x2 - 0.022) + '" y="' + (-q.y2 - 0.02) + '" width="0.044" height="0.04" rx="0.006" ' + met + '/>'
+        + '<circle cx="' + q.x2 + '" cy="' + (-(q.y2 + 0.03)) + '" r="' + sw + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'
+        + (comTexto ? T(q.x + fs * 0.6, (q.y1 + q.y2) / 2, 'pêndulo E-6188', 'start', 'var(--muted)') : '') + '</g>';
+    }
+    if (G.apoio && (comTexto || G.apoio.necessario)) {
+      const a = G.apoio, nec = a.necessario;
+      s += '<g class="peca" data-g="bapoio" opacity="' + (nec ? 1 : 0.55) + '"><line x1="' + a.p[0] + '" y1="' + (-a.p[1]) + '" x2="' + a.q[0] + '" y2="' + (-a.q[1]) + '" stroke="' + (nec ? 'var(--nok)' : 'var(--muted)') + '" stroke-width="3.2" ' + (nec ? '' : 'stroke-dasharray="6 4" ') + 'vector-effect="non-scaling-stroke"/>'
+        + [a.p, a.q].map(p => '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="' + fs * 0.24 + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>').join('')
+        + (comTexto ? T((a.p[0] + a.q[0]) / 2 + fs * 0.7, (a.p[1] + a.q[1]) / 2 + fs * 0.5, 'braço de apoio' + (nec ? '' : ' (opc.)'), 'start', nec ? 'var(--nok)' : 'var(--muted)') : '') + '</g>';
+    }
+    return s + '</g>';
+  }
+  /* suporte do braço de chamada: griffe 44001 apertada ao antibalançante (EC-381), pescoço e olhal de ligação ao braço */
+  function griffe(xs, yAnt, bf) {
+    const st = 'stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"', met = 'fill="var(--metal)" ' + st;
+    return '<g class="griffe"><rect x="' + (xs - 0.034) + '" y="' + (-yAnt - 0.026) + '" width="0.068" height="0.052" rx="0.008" ' + met + '/>'
+      + '<circle cx="' + (xs - 0.018) + '" cy="' + (-yAnt) + '" r="0.007" fill="var(--sheet)" ' + st + '/><circle cx="' + (xs + 0.018) + '" cy="' + (-yAnt) + '" r="0.007" fill="var(--sheet)" ' + st + '/>'
+      + '<rect x="' + (xs - 0.008) + '" y="' + (-yAnt + 0.018) + '" width="0.016" height="' + Math.max(0.01, bf - 0.03) + '" ' + met + '/>'
+      + '<circle cx="' + xs + '" cy="' + (-(yAnt - bf + 0.014)) + '" r="0.014" ' + met + '/></g>';
+  }
+  /* lista de material da fixação rígida (E-6213): [descrição, desenho, código, nomenclatura, quantidade] */
+  function bom(mont, tuboConsola, tuboAntib, l) {
+    const grande = (tuboConsola === '40x49' ? 1 : 0) + ((tuboAntib === '34x42' || tuboAntib === '40x49') ? 1 : 0);
+    const rows = [
+      ['Tubo de aço 30x38, l = ' + fmt(l, 3) + ' m (L − 50 mm)', 'E-6213', '15105186', '02.502.06', 1],
+      ['Manga com olhal para tubo 30x36 e 30x38', 'EC-112', '75114222', '05.800.08', 2],
+      ['Rebite de cobre Ø7x45', 'E-6213', '75115815', '05.602.02', 4]];
+    if (grande) rows.push(['Aperta de tubo articulada para tubo 34x42 e 40x49', 'E-7200', '75161081', '05.301.13', grande]);
+    if (2 - grande) rows.push(['Aperta de tubo articulada para tubo 24x32 e 30x38', 'E-7200', '75161082', '05.301.12', 2 - grande]);
+    return rows;
+  }
+  return {geo, svg, bom, griffe, fmt};
+});
+
+/* Cargas da catenária num apoio a partir da geometria (vão, raio, desalinhamentos) e verificação dos vãos da GR.IT.CAT.005.
+ *
+ * Origem dos dados:
+ *  - Tracções de montagem: GR.IT.CAT.006 (Catenária 1000/1200 kgf; CS 1000/1200 kgf; LP300: FC 2000 kgf, CS 1400 kgf), condutores compensados,
+ *    por isso a tracção não muda com a temperatura nem com o vento (Tabela 5 da IT.CAT.001 só se aplica a condutores não compensados).
+ *  - Peso da catenária: IT.CAT.001, Tabela 8 (catenária 1,60 kg/m = FC 0,95 + CS 0,65).
+ *  - Limites de desalinhamento e vãos normalizados: GR.IT.CAT.005 v.02, Tabelas 1 a 6.
+ *  - A IT.CAT.001 usa a força radial como dado (exemplo: 50 kgf) e não dá a fórmula. Aqui vem da estática do cabo tenso:
+ *      F = T·[ (xA − x0)/LA + (xB − x0)/LB ]  (desalinhamentos)  +/−  T·(LA+LB)/(2R)  (curva).
+ *    Convenção: positiva no sentido poste→via (IT.CAT.001, 6.3). x = desalinhamento medido para o lado da via, como o D da IT.CAT.007
+ *    (negativo para o lado do poste). Poste no exterior da curva: o centro da curva fica do lado da via, força positiva.
+ */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.Cargas = factory(); })(this, function () {
+  const KGF = 9.80665;
+  /* Tabela 8 da IT.CAT.001: peso (kg/m) e vento a 75 kgf/m² (kg/m). LP10/LP12: FC 107 mm² (0,95; 0,70) + CS Bz 65 (0,65; 0,60).
+     LP300: FC Cu 150 mm² (F150: 1,33; 0,78) + CS Bz 65 (0,65; 0,60). */
+  const SIST = {
+    LP10: {nome: 'LP10', Tfc: 1000, Tcs: 1000, tab: 'LP10', pesoFC: 0.95, ventoFC: 0.70, pesoCS: 0.65, ventoCS: 0.60},
+    LP12: {nome: 'LP12', Tfc: 1200, Tcs: 1200, tab: 'LP12', pesoFC: 0.95, ventoFC: 0.70, pesoCS: 0.65, ventoCS: 0.60},
+    LP300: {nome: 'LP300', Tfc: 2000, Tcs: 1400, tab: null, pesoFC: 1.33, ventoFC: 0.78, pesoCS: 0.65, ventoCS: 0.60}
+  };
+  const PESO_CAT = 0.95 + 0.65;   // kg/m, Tabela 8 (LP10/LP12)
+  const PRESSAO_VENTO = 75;       // kgf/m² (736 N/m², IT.CAT.001)
+
+  /* ---- GR.IT.CAT.005, Tabelas 1 e 2: desalinhamento máximo a meio vão em curva [mm] (A = generalidade, B = costa ou > 600 m) ---- */
+  const MEIO_CURVA = {
+    A: {LP10: {63: 7, 58.5: 45, 54: 79, 49.5: 109, 45: 136, 40.5: 158, 36: 176, 31.5: 190, 27: 199},
+        LP12: {63: 45, 58.5: 76, 54: 104, 49.5: 129, 45: 151, 40.5: 168, 36: 183, 31.5: 194, 27: 201}},
+    B: {LP10: {54: 40, 49.5: 78, 45: 112, 40.5: 140, 36: 164, 31.5: 182, 27: 195},
+        LP12: {58.5: 38, 54: 73, 49.5: 105, 45: 132, 40.5: 155, 36: 174, 31.5: 188, 27: 198}}};
+  /* ---- Tabelas 3 e 4: desalinhamento máximo a meio vão em alinhamento reto [mm] (LP10 e LP12 iguais) ---- */
+  const MEIO_RETA = {
+    A: {63: 55, 58.5: 100, 54: 100, 49.5: 100, 45: 100, 40.5: 100, 36: 100, 31.5: 100},
+    B: {58.5: 40, 54: 95, 49.5: 100, 45: 100, 40.5: 100, 36: 100, 31.5: 100}};
+  /* ---- Tabelas 5 e 6: vãos normalizados em curva, LP10 e LP12: {vao, apoio (mm), Rmin, Rmax}, R em [Rmin, Rmax[ ---- */
+  const VAOS_CURVA = {
+    A: [[63, 200, 1980, 2450], [63, 250, 1930, 1980], [58.5, 200, 1700, 1930], [58.5, 250, 1455, 1700], [54, 250, 1125, 1455], [49.5, 250, 875, 1125],
+        [45, 250, 675, 875], [40.5, 250, 525, 675], [36, 250, 380, 525], [31.5, 250, 285, 380]],
+    B: [[54, 200, 1450, 1730], [54, 250, 1260, 1450], [49.5, 250, 935, 1260], [45, 250, 700, 935], [40.5, 250, 525, 700], [36, 250, 395, 525], [31.5, 250, 290, 395]]};
+
+  const fix = (v, n) => Number(v.toFixed(n == null ? 1 : n));
+
+  /* Força radial de um cabo (N), com a decomposição. o = {T (kgf), vaoA, vaoB, R (m, 0 ou vazio = reta), lado ('ext' | 'int'), x0, xA, xB (m)} */
+  function radial(o) {
+    const T = o.T * KGF, La = o.vaoA, Lb = o.vaoB;
+    const curva = o.R > 0 ? T * (La + Lb) / (2 * o.R) * (o.lado === 'int' ? -1 : 1) : 0;
+    const esc = T * ((o.xA - o.x0) / La + (o.xB - o.x0) / Lb);
+    return {curva, esc, total: curva + esc};
+  }
+
+  /* Desalinhamentos dos apoios vizinhos por omissão: em reta alternam (−x0); em curva ficam todos do mesmo lado (iguais a x0). */
+  function vizinhos(x0, R, xA, xB) {
+    const d = R > 0 ? x0 : -x0;
+    return {xA: xA == null ? d : xA, xB: xB == null ? d : xB, porOmissao: xA == null || xB == null};
+  }
+
+  /* Cargas da catenária no apoio. i = {sis, vaoA, vaoB, R, lado, D, xA, xB} com D = desalinhamento do FC neste apoio (m).
+     Devolve P, S, C em daN (como o painel), com sinal poste→via positivo, e a decomposição. */
+  function cargas(i) {
+    const s = SIST[i.sis] || SIST.LP10;
+    const vaoA = i.vaoA, vaoB = i.vaoB != null ? i.vaoB : i.vaoA, R = i.R > 0 ? i.R : 0, lado = i.lado || 'ext', x0 = i.D || 0;
+    const v = vizinhos(x0, R, i.xA, i.xB), base = {vaoA, vaoB, R, lado, x0, xA: v.xA, xB: v.xB};
+    const fc = radial(Object.assign({T: s.Tfc}, base)), cs = radial(Object.assign({T: s.Tcs}, base));   // o CS fica na vertical do FC (IT.CAT.007, 3.1)
+    const Lmed = (vaoA + vaoB) / 2, PD = (s.pesoFC + s.pesoCS) * Lmed * KGF;
+    // vento perpendicular à via nos dois meios vãos (007, Anexo B: S e C incluem a força radial e o vento; sentido desconhecido, verificam-se os dois)
+    const q = (i.pressao > 0 ? i.pressao : PRESSAO_VENTO) / PRESSAO_VENTO;
+    const vento = {C: s.ventoFC * Lmed * q * KGF / 10, S: s.ventoCS * Lmed * q * KGF / 10, pressao: (i.pressao > 0 ? i.pressao : PRESSAO_VENTO)};
+    return {P: PD / 10, C: fc.total / 10, S: cs.total / 10, vento, pesoLinear: s.pesoFC + s.pesoCS, fc, cs, vaoMedio: Lmed, T: {fc: s.Tfc, cs: s.Tcs}, vizinhos: v, sis: s};
+  }
+
+  const vaoKey = (t, v) => { const k = Object.keys(t).map(Number).find(x => Math.abs(x - v) < 1e-6); return k == null ? null : t[k]; };
+
+  /* Verificação pela GR.IT.CAT.005. i = {sis, zona ('A'|'B'), vaoA, vaoB, R, lado, D, xA, xB}. Lista de {id, desc, val, lim, ok, nota}. */
+  function verifica(i) {
+    const out = [], s = SIST[i.sis] || SIST.LP10, zona = i.zona === 'B' ? 'B' : 'A';
+    if (!s.tab) return [{id: 'norma', desc: 'Vãos e desalinhamentos', ok: null, nota: 'A GR.IT.CAT.005 não tem tabelas para a ' + s.nome + '; confirme na IT.CAT.066.'}];
+    const vaoA = i.vaoA, vaoB = i.vaoB != null ? i.vaoB : i.vaoA, R = i.R > 0 ? i.R : 0, lado = i.lado || 'ext', x0 = i.D || 0;
+    const v = vizinhos(x0, R, i.xA, i.xB), vmax = Math.max(vaoA, vaoB);
+    const ref = 'GR.IT.CAT.005, Tabela ';
+    if (vmax > 63 + 1e-9) out.push({id: 'vmax', desc: 'Vão máximo', val: fix(vmax) + ' m', lim: '≤ 63 m', ok: false, nota: ref + '5: o maior vão normalizado é 63,0 m.'});
+    if (R > 0) {
+      const tab = VAOS_CURVA[zona], linha = tab.find(r => R >= r[2] && R < r[3]);
+      let apoioMax = 250;
+      if (!linha) {
+        const rMin = Math.min.apply(null, tab.map(r => r[2])), rMaxT = Math.max.apply(null, tab.map(r => r[3]));
+        if (R < rMin) out.push({id: 'raio', desc: 'Raio da curva', val: fix(R, 0) + ' m', lim: '≥ ' + rMin + ' m', ok: false, nota: ref + (zona === 'A' ? '5' : '6') + ': abaixo do raio mínimo da tabela para ' + s.nome + ' (a tabela do vão 31,5 m acaba em ' + rMin + ' m).'});
+        else out.push({id: 'raio', desc: 'Raio da curva', val: fix(R, 0) + ' m', lim: '< ' + rMaxT + ' m', ok: null, nota: ref + (zona === 'A' ? '5' : '6') + ': raio acima da tabela; valem os vãos e desalinhamentos de alinhamento reto.'});
+      } else {
+        apoioMax = linha[1];
+        out.push({id: 'vaoNorm', desc: 'Vão normalizado para R = ' + fix(R, 0) + ' m', val: fix(vmax) + ' m', lim: '≤ ' + fix(linha[0]) + ' m', ok: vmax <= linha[0] + 1e-9,
+          nota: ref + (zona === 'A' ? '5' : '6') + ', ' + s.nome + ': R entre ' + linha[2] + ' e ' + linha[3] + ' m, vão ' + fix(linha[0]) + ' m com desalinhamento de ' + linha[1] + ' mm nos apoios.'});
+      }
+      const ex = lado === 'ext' ? -1 : 1;                                 // para o lado exterior da curva = para o lado do poste, se o poste está no exterior
+      const ext = {A: ex * v.xA, 0: ex * x0, B: ex * v.xB};              // desalinhamento medido para o exterior (m)
+      const lim = MEIO_CURVA[zona][s.tab];
+      [['anterior', vaoA, ext.A, ext[0]], ['seguinte', vaoB, ext[0], ext.B]].forEach(sp => {
+        const L = sp[1], meio = (sp[2] + sp[3]) / 2 - L * L / (8 * R), interior = -meio * 1000, l = vaoKey(lim, L);
+        out.push({id: 'meio' + sp[0], desc: 'Desalinhamento a meio do vão ' + sp[0] + ' (para o interior da curva)', val: fix(interior, 0) + ' mm', lim: l == null ? 'sem valor para ' + fix(L) + ' m' : '≤ ' + l + ' mm',
+          ok: l == null ? null : interior <= l + 0.5, nota: ref + (zona === 'A' ? '1' : '2') + ', ' + s.nome + ': a flecha da via ' + fix(L * L / (8 * R) * 1000, 0) + ' mm menos o desalinhamento médio dos apoios.'});
+      });
+      const ap = Math.max(Math.abs(x0), Math.abs(v.xA), Math.abs(v.xB)) * 1000;
+      out.push({id: 'apoio', desc: 'Desalinhamento nos apoios', val: fix(ap, 0) + ' mm', lim: '≤ ' + apoioMax + ' mm', ok: ap <= apoioMax + 0.5, nota: ref + '5: para o lado exterior da curva.'});
+    } else {
+      const lim = MEIO_RETA[zona];
+      [['anterior', vaoA, v.xA], ['seguinte', vaoB, v.xB]].forEach(sp => {
+        const L = sp[1], meio = Math.abs(sp[2] + x0) / 2 * 1000, l = vaoKey(lim, L);
+        out.push({id: 'meio' + sp[0], desc: 'Desalinhamento a meio do vão ' + sp[0], val: fix(meio, 0) + ' mm', lim: l == null ? 'sem valor para ' + fix(L) + ' m' : '≤ ' + l + ' mm',
+          ok: l == null ? null : meio <= l + 0.5, nota: ref + (zona === 'A' ? '3' : '4') + ': média dos desalinhamentos dos dois apoios do vão.'});
+      });
+      const ap = Math.max(Math.abs(x0), Math.abs(v.xA), Math.abs(v.xB)) * 1000;
+      out.push({id: 'apoio', desc: 'Desalinhamento nos apoios', val: fix(ap, 0) + ' mm', lim: '≤ 200 mm', ok: ap <= 200.5, nota: 'GR.IT.CAT.005, 3.1.2: máximo de 200 mm nos apoios em alinhamento reto.'});
+    }
+    return out;
+  }
+
+  return {KGF, SIST, PESO_CAT, PRESSAO_VENTO, MEIO_CURVA, MEIO_RETA, VAOS_CURVA, radial, vizinhos, cargas, verifica};
+});
+
+/* Consola no alçado de um pórtico: cada consola é um caso completo da app Consolas (GR.IT.CAT.007, Motor007).
+ *  - resolve(): geometria + mecânica (tirante, tubo da consola, antibalançante) com as cargas P, S, C (manuais ou da catenária),
+ *    escolha automática dos tubos e semáforo, exatamente como a app Consolas;
+ *  - coloca(): pontos e partes (vivas / à terra) em coordenadas absolutas do pórtico, para as distâncias de segurança;
+ *  - corpo(): desenho da consola para o alçado do pórtico; detalhe(): alçado cotado da consola (o mesmo da app Consolas).
+ * Convenções da app: I = distância da face do apoio ao bordo exterior do carril mais próximo (via = I + 0,904);
+ * H = altura do FC; E = abertura da catenária; A = abertura da consola; F = cota; D = desalinhamento; d = escala da via.
+ * HFT (cota da fixação do tirante nos cadernos) = H + E + F.
+ * Implantação reduzida (EC-232 + EC-234): a 007 só cobre a consola normal. Aqui aplica-se a geometria da 007 ao tirante e ao tubo
+ * e as verificações que dependem do antibalançante ficam «não verificadas». */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../motor.js'), require('../ui/armas.js'), require('../poste/cargas.js'), require('../ui/apoios.js'));
+  else root.ConsolaCaso = factory(root.Motor007, root, root.Cargas, root.ApoiosSVG);
+})(typeof self !== 'undefined' ? self : this, function (M, AR, CG, AP) {
+  'use strict';
+  const D2R = Math.PI / 180;
+  const BR = Object.assign({}, M.BRACOS_EC114, M.BRACOS_E6184, M.BRACOS_ZN_AMV);
+  const EIXO_CARRIL = M.BITOLA_ !== undefined ? M.BITOLA_ : 1.668 / 2 + 0.070;     // face do apoio → eixo da via = I + 0,904
+  const r3 = x => Math.round(x * 1000) / 1000;
+  const fmt = (x, n) => { n = n == null ? 2 : n; return (x == null || !isFinite(x)) ? '–' : x.toFixed(n).replace('.', ','); };
+  const num = v => { if (v == null) return null; const s = String(v).trim().replace(',', '.'); if (s === '') return null; const x = Number(s); return isFinite(x) ? x : null; };
+
+  /* caso por omissão: LP300 (EC-114 Mont. IV) ou LP10/12 (Mont. I); tubos escolhidos automaticamente */
+  function padrao(sis) {
+    const b = {H: 5.50, D: 0, d: 0, E: 1.40, A: 1.50, F: 0.03, montagem: 'tracao', braco: 'IV', tubo: 'auto', zona: 'ZT', li: null, tipo: 'normal', P: null, S: null, C: null};
+    return sis === 'LP10' || sis === 'LP12' ? Object.assign(b, {braco: 'I'}) : b;
+  }
+
+  /* pontos do desenho (m; origem no pino A do tubo; y para cima) — igual à app Consolas */
+  function pontos(e, g) {
+    const k = M.C007, br = e.braco, P = {};
+    P.xA = k.P1C; P.yA = 0; P.xB = k.P1T; P.yB = g.Av; P.xD = P.xA + g.N; P.yD = g.A1;
+    const cy = k.P4 * Math.cos(g.al1_rad); P.yAnt = P.yD - cy - g.E1;
+    P.sinal = e.montagem === 'compressao' ? 1 : -1;
+    P.xl = P.xD - g.G1; P.x0 = P.xl + g.R2; P.x1 = P.x0 + g.G; P.xs = P.x0 + g.Gb; P.xFC = P.xs - P.sinal * br.bx;
+    P.bB = e.montagem === 'sobrelevado' ? br.by : g.B; P.yFC = P.yAnt - P.bB; P.bf = br.bf;
+    P.xt = P.xD - g.S; P.hb = e.bitola || 1.668;
+    P.yRail = P.yFC - Math.max(0.6, 0.5 * e.H - 1.05);
+    return P;
+  }
+
+  /* cargas P, S, C (daN): manuais se as três estiverem preenchidas; senão da catenária do pórtico (Cargas) */
+  function cargasDe(c, e, ctx) {
+    const m = ['P', 'S', 'C'].map(k => num(c[k]));
+    if (m.every(v => v !== null)) return {P: m[0], S: m[1], C: m[2], origem: 'manuais'};
+    const cat = ctx && ctx.cat; if (!cat || !(num(cat.vaoA) > 0) || !CG) return null;
+    const va = num(cat.vaoA), vb = num(cat.vaoB) > 0 ? num(cat.vaoB) : va, R = num(cat.raio) > 0 ? num(cat.raio) : 0;
+    const r = CG.cargas({sis: cat.sis || 'LP300', vaoA: va, vaoB: vb, R, lado: cat.lado || 'ext', D: e.D, xA: null, xB: null});
+    return {P: r.P, S: r.S, C: r.C, origem: 'catenária ' + r.sis.nome + ', vãos ' + fmt(va, 1) + ' e ' + fmt(vb, 1) + ' m' + (R > 0 ? ', raio ' + fmt(R, 0) + ' m (poste no ' + (cat.lado === 'int' ? 'interior' : 'exterior') + ')' : ', reta') + ' · vento ' + fmt(r.vento.pressao, 0) + ' kgf/m² nos dois sentidos (± S ' + fmt(r.vento.S, 1) + ' / ± C ' + fmt(r.vento.C, 1) + ' daN)', det: r,
+      ver: CG.verifica({sis: cat.sis || 'LP300', zona: cat.zonaVento || 'A', vaoA: va, vaoB: vb, R, lado: cat.lado || 'ext', D: e.D})};
+  }
+
+  /* verificação completa da consola; dist = distância da face do apoio ao eixo da via; ctx = {sis, cat} */
+  function resolve(c0, dist, ctx) {
+    ctx = ctx || {};
+    const c = Object.assign(padrao(ctx.sis), c0), I = dist - EIXO_CARRIL, out = {c, dist, I};
+    const e = {I, d: num(c.d) || 0, tubo: '40x49', montagem: c.montagem || 'tracao', zona: c.zona || 'ZT', antivento: false};
+    for (const k of ['H', 'D', 'E', 'A', 'F']) { const v = num(c[k]); if (v === null) return Object.assign(out, {erro: 'Falta o valor de ' + k + '.'}); e[k] = v; }
+    e.braco = e.montagem === 'sobrelevado' ? M.BRACO_SOBREL : (BR[c.braco] || BR.IV);
+    if (!(dist > EIXO_CARRIL + 0.02)) return Object.assign(out, {erro: 'A via fica ' + (dist <= 0 ? 'do outro lado do apoio' : 'demasiado junto do apoio') + '.'});
+    const li = num(c.li) > 0 ? num(c.li) : (M.LI[e.zona] || M.LI.ZT);
+    let g0; try { g0 = M.geometria(M.entrada(e)); } catch (x) { return Object.assign(out, {erro: 'Geometria inválida: ' + x.message}); }
+    if (![g0.C, g0.TL, g0.KL, g0.G].every(isFinite)) return Object.assign(out, {erro: 'Sem solução geométrica para I = ' + fmt(I, 3) + ' m (face → via = ' + fmt(dist, 3) + ' m).'});
+    const carg = cargasDe(c, e, ctx), cargas = carg ? Object.assign({P: carg.P * 10, S: carg.S * 10, C: carg.C * 10}, carg.det && carg.det.vento ? {vento: {S: carg.det.vento.S * 10, C: carg.det.vento.C * 10}} : {}) : null;
+    const falha = (r, id) => r.checks.some(x => x.id === id && x.estado === 'nok');
+    const lp300 = ctx.sis === 'LP300', gbMin = lp300 ? 0.25 : undefined;   // IT.CAT.066 §8.1.1: Gb > 250 mm
+    const run = t => M.verificar(Object.assign({}, e, {tubo: t.tubo}), cargas, {tuboAntib: t.tuboAntib, tuboTir: t.tuboTir, Li: li, gbMin});
+    const auto = c.tubo === 'auto' && !!cargas && e.montagem !== 'sobrelevado';
+    // LP300 (IT.CAT.066 §8.1.3): tirante 30x38; tubo da consola 40x49; antibalançante 30x38 ou 40x49
+    const tubos = lp300 ? {tubo: c.tubo === 'auto' ? '40x49' : c.tubo, tuboTir: '30x38', tuboAntib: '30x38'} : {tubo: c.tubo === 'auto' ? '30x38' : c.tubo, tuboTir: '19x26', tuboAntib: '24x32'};
+    if (auto) {
+      let best = null;
+      (lp300 ? ['40x49'] : ['30x38', '40x49']).forEach(t => { if (best) return; const r = run(Object.assign({}, tubos, {tubo: t})); if (!falha(r, 'tubo') || t === '40x49') best = t; }); tubos.tubo = best;
+      let ra = null; (lp300 ? ['30x38', '40x49'] : ['24x32', '34x42']).forEach(t => { if (ra) return; const r = run(Object.assign({}, tubos, {tuboAntib: t})); if (!falha(r, 'antib') || t === (lp300 ? '40x49' : '34x42')) ra = t; }); tubos.tuboAntib = ra;
+      let rt = null; (lp300 ? ['30x38'] : ['19x26', '30x38']).forEach(t => { if (rt) return; const r = run(Object.assign({}, tubos, {tuboTir: t})); if (!falha(r, 'tirante') || t === '30x38') rt = t; }); tubos.tuboTir = rt;
+    }
+    const e2 = Object.assign({}, e, {tubo: tubos.tubo}), r = M.verificar(e2, cargas, {tuboAntib: tubos.tuboAntib, tuboTir: tubos.tuboTir, Li: li, gbMin}), g = r.geo;
+    const reduzida = c.tipo === 'reduzida';
+    const checks = r.checks.map(q => Object.assign({}, q));
+    let mec = r.mec;
+    if (lp300 && e2.tubo !== '40x49') checks.push({id: 'tubo_lp300', desc: 'Tubo da consola LP300', valor: e2.tubo, limite: '40x49', estado: 'nok', unid: '', texto: true, fonte: 'IT.CAT.066 §8.1.3.2', nota: 'Na catenária LP300 o tubo da consola é 40x49 (EC-362 mont. III ou IV).'});
+    if (reduzida && cargas && e2.montagem !== 'sobrelevado') {
+      // antibalançante fixo ao postalete (EC-234): a força no FC não passa pelo tubo (C = 0)
+      // C = 0 (o antibalançante fixa o FC ao postalete); o vento actua sobre o CS nos dois sentidos (S ± Sv) e o pior caso rege cada peça
+      const g0 = Object.assign({}, g, {C: 0}), V = cargas.vento, ss = V ? [cargas.S + V.S, cargas.S - V.S] : [cargas.S];
+      const cs0 = ss.map(S => Object.assign({}, cargas, {C: 0, S})), sc = x => (x.estado === 'ok' || (x.ok_PE && x.ok_sigma) ? 0 : 1e12) + (isFinite(x.sigma) ? (x.sigma || 0) : 1e11) + Math.abs(x.T || 0) * 1e-6;
+      const worst = (f) => cs0.map(f).reduce((m, x) => !m || sc(x) > sc(m) ? x : m, null);
+      let tuT = null; (lp300 ? ['30x38'] : ['19x26', '30x38']).forEach(t => { if (tuT) return; const x = worst(c0 => M.tirante(g0, c0, t, li)); if (x.estado === 'ok' || t === '30x38') tuT = t; });
+      const tir = worst(c0 => M.tirante(g0, c0, tuT, li)); let tuK = null;
+      (lp300 ? ['40x49'] : ['30x38', '40x49']).forEach(t => { if (tuK) return; const x = worst(c0 => M.tuboConsola(g0, c0, t, li, M.tirante(g0, c0, tuT, li).T)); if ((x.ok_PE && x.ok_sigma) || t === '40x49') tuK = t; });
+      const tub = worst(c0 => M.tuboConsola(g0, c0, tuK, li, M.tirante(g0, c0, tuT, li).T)); tub.estado = (tub.ok_PE && tub.ok_sigma) ? 'ok' : 'nok';
+      tubos.tuboTir = tuT; tubos.tubo = tuK; e2.tubo = tuK; mec = {tirante: tir, tubo: tub, antib: null};
+      checks.forEach(q => {
+        if (q.id === 'tirante') Object.assign(q, {desc: 'Tirante ' + tuT, valor: (tir.sigma || 0) / 1e6, limite: M.SIGMA_ADM / 1e6, estado: tir.estado === 'ok' ? 'ok' : 'nok'});
+        if (q.id === 'tubo') Object.assign(q, {desc: 'Tubo consola ' + tuK, valor: tub.sigma / 1e6, limite: M.SIGMA_ADM / 1e6, estado: tub.estado});
+      });
+    }
+    checks.forEach(q => {
+      if (q.id === 'tirante' && mec && mec.tirante && mec.tirante.T > 0) Object.assign(q, {texto: true, valor: 'tração, T = ' + fmt(mec.tirante.T / 10, 0) + ' daN', limite: 'sem encurvadura'});
+    });
+    let checksR = checks;
+    if (reduzida) {
+      // implantação reduzida (EC-232 + EC-234, EC-365 mont. IV): C = 0 por construção (o antibalançante fixa o FC ao postalete);
+      // Gb, cotas C e o dimensionamento do antibalançante da 007 não se aplicam: ficam as verificações próprias desta consola
+      const gar = (M.GARDE && M.GARDE[e2.zona]) || (e2.zona === 'ZM' ? 0.320 : 0.270), livre = ANT_RED.vivo;
+      checksR = checks.filter(q => ['Gb', 'C_Li', 'C_min', 'C_K', 'antib'].indexOf(q.id) < 0);
+      const k = checksR.findIndex(q => q.id === 'tubo');
+      checksR.splice(k + 1, 0,
+        {id: 'iso_ant', desc: 'Isolador do antibalançante (EC-363)', valor: fmt(livre * 1000, 0) + ' mm', limite: '≥ ' + fmt(gar * 1000, 0) + ' mm (estática, 066 18.1)', estado: livre >= gar - 1e-9 ? 'ok' : 'nok', unid: 'mm', texto: true, fonte: 'IT.CAT.066 18.1; EC-363', nota: 'Distância da parte viva do antibalançante ao postalete = comprimento do isolador (705 mm menos 87 mm de ferragem do lado do tubo).'},
+        {id: 'antib_red', desc: 'Antibalançante isolado fixo ao postalete (EC-365 mont. IV)', valor: 'tubo 30x38 + isolador EC-363', limite: 'solução-tipo IP', estado: 'ok', unid: '', texto: true, fonte: 'IT.CAT.066 8.2; EC-365', nota: 'Solução-tipo da IP; a GR.IT.CAT.007 não calcula este antibalançante.'});
+    }
+    if (r.mec && r.mec.estado === 'falta') checksR.push({id: 'mec', desc: 'Mecânica (tirante, tubo, antibalançante)', valor: null, limite: null, estado: 'falta', unid: '', fonte: '007 Anexo B', nota: 'Sem cargas P, S e C: indique-as ou os vãos da catenária.'});
+    if (r.mec && r.mec.estado === 'fora') checksR.push({id: 'mec', desc: 'Mecânica (FC sobrelevado)', valor: null, limite: null, estado: 'falta', unid: '', fonte: '007 §5', nota: 'Plataformas altas: mecânica ainda não implementada.'});
+    const ap = r.apoios, apoiosCorte = [];
+    if (!reduzida && ap && lp300 && e2.montagem !== 'sobrelevado') apoiosCorte.push(['Fixação rígida (E-6213)', '30x38', r3(ap.fixRigida.l), 'L = ' + fmt(ap.fixRigida.L, 3) + ' m entre articulações (007 §1.5.6), tubo l = L − 50 mm; montagem ' + ap.montagemE6213]);
+    if (!reduzida && ap && checksR.some(q => q.id === 'tubo' && q.estado === 'nok')) apoiosCorte.push(['Braço de apoio', e2.tubo, r3(ap.bracoApoio.L), 'L = ' + fmt(ap.bracoApoio.L, 3) + ' m (007 §1.5.7); o tubo da consola não chega sozinho']);
+    if (!reduzida && ap && checksR.some(q => q.id === 'tubo' && q.estado === 'nok') && !(mec && mec.tubo && mec.tubo.geom_ok === false)) checksR.push({id: 'braco_apoio', desc: 'Braço de apoio da consola', valor: 'L = ' + fmt(ap.bracoApoio.L, 3) + ' m', limite: 'a 007 não o verifica', estado: 'nok', unid: '', texto: true, fonte: 'IT.CAT.066 §8.1.3.2; 007 §1.5.7', nota: 'O tubo da consola sozinho não resiste. A 007 só dá o comprimento do braço de apoio, não a verificação do tubo reforçado.'});
+    const ver = (carg && carg.ver || []).filter(v => v.ok !== null && v.ok !== undefined).map(v => ({id: 'cat_' + v.id, desc: 'Catenária: ' + v.desc, valor: v.val, limite: v.lim, estado: v.ok ? 'ok' : 'nok', fonte: 'GR.IT.CAT.005', nota: v.nota, texto: true}));
+    const todos = checksR.concat(ver), st = todos.map(q => q.estado);
+    const estado = st.indexOf('nok') >= 0 ? 'nok' : (st.indexOf('falta') >= 0 ? 'falta' : 'ok');
+    const m = mec || {}, pct = x => x != null && isFinite(x) ? 100 * x / M.SIGMA_ADM : null;
+    const P = pontos(e2, g);
+    // comprimentos de corte (007 / caderno): tirante e tubo = entre eixos − folga das ferragens; antibalançante da consola normal = G − 0,07
+    const ct = M.cortes(g, e2, tubos.tuboTir);
+    const cortes = {TT: ct.TT, K: ct.K, L: reduzida ? r3(P.x1 - ANT_RED.x0 - ANT_RED.iso) : ct.L};
+    return Object.assign(out, {e: e2, g, P, r, cortes, apoiosCorte, lp300, tubos, li, carg, cargas, checks: todos, estado, bad: todos.filter(q => q.estado === 'nok'), ok: estado === 'ok', reduzida, braco: e2.braco.nome, hft: r3(e2.H + e2.E + e2.F),
+      util: {tirante: m.tirante ? pct(m.tirante.sigma) : null, tubo: m.tubo ? pct(m.tubo.sigma) : null, antib: m.antib ? pct(m.antib.sigma) : null}, auto});
+  }
+
+  /* texto «valor / limite» de uma verificação */
+  /* lista de cortes de uma consola: [peça, tubo, comprimento (m) | null, nota] */
+  /* material da fixação rígida (E-6213) de uma consola LP300; [] nos restantes casos */
+  function bomFixRigida(res) {
+    const ap = res.r && res.r.apoios;
+    return (res.lp300 && !res.reduzida && ap && res.e.montagem !== 'sobrelevado') ? AP.bom(ap.montagemE6213, res.e.tubo, res.tubos.tuboAntib, ap.fixRigida.l) : [];
+  }
+  function listaCortes(res) {
+    const g = res.g, c = res.cortes, t = res.tubos, red = res.reduzida;
+    return [
+      ['Tirante', t.tuboTir, c.TT, c.TT != null ? 'entre eixos TL = ' + fmt(g.TL, 3) + ' m, menos a folga das ferragens' : 'tirante ' + t.tuboTir + ': a 007 não dá o desconto; entre eixos TL = ' + fmt(g.TL, 3) + ' m'],
+      ['Tubo da consola', res.e.tubo, c.K, 'entre eixos KL = ' + fmt(g.KL, 3) + ' m, menos a folga das ferragens'],
+      ['Antibalançante', red ? '30x38' : t.tuboAntib, c.L, red ? 'do isolador EC-363 ao FC, medido no desenho (solução-tipo EC-365 IV)' : 'G = ' + fmt(g.G, 3) + ' m, menos a folga das ferragens']
+    ].concat(res.apoiosCorte || []);
+  }
+
+  function txtCheck(q) {
+    if (q.texto) return {valor: q.valor, lim: q.limite};
+    if (q.valor == null) return {valor: '—', lim: '—'};
+    const mpa = q.unid === 'MPa', d = mpa ? 0 : (q.unid === '°' ? 1 : 3);
+    const rel = q.id === 'C_K' ? '< ' : (mpa ? '≤ ' : '≥ ');
+    return {valor: fmt(q.valor, d) + ' ' + q.unid, lim: rel + fmt(q.limite, d) + ' ' + q.unid};
+  }
+
+  /* ---------------- braço de chamada e isoladores (formas da app Consolas) ---------------- */
+  const ISO_ST = 'stroke="var(--ink)" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  const ISO_P = {
+    tirante: {L: .625, corpo: [.090, .485], r0: .022, sleeve: [.050, .092, .0265], plate: .0245, big: {x0: .135, passo: .065, n: 6, dia: [.165, .145, .145, .145, .145, .165], apos: 1}, small: {dia: .105, d: .023}, forq: [.485, .625, .027], furo: [.603, .573], tubo: .028},
+    tubo: {L: .625, corpo: [.090, .477], r0: .0225, sleeve: [.035, .090, .030], plate: .0245, big: {x0: .094, passo: .065, n: 6, dia: [.160, .160, .160, .160, .160, .175], apos: -1}, small: {dia: .120, d: .023}, forq: [.477, .625, .032], furo: [.607, .557], tubo: .049}
+  };
+  function isoGrupo(tipo) {
+    const g = ISO_P[tipo || 'tirante'], r0 = g.r0; let s = '';
+    const shed = (xt, r) => '<path d="M' + (xt - 0.022) + ' ' + (-r0) + 'L' + (xt - 0.002) + ' ' + (-r) + 'L' + (xt + 0.003) + ' ' + (-(r - 0.003)) + 'L' + (xt + 0.0035) + ' ' + (-(r0 + 0.012)) + 'L' + (xt + 0.0035) + ' ' + (-r0) + 'Z'
+      + 'M' + (xt - 0.022) + ' ' + r0 + 'L' + (xt - 0.002) + ' ' + r + 'L' + (xt + 0.003) + ' ' + (r - 0.003) + 'L' + (xt + 0.0035) + ' ' + (r0 + 0.012) + 'L' + (xt + 0.0035) + ' ' + r0 + 'Z" fill="var(--insul)" ' + ISO_ST + '/>';
+    s += '<rect x="' + g.corpo[0] + '" y="' + (-r0) + '" width="' + (g.corpo[1] - g.corpo[0]) + '" height="' + (2 * r0) + '" fill="var(--insul2)" ' + ISO_ST + '/>';
+    for (let k = 0; k < g.big.n; k++) {
+      const xb = g.big.x0 + k * g.big.passo, rb = g.big.dia[k] / 2;
+      if (g.big.apos > 0) { s += shed(xb, rb); if (k < g.big.n - 1) s += shed(xb + g.small.d, g.small.dia / 2); }
+      else { if (k > 0) s += shed(xb - g.small.d, g.small.dia / 2); s += shed(xb, rb); }
+    }
+    const pe = g.plate;
+    s += '<path d="M' + g.sleeve[0] + ' ' + (-pe) + 'H0Q-0.03 ' + (-pe) + ' -0.03 0Q-0.03 ' + pe + ' 0 ' + pe + 'H' + g.sleeve[0] + 'Z" fill="var(--metal)" ' + ISO_ST + '/>';
+    s += '<rect x="' + g.sleeve[0] + '" y="' + (-g.sleeve[2]) + '" width="' + (g.sleeve[1] - g.sleeve[0]) + '" height="' + (2 * g.sleeve[2]) + '" rx="0.004" fill="var(--metal)" ' + ISO_ST + '/>';
+    s += '<circle cx="0" cy="0" r="0.009" fill="var(--sheet)" ' + ISO_ST + '/>';
+    const f = g.forq;
+    s += '<rect x="' + f[0] + '" y="' + (-f[2] - 0.004) + '" width="0.01" height="' + (2 * f[2] + 0.008) + '" rx="0.003" fill="var(--metal)" ' + ISO_ST + '/>';
+    s += '<rect x="' + (f[0] + 0.01) + '" y="' + (-f[2]) + '" width="' + (f[1] - f[0] - 0.01) + '" height="' + (2 * f[2]) + '" rx="0.004" fill="var(--metal)" ' + ISO_ST + '/>';
+    g.furo.forEach(x => { s += '<circle cx="' + x + '" cy="0" r="0.0065" fill="var(--sheet)" ' + ISO_ST + '/>'; });
+    return s;
+  }
+  const ANT_RED = {x0: 0.10, iso: 0.705, vivo: 0.618};   // EC-365 mont. IV: antibalançante isolado fixo ao postalete; isolador cerâmico EC-363 (705 mm; ferragem do lado do tubo sob tensão)
+  /* EC-365 IV: fixação do antibalançante isolado ao postalete: chapa na face, perno de aperto e braço até à ferragem do isolador */
+  const antRedFix = (y, prof) => { const st = 'stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"', met = 'fill="var(--metal)" ' + st, xb = -((prof > 0 ? prof : 0.12) + 0.022);
+    return '<g class="fixant">' + L(xb, y, 0.02, y, 'var(--ink)', 1.4) + '<rect x="' + (xb - 0.004) + '" y="' + (-(y + 0.04)) + '" width="0.014" height="0.08" ' + met + '/><rect x="-0.0105" y="' + (-(y + 0.04)) + '" width="0.0105" height="0.08" ' + met + '/>'
+      + '<rect x="0" y="' + (-(y + 0.012)) + '" width="' + (ANT_RED.x0 + 0.01) + '" height="0.024" rx="0.004" ' + met + '/></g>'; };
+  const isoAt = (x, y, ang, tipo, ln) => { const sc = Math.min(1, Math.max(0.3, (ln - 0.08) / 0.625)); return '<g class="iso" transform="translate(' + x + ' ' + (-y) + ') rotate(' + (-ang * 180 / Math.PI) + ') scale(' + sc + ')">' + isoGrupo(tipo) + '</g>'; };
+  function transArma(id, P, g, br) {   // pontos do braço no sistema do desenho (m), com a ponta ajustada ao FC calculado
+    const A = AR.construirArma(id, br && br.bx), dirx = -P.sinal, rot = (-(g.a0 || 0) * D2R) * dirx, c = Math.cos(rot), s = Math.sin(rot), pin = [P.xs, P.yAnt - br.bf];
+    const tr = p => { const u = dirx * p[0], v = p[1]; return [pin[0] + u * c - v * s, pin[1] + u * s + v * c]; };
+    const tip = tr([A.tipx, A.tipy]), dx = P.xFC - tip[0], dy = P.yFC - tip[1];
+    A.m = A.pts.map(p => { const q = tr(p), f = Math.min(1, Math.abs(p[0]) / A.tipx); return [q[0] + dx * f, q[1] + dy * f]; });
+    return A;
+  }
+  const pl = (pts, i0, i1) => pts.slice(i0, i1 + 1).map(p => p[0].toFixed(4) + ',' + (-p[1]).toFixed(4)).join(' ');
+  function tuboSVG(pts, i0, i1, ext, inter) {
+    const d = pl(pts, i0, i1);
+    return '<polyline points="' + d + '" fill="none" stroke="var(--ink)" stroke-width="' + ext + '" stroke-linejoin="round" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>'
+      + '<polyline points="' + d + '" fill="none" stroke="var(--tubo,#fff)" stroke-width="' + inter + '" stroke-linejoin="round" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>';
+  }
+  function bracoSVG(A, fs) {
+    const m = A.m, n = m.length; let s = '';
+    if (A.info.dupla) {
+      const off = []; for (let i = Math.round(n * 0.12); i <= A.iTubo; i++) { const a = m[Math.max(0, i - 1)], b = m[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; off.push([m[i][0] - dy / l * 0.034, m[i][1] + dx / l * 0.034]); }
+      s += tuboSVG(off, 0, off.length - 1, 5, 2.4);
+    }
+    const i0 = A.iIni || 0;
+    if (i0) s += '<polyline points="' + pl(m, 0, i0) + '" fill="none" stroke="var(--ink)" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+    s += tuboSVG(m, i0, A.iTubo, 6.5, 3.6);
+    s += '<polyline points="' + pl(m, A.iTubo, n - 1) + '" fill="none" stroke="var(--ink)" stroke-width="6.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+    const e = m[n - 1], f = m[n - 2], dx = e[0] - f[0], dy = e[1] - f[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    s += '<line x1="' + (e[0] - uy * 0.022 - ux * 0.006) + '" y1="' + (-(e[1] + ux * 0.022 - uy * 0.006)) + '" x2="' + (e[0] + uy * 0.022 - ux * 0.006) + '" y2="' + (-(e[1] - ux * 0.022 - uy * 0.006)) + '" stroke="var(--ink)" stroke-width="5" vector-effect="non-scaling-stroke"/>';
+    const p0 = m[0], p1 = m[Math.min(n - 1, 3)], q = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+    if (!i0) s += '<line x1="' + p0[0] + '" y1="' + (-p0[1]) + '" x2="' + (p0[0] + (p1[0] - p0[0]) / q * 0.06) + '" y2="' + (-(p0[1] + (p1[1] - p0[1]) / q * 0.06)) + '" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+    s += '<circle cx="' + p0[0] + '" cy="' + (-p0[1]) + '" r="' + fs * 0.5 + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="' + p0[0] + '" cy="' + (-p0[1]) + '" r="' + fs * 0.17 + '" fill="var(--ink)"/>';
+    return s;
+  }
+  const geoApoios = res => AP.geo(res.P, res.g, res.e, res.r && res.r.apoios, {tuboNok: res.checks.some(q => q.id === 'tubo' && q.estado === 'nok'), reduzida: res.reduzida, lp300: res.lp300, prof: res.prof});
+  const corEstado = s => s === 'ok' ? 'var(--ok)' : s === 'nok' ? 'var(--nok)' : 'var(--ink)';
+  const L = (a, b, c, d, col, w, ex) => '<line x1="' + a + '" y1="' + (-b) + '" x2="' + c + '" y2="' + (-d) + '" stroke="' + col + '" stroke-width="' + w + '" vector-effect="non-scaling-stroke" ' + (ex || '') + '/>';
+
+  /* peças da consola (tirante, tubo, antibalançante, braço, CS e FC); sem texto. dy desloca na vertical (m). */
+  function pecas(res, fs, comTexto, T, mono) {
+    const P = res.P, e = res.e, g = res.g, br = e.braco, st = {}; res.checks.forEach(c => { st[c.id] = c.estado; });
+    const ce = x => mono && x !== 'nok' ? 'var(--ink)' : corEstado(x), cT = ce(st.tirante), cK = ce(st.tubo), cA = ce(st.antib);
+    const xA = P.xA, yA = P.yA, xB = P.xB, yB = P.yB, xD = P.xD, yD = P.yD, yAnt = P.yAnt, x0 = P.x0, x1 = P.x1, xs = P.xs, xFC = P.xFC, yFC = P.yFC, xl = P.xl;
+    const ut = [xD - xB, yD - yB], lt = Math.hypot(ut[0], ut[1]), uk = [xD - xA, yD - yA], lk = Math.hypot(uk[0], uk[1]);
+    const pct = x => x != null && isFinite(x) ? ' ' + fmt(x, 0) + ' %' : '';
+    const ang1 = Math.atan2(yD - yB, xD - xB) * 180 / Math.PI, ang2 = Math.atan2(yD - yA, xD - xA) * 180 / Math.PI;
+    const xa0 = res.reduzida ? ANT_RED.x0 + ANT_RED.iso : x0 - 0.07;
+    let s = '';
+    s += '<g class="peca" data-g="tirante">' + L(xB, yB, xD, yD, cT, 4, 'class="m"') + isoAt(xB, yB, Math.atan2(ut[1], ut[0]), 'tirante', lt) + (comTexto ? T((xB + xD) / 2 - fs * 0.2, (yB + yD) / 2 + fs * 0.9, 'tirante ' + res.tubos.tuboTir + pct(res.util.tirante), 'middle', null, -ang1) : '') + '</g>';
+    s += '<g class="peca" data-g="tubo">' + L(xA, yA, xD, yD, cK, 4, 'class="m"') + isoAt(xA, yA, Math.atan2(uk[1], uk[0]), 'tubo', lk) + (comTexto ? T((xA + xD) / 2 + fs * 0.5, (yA + yD) / 2 - fs * 1.4, 'tubo ' + e.tubo + pct(res.util.tubo), 'middle', null, -ang2) : '') + '</g>';
+    s += '<g class="peca" data-g="antib">' + L(xa0, yAnt, x1, yAnt, cA, 4, 'class="m"') + (res.reduzida ? antRedFix(yAnt, res.prof) + isoAt(ANT_RED.x0, yAnt, 0, 'tubo', ANT_RED.iso) : '') + (comTexto ? (res.reduzida ? T(x1 - 0.05, yAnt + fs * 0.9, 'antibalançante ' + (res.reduzida ? '30x38 · EC-365 IV' : res.tubos.tuboAntib + pct(res.util.antib)), 'end') : T((e.montagem === 'sobrelevado' ? x1 - 0.05 : (P.xD - 0.4 * Math.cos(g.al2_rad) + 0.055 * Math.sin(g.al2_rad)) - fs * 0.9), yAnt + fs * 0.9, 'antibalançante ' + (res.reduzida ? '30x38 · EC-365 IV' : res.tubos.tuboAntib + pct(res.util.antib)), 'end')) : '') + '</g>';
+    s += AP.svg(geoApoios(res), P, fs, comTexto, T);
+    if (e.montagem === 'sobrelevado') {
+      const pw = 0.034;
+      s += '<g class="peca" data-g="braco"><rect x="' + (xFC - pw - 0.012) + '" y="' + (-yAnt - 0.019) + '" width="' + (pw + 0.03) + '" height="0.038" rx="0.004" fill="var(--metal)" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"/>'
+        + '<path d="M' + (xFC - 0.004) + ' ' + (-yAnt + 0.019) + 'Q' + (xFC - 0.004) + ' ' + (-yAnt + 0.045) + ' ' + xFC + ' ' + (-yAnt + 0.052) + 'V' + (-yFC - 0.014) + '" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+        + '<rect x="' + (xFC - 0.018) + '" y="' + (-yFC - 0.026) + '" width="0.036" height="0.032" rx="0.005" fill="var(--metal)" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"/></g>';
+    } else {
+      const AR2 = transArma(res.c.braco, P, g, br);
+      s += AP.griffe(xs, yAnt, br.bf) + bracoSVG(AR2, fs);
+    }
+    s += L(xD, yD, xD, yFC, 'var(--muted)', 1, 'stroke-dasharray="3 3"');
+    [[xD, yD], [xFC, yFC]].forEach(p => { s += '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="' + fs * 0.34 + '" fill="var(--ink)"/>'; });
+    if (!res.reduzida) s += '<circle cx="' + xl + '" cy="' + (-yAnt) + '" r="' + fs * 0.3 + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>';
+    return s;
+  }
+  /* para o alçado do pórtico: sem texto, em coordenadas locais (m, y para cima negado); o chamador aplica translate/scale */
+  function corpo(res, mono) { return pecas(res, 0.05, false, null, mono !== false); }
+
+  /* alçado cotado da consola (como na app Consolas); apoio = nome do apoio no desenho */
+  function detalhe(res, opt) {
+    opt = opt || {};
+    const P = res.P, e = res.e, g = res.g, br = e.braco, cw = opt.cw || 720, k = M.C007;
+    const xA = P.xA, yA = P.yA, xB = P.xB, yB = P.yB, xD = P.xD, yD = P.yD, yAnt = P.yAnt, xl = P.xl, x0 = P.x0, x1 = P.x1, xs = P.xs, xFC = P.xFC, yFC = P.yFC, xt = P.xt, yRail = P.yRail, hb = P.hb, bB = P.bB;
+    const vb = {x0: -1.2, x1: Math.max(xD + 1.9, xt + hb / 2 + 0.5, x1 + 0.6), y1: yB + 0.55, y0: yRail - 0.8};
+    const pad = 0.12; vb.x0 -= pad; vb.x1 += pad; vb.y0 -= pad; vb.y1 += pad;
+    const W = vb.x1 - vb.x0, Hh = vb.y1 - vb.y0, fs = Math.max(0.04, W / cw * 11.5);
+    const T = (x, y, t, anc, col, rot) => '<text x="' + x + '" y="' + (-y) + '" font-size="' + fs + '" stroke-width="' + (fs * 0.28) + '" text-anchor="' + (anc || 'start') + '"' + (col ? ' fill="' + col + '"' : '') + (rot != null ? ' transform="rotate(' + rot + ' ' + x + ' ' + (-y) + ')"' : '') + '>' + t + '</text>';
+    let s = '';
+    const cota = (a, b, off, txt, quebra) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy); if (Ln < 1e-6) return;
+      const ux = dx / Ln, uy = dy / Ln, nx = -uy, ny = ux, sg = off >= 0 ? 1 : -1, gap = fs * 0.45, ov = fs * 0.55, col = 'var(--cota)'; let u = '';
+      const a2 = [a[0] + nx * off, a[1] + ny * off], b2 = [b[0] + nx * off, b[1] + ny * off];
+      u += L(a[0] + nx * sg * gap, a[1] + ny * sg * gap, a2[0] + nx * sg * ov, a2[1] + ny * sg * ov, col, 1);
+      u += L(b[0] + nx * sg * gap, b[1] + ny * sg * gap, b2[0] + nx * sg * ov, b2[1] + ny * sg * ov, col, 1);
+      u += L(a2[0], a2[1], b2[0], b2[1], col, 1);
+      const tx = (ux + nx) / Math.SQRT2 * fs * 0.55, ty = (uy + ny) / Math.SQRT2 * fs * 0.55;
+      [a2, b2].forEach(p => { u += L(p[0] - tx, p[1] - ty, p[0] + tx, p[1] + ty, col, 1.6); });
+      if (quebra) { const mx = (a2[0] + b2[0]) / 2, my = (a2[1] + b2[1]) / 2, qx = (ux + nx) / Math.SQRT2 * fs * 0.9, qy = (uy + ny) / Math.SQRT2 * fs * 0.9, o = fs * 0.35; [-1, 1].forEach(d => { u += L(mx + ux * d * o - qx, my + uy * d * o - qy, mx + ux * d * o + qx, my + uy * d * o + qy, col, 1.4); }); }
+      let ang = Math.atan2(dy, dx) * 180 / Math.PI; if (ang > 90 || ang <= -90) ang += 180; if (ang > 90) ang -= 360;
+      u += T((a2[0] + b2[0]) / 2 + nx * sg * fs * 0.85, (a2[1] + b2[1]) / 2 + ny * sg * fs * 0.85, txt, 'middle', 'var(--cota)', -ang);
+      s += '<g class="cota">' + u + '</g>';
+    };
+    // apoio com quebra
+    const pTop = yB + 0.45, pBot = yRail - 0.3;
+    s += '<path d="M -0.3 ' + (-pTop) + ' V ' + (-pBot) + ' M 0 ' + (-pTop) + ' V ' + (-pBot) + ' M -0.3 ' + (-pTop) + ' H 0" fill="none" stroke="var(--muted)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>';
+    const yq = (yFC - 0.35 + yRail) / 2; [0, 0.07].forEach(d => { s += L(-0.42, yq - d - 0.05, 0.12, yq - d + 0.05, 'var(--muted)', 1.4); });
+    s += T(-0.15, pBot + 0.15, opt.apoio || 'apoio', 'middle', 'var(--muted)');
+    // via
+    s += L(xt, yRail + 0.55, xt, yRail - 0.4, 'var(--muted)', 1, 'stroke-dasharray="10 3 2 3"');
+    const rh = 0.07, rv = 0.17;
+    s += '<g fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"><rect x="' + (xt - hb / 2 - rh) + '" y="' + (-yRail) + '" width="' + rh + '" height="' + rv + '" vector-effect="non-scaling-stroke"/><rect x="' + (xt + hb / 2) + '" y="' + (-yRail) + '" width="' + rh + '" height="' + rv + '" vector-effect="non-scaling-stroke"/></g>';
+    s += L(xt - hb / 2 - rh - 0.5, yRail - rv, xt + hb / 2 + rh + 0.5, yRail - rv, 'var(--muted)', 1);
+    s += L(xB, yB, xD + 0.55, yB, 'var(--cota)', 0.8, 'stroke-dasharray="4 3"');
+    s += L(0, yB, xB, yB, 'var(--muted)', 2.5) + L(0, yA, xA, yA, 'var(--muted)', 2.5);
+    s += pecas(res, fs, true, T);
+    s += T(xD + fs * 0.6, yD + fs * 0.9, 'CS', 'start') + T(xFC - fs * 0.7, yFC - fs * 1.1, 'FC', 'end');
+    // arco α
+    const t1 = Math.atan2(yB - yD, xB - xD), t2 = Math.atan2(yA - yD, xA - xD), ra = 0.6, pts = [], n = 14; let dth = t1 - t2;
+    while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
+    for (let i = 0; i <= n; i++) { const th = t2 + dth * i / n; pts.push((xD + ra * Math.cos(th)).toFixed(4) + ',' + (-(yD + ra * Math.sin(th))).toFixed(4)); }
+    const tm = t2 + dth / 2;
+    s += '<g class="cota"><polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--cota)" stroke-width="1" vector-effect="non-scaling-stroke"/>' + T(xD + (ra + fs * 0.5) * Math.cos(tm), yD + (ra + fs * 0.5) * Math.sin(tm) - fs * 0.3, 'α ' + fmt(g.alfa, 1) + '°', 'end', 'var(--cota)') + '</g>';
+    cota([0, yB], [0, yB - e.A], -0.75, 'A ' + fmt(e.A));
+    cota([xD, yD], [xD, yB], -0.55, 'F ' + fmt(e.F));
+    cota([xD, yD], [xD, yD - e.E], 0.55, 'E ' + fmt(e.E));
+    cota([xFC, yAnt], [xFC, yFC], 1.1, 'B ' + fmt(bB));
+    cota([xFC, yRail], [xFC, yFC], -1.55, 'H ' + fmt(e.H), true);
+    cota([0, yRail], [e.I, yRail], -0.45, 'I ' + fmt(e.I));
+    if (Math.abs(xFC - xt) > 0.005) cota([xt, yFC], [xFC, yFC], -0.55, 'D ' + fmt(e.D));
+    if (!res.reduzida) { cota([xA, yA], [xl, yAnt], -0.5, 'C ' + fmt(g.C)); cota([x0, yAnt], [xs, yAnt], -0.3, 'Gb ' + fmt(g.Gb)); cota([x0 - 0.07, yAnt], [x1, yAnt], -0.95, 'L ' + fmt(res.cortes.L)); } else cota([ANT_RED.x0 + ANT_RED.iso, yAnt], [x1, yAnt], -0.95, 'L ' + fmt(res.cortes.L));
+    { const c = res.cortes, ty = yAnt - 1.75, lh = fs * 1.5, ln = [['Cortes (m)', null], ['tirante ' + res.tubos.tuboTir, c.TT], ['tubo ' + e.tubo, c.K], ['antibalançante ' + (res.reduzida ? '30x38' : res.tubos.tuboAntib), c.L]].concat((res.apoiosCorte || []).map(x => [x[0].toLowerCase().replace(' (e-6213)', '') + ' ' + x[1], x[2]]));
+      ln.forEach((q, i) => { s += T(0.4, ty - i * lh, q[1] == null && i ? q[0] + '  n/d' : (q[1] == null ? q[0] : q[0] + '  ' + fmt(q[1], 3)), 'start', i ? null : 'var(--muted)'); }); }
+    return '<svg class="cd" viewBox="' + vb.x0 + ' ' + (-vb.y1) + ' ' + W + ' ' + Hh + '" role="img" aria-label="Alçado cotado da consola" xmlns="http://www.w3.org/2000/svg">'
+      + '<style>.cd text{font-family:"IBM Plex Mono",Consolas,"Courier New",monospace;fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-linejoin:round}</style>' + s + '</svg>';
+  }
+
+  /* ---------------- consola no alçado do pórtico: pontos e partes em coordenadas absolutas ---------------- */
+  /* xface = x da face do apoio; sg = +1 se a via fica à direita; yFCabs = altura absoluta do FC (= H) */
+  function coloca(res, xface, sg) {
+    const P = res.P, yFC = res.e.H, X = xl => xface + sg * xl, Y = yl => yFC + (yl - P.yFC), pt = (xl, yl) => [X(xl), Y(yl)];
+    const A = pt(P.xA, P.yA), B = pt(P.xB, P.yB), D = pt(P.xD, P.yD), FC = pt(P.xFC, P.yFC);
+    const xa0 = res.reduzida ? ANT_RED.x0 + ANT_RED.vivo : P.x0 - 0.07, ant = [pt(xa0, P.yAnt), pt(P.x1, P.yAnt)];
+    let arm;
+    if (res.e.montagem === 'sobrelevado') arm = [pt(P.xFC, P.yAnt), FC];
+    else { const AR2 = transArma(res.c.braco, P, res.g, res.e.braco); arm = AR2.m.map(p => pt(p[0], p[1])); }
+    const li = res.li, un = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+    const ut = un(B, D), ub = un(A, D), liT = Math.min(li, Math.hypot(D[0] - B[0], D[1] - B[1]) * 0.9), liK = Math.min(li, Math.hypot(D[0] - A[0], D[1] - A[1]) * 0.9);
+    const B2 = [B[0] + ut[0] * liT, B[1] + ut[1] * liT], A2 = [A[0] + ub[0] * liK, A[1] + ub[1] * liK];
+    return {A, B, D, FC, ant, arm, yA: A[1], yB: B[1], via: X(P.xt), tirante: [B, D], tubo: [A, D],
+      vivo: [{n: 'tirante', p: [B2, D]}, {n: 'tubo da consola', p: [A2, D]}, {n: 'antibalançante', p: ant}, {n: 'braço de chamada', p: arm}],
+      terra: [{n: 'tirante (parte à terra)', seg: [B, B2]}, {n: 'tubo (parte à terra)', seg: [A, A2]}],
+      cabos: {CS: D, FC}};
+  }
+
+  /* ---------------- distâncias (m) ---------------- */
+  function dPS(p, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    const q = [a[0] + t * dx, a[1] + t * dy]; return {d: Math.hypot(p[0] - q[0], p[1] - q[1]), q};
+  }
+  function cruza(a, b, c, d) { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
+  function dSS(a, b, c, d) {
+    if (cruza(a, b, c, d)) return {d: 0, p: a, q: a};
+    let best = null;
+    [[a, c, d, 0], [b, c, d, 0], [c, a, b, 1], [d, a, b, 1]].forEach(([p, s0, s1, flip]) => { const r = dPS(p, s0, s1); if (!best || r.d < best.d) best = {d: r.d, p: flip ? r.q : p, q: flip ? p : r.q}; });
+    return best;
+  }
+  const dentro = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  /* partes vivas ({n,p:[…]}) contra obstáculos à terra ({n, poly} fechado ou {n, seg}) → menor distância */
+  function minimo(vivas, terra) {
+    let best = {d: 1e9};
+    vivas.forEach(v => {
+      for (let i = 0; i < v.p.length - 1; i++) terra.forEach(t => {
+        const arestas = t.poly ? t.poly.map((q, j) => [q, t.poly[(j + 1) % t.poly.length]]) : [t.seg];
+        arestas.forEach(([c, d]) => { const r = dSS(v.p[i], v.p[i + 1], c, d); if (r.d < best.d) best = {d: r.d, v: v.n, t: t.n, p: r.p, q: r.q}; });
+        if (t.poly && (dentro(v.p[i], t.poly) || dentro(v.p[i + 1], t.poly))) best = {d: 0, v: v.n, t: t.n, p: v.p[i], q: v.p[i]};
+      });
+    });
+    return best;
+  }
+  /* partes vivas (e os dois cabos) de uma consola contra as de outra → menor distância */
+  function entre(a, b) {
+    const lista = c => c.vivo.map(v => ({n: v.n, p: v.p})).concat([{n: 'CS', p: [c.cabos.CS, c.cabos.CS]}, {n: 'FC', p: [c.cabos.FC, c.cabos.FC]}]);
+    let best = {d: 1e9};
+    lista(a).forEach(x => lista(b).forEach(y => {
+      for (let i = 0; i < x.p.length - 1; i++) for (let j = 0; j < y.p.length - 1; j++) { const r = dSS(x.p[i], x.p[i + 1], y.p[j], y.p[j + 1]); if (r.d < best.d) best = {d: r.d, v: x.n, t: y.n, p: r.p, q: r.q}; }
+    }));
+    return best;
+  }
+  return {ANT_RED, geoApoios, bomFixRigida, listaCortes, BR, EIXO_CARRIL, padrao, resolve, txtCheck, pontos, corpo, detalhe, coloca, minimo, entre, dSS, dPS, num, fmt};
+});
+
+/* Pórticos rígidos (IP): representação gráfica e lista de peças para preparação de obra. NÃO dimensiona.
+ *
+ * Os postes e as vigas já estão definidos pelos desenhos-tipo da IP; aqui só se escolhe o tipo, o vão, os postes e a posição dos postaletes,
+ * e o programa desenha o alçado cotado (no molde dos cadernos de montagem) e lista as peças.
+ *   Atirantados (EC-128 a EC-134): 2 postes HE 320B/360B/400B, 2 meias vigas L1 + viga de união L2, 2 tirantes C-8594, postaletes EC-132.
+ *     Vão livre 11,20 a 25,20 m; L1 = 4,95 / 6,45 / 8,95 m (EC-128); L2 = vão − 2·L1 − 0,12 m; tirante com fixação ≥ L1/3 acima da viga.
+ *   Autoportantes LP300 (EC-307 a EC-313): vão livre de 9,30 a 30,30 m, postes HE300B (até 19,80 m) ou geminados HE220B (acima);
+ *     comprimento da viga ℓ = limite superior da classe de vão + 0,95 m; N, quadros anti-torção, viga de união e contra-flecha: EC-308 e EC-310.
+ *   Postaletes: consola alta (mín. 0,35 m) ou normal (mín. 0,75 m) entre a face inferior da viga e o braço superior da consola.
+ *
+ * Convenções (iguais às dos cadernos de montagem da obra):
+ *   - O vão que se introduz é o eixo a eixo dos postes (cota total do caderno). O vão dos desenhos-tipo é o vão livre, entre as faces
+ *     interiores dos postes: vão livre = eixo a eixo − largura do poste (EC-128 e EC-307 medem-no entre faces).
+ *   - NIV = distância vertical do topo do maciço ao plano de referência (PR), negativa quando o maciço fica abaixo (IT.CAT.004, 4.2).
+ */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.Rigido = factory(); })(this, function () {
+  const G = typeof module === 'object' && module.exports ? require('./consola_caso.js') : (typeof self !== 'undefined' ? self : this).ConsolaCaso;
+  const r2 = (x, n = 2) => Math.round(x * Math.pow(10, n)) / Math.pow(10, n);
+  const fm = (x, n = 2) => (Math.abs(x) < 1e-9 ? 0 : x).toFixed(n).replace('.', ',');
+
+  /* ---------------- dados dos desenhos ---------------- */
+  const PERFIS = {HE300B: 0.300, HE320B: 0.320, HE360B: 0.360, HE400B: 0.400, 'geminado HE220B': 0.440};   // largura no plano do pórtico (m); geminado: 2 × 0,22, a confirmar
+  const ATIR = {
+    min: 11.20, max: 25.20, folga: 0.12, depth: 0.67,
+    L1: [{ate: 14.20, L1: 4.95, viga: {cod: '75186020', nom: '06.200.03', L: 4.93, L1mm: 4940}},
+         {ate: 19.20, L1: 6.45, viga: {cod: '75186021', nom: '06.200.04', L: 6.43, L1mm: 6440}},
+         {ate: 25.20, L1: 8.95, viga: {cod: '75186022', nom: '06.200.05', L: 8.93, L1mm: 8940}}],
+    perfis: {
+      HE320B: {perno: 'M20x450/100', cod: '75115646', nom: '04.407.07'},
+      HE360B: {perno: 'M20x500/70', cod: '75115639', nom: '04.407.10'},
+      HE400B: {perno: 'M20x550/100', cod: '75115648', nom: '04.407.12'}},
+    estrutura: {1: ['75185201', '06.200.06'], 2: ['75185202', '06.200.07'], 3: ['75185203', '06.200.08']},
+    montagem: {normal: 'Normal', juncao: 'Sob a junção das vigas', tirantes: 'Sob a chapa dos tirantes'},
+    montRom: {normal: 'I', juncao: 'II', tirantes: 'III'}
+  };
+  // EC-307 / EC-309: [limite inferior, limite superior, ℓ, montagem da viga]; N, quadros, viga de união e contra-flecha: EC-308 / EC-310
+  const AUTO = {
+    min: 9.30, max: 30.30, depth: 0.55, misula: {plano: 1.05, rampa: 2.15, fundo: 0.30},
+    classes: [
+      [9.30, 10.05, 11.00, 'I'], [10.05, 10.80, 11.75, 'I'], [10.80, 11.55, 12.50, 'I'],
+      [11.55, 12.30, 13.25, 'II'], [12.30, 13.05, 14.00, 'II'], [13.05, 13.80, 14.75, 'II'], [13.80, 14.55, 15.50, 'II'],
+      [14.55, 15.30, 16.25, 'II'], [15.30, 16.05, 17.00, 'II'], [16.05, 16.80, 17.75, 'II'], [16.80, 17.55, 18.50, 'II'],
+      [17.55, 18.30, 19.25, 'II'], [18.30, 19.05, 20.00, 'II'], [19.05, 19.80, 20.75, 'II'],
+      [19.80, 20.55, 21.50, 'I'], [20.55, 21.30, 22.25, 'I'], [21.30, 22.05, 23.00, 'I'], [22.05, 22.80, 23.75, 'I'],
+      [22.80, 23.55, 24.50, 'II'], [23.55, 24.30, 25.25, 'II'], [24.30, 25.05, 26.00, 'II'], [25.05, 25.80, 26.75, 'II'],
+      [25.80, 26.55, 27.50, 'II'], [26.55, 27.30, 28.25, 'II'], [27.30, 28.05, 29.00, 'II'], [28.05, 28.80, 29.75, 'II'],
+      [28.80, 29.55, 30.50, 'II'], [29.55, 30.30, 31.25, 'II']],
+    montagem: {I: 'Montagem I · 1 postalete', II: 'Montagem II · 2 postaletes', III: 'Montagem III · 3 postaletes', IV: 'Montagem IV · 1 postalete de feeder'},
+    // EC-311: braçadeiras de fixação do postalete à viga
+    bracadeiraViga: {I: 10, II: 10, III: 10, IV: 8}
+  };
+  const ENC = 1.30;   // encastramento fixo (m): só entra no desenho e no comprimento dos postes
+  const CONSOLA = {normal: {dmin: 0.75, nome: 'abertura normal'}, alta: {dmin: 0.35, nome: 'consola alta'}};
+  // Distâncias de segurança (IT.CAT.066, 8.3 e 18.1; IT.CAT.034, 14) e rede de proteção (EC-108)
+  const SEG = {
+    postaleteVia: 2.0,                                     // postalete a ≥ 2,0 m do eixo da via que suporta (066, 8.3)
+    Dcol: 1.950 / 2 + 0.308 + 0.320,                       // Pant/2 + P + GAr = 1,603 m (066, 8.3, eq. 3): face do apoio ao eixo da via colateral
+    implantacaoPoste: 4.0,                                 // vias a ≤ 4,0 m (eixo-eixo) do poste fixam-se a ele (066, 8.3)
+    guarda: {ZT: 0.270, ZM: 0.320},                        // situação estática, 066, 18.1 (excecional: 200 / 250 mm)
+    guardaDin: {ZT: 0.170, ZM: 0.220}
+  };
+  /* Pantógrafo interoperável 1950 mm (EN 50367 A.2.2, GR.IT.CAT.065 fig. 2) e o seu gabarito elétrico (065, 7.2): perfil deslocado da guarda de ar.
+     Semi-perfil (m): plano até 0,500; arco R300 até à reta a 40°; reta; arco R58; vertical até 340 mm abaixo do topo (575 mm da meia largura útil 975 mm). */
+  const PANT = {meia: 0.975, mov: 0.308, hMax: 6.50, prof: null};
+  PANT.prof = (() => {
+    const pts = [], add = (x, y) => pts.push([x, y]);
+    for (let x = 0; x <= 0.5 + 1e-9; x += 0.02) add(x, 0);
+    const a40 = 40 * Math.PI / 180, th0 = Math.PI / 2;                       // arco R300 de 90° a 50°
+    for (let k = 0; k <= 10; k++) { const th = th0 - (th0 - (Math.PI / 2 - a40)) * k / 10; add(0.5 + 0.3 * Math.cos(th), -0.3 + 0.3 * Math.sin(th)); }
+    const x1 = 0.5 + 0.3 * Math.cos(Math.PI / 2 - a40), y1 = -0.3 + 0.3 * Math.sin(Math.PI / 2 - a40);
+    const t = (0.917 - x1 + 0.058 * Math.sin(a40)) / Math.cos(a40), xT = x1 + t * Math.cos(a40), yT = y1 - t * Math.sin(a40);
+    for (let k = 1; k <= 12; k++) add(x1 + (xT - x1) * k / 12, y1 + (yT - y1) * k / 12);
+    const cx = xT - 0.058 * Math.sin(a40), cy = yT - 0.058 * Math.cos(a40);
+    for (let k = 1; k <= 8; k++) { const ph = (50 - 50 * k / 8) * Math.PI / 180; add(cx + 0.058 * Math.cos(ph), cy + 0.058 * Math.sin(ph)); }
+    add(0.975, -0.340);
+    return pts;
+  })();
+  // altura (m, relativa ao topo da escova) acima da qual se está fora do gabarito elétrico, à distância xrel do eixo do pantógrafo; -Infinity se fora
+  function pantEnvTop(xrel, g) {
+    const x = Math.abs(xrel); if (x >= PANT.meia + g) return -Infinity;
+    let best = -Infinity;
+    for (let i = 0; i < PANT.prof.length - 1; i++) {
+      const a = PANT.prof[i], b = PANT.prof[i + 1];
+      for (let k = 0; k <= 4; k++) { const px = a[0] + (b[0] - a[0]) * k / 4, py = a[1] + (b[1] - a[1]) * k / 4, dx = x - px; if (Math.abs(dx) <= g) best = Math.max(best, py + Math.sqrt(g * g - dx * dx)); }
+    }
+    return x <= PANT.meia + g && best === -Infinity ? -0.340 : best;
+  }
+  function pantContorno(g) {   // semi-contorno (x ≥ 0) do gabarito elétrico: [x, y] relativos ao topo da escova, de x = 0 até à vertical
+    const pts = []; for (let x = 0; x <= PANT.meia + g - 1e-6; x += 0.02) pts.push([x, pantEnvTop(x, g)]);
+    pts.push([PANT.meia + g, pantEnvTop(PANT.meia + g - 1e-6, g)], [PANT.meia + g, -1.0]); return pts;
+  }
+  const REDE = {h: 1.90, l: 0.60, afasta: 0.07, esp: 0.03,   // EC-108: painel 1900x600, plano a ~70 mm da face do postalete, fim alinhado com o do postalete
+    pecas: [['Painel de rede L30x30x4 (1900x600)', '75143285', '785', 1], ['Cantoneira L60x60x6 (L=280 mm), 3 furos', '75143305', '1121B', 1], ['Cantoneira L60x60x6 (L=280 mm), 2 furos', '75143304', '1121A', 2], ['Parafuso M16x45/38 c/ Hu+Hm', '33144358', '16D3', 5], ['Parafuso M16x170/44 c/ Hu+Hm', '33144409', '16D18', 2]]};
+  const HW = {atirantado: 0.06, autoportante: 0.05};      // meia largura do postalete: □120x8 (EC-132) e □100x100x40 (EC-312)
+
+  /* ---------------- configuração ---------------- */
+  function padrao(tipo) {
+    tipo = tipo || 'atirantado';
+    const o = {tipo, L: tipo === 'atirantado' ? 16.00 : 14.63, perfil: tipo === 'atirantado' ? 'HE360B' : 'auto', H: 8.00,
+      NivE: -0.85, NivD: -0.85, Lposte: null, dtp: tipo === 'atirantado' ? 0.15 : 0.10, hCDTA: 0, nomeE: '', nomeD: '', macico: '', nomesVias: '',
+      nvias: 3, entre: 4.00, desloc: 0, postaletes: []};
+    const c = viasX(o), sis = tipo === 'atirantado' ? 'LP10' : 'LP300', ref = c.length > 1 ? c[1] : o.L / 2;
+    o.cat = {sis, vaoA: 54, vaoB: 54, raio: 0, lado: 'ext', zonaVento: 'A'};
+    o.minConsolas = null;
+    // por omissão: consolas normais nos postes (vias exteriores) e uma consola de implantação reduzida num postalete a 2,00 m da via do meio
+    o.postaletes = [{x: Math.floor((ref - 2.0) * 100 + 1e-6) / 100, n: 1, consola: 'normal', pos: 'normal', m: 'I', Lp: null}];
+    const cb = G.padrao(sis);
+    o.consolas = [Object.assign({}, cb, {sup: 'PE', via: 0, rede: 'auto', tipo: 'normal'}), Object.assign({}, cb, {sup: 'P1.1', via: Math.min(1, Math.max(0, c.length - 1)), rede: 'auto', tipo: 'reduzida', A: 1.00}), Object.assign({}, cb, {sup: 'PD', via: Math.max(0, c.length - 1), rede: 'auto', tipo: 'normal'})];
+    return o;
+  }
+  function viasX(inp) {
+    const n = Math.max(0, Math.round(inp.nvias || 0)), e = inp.entre || 4, c = inp.L / 2 + (inp.desloc || 0), out = [];
+    for (let i = 0; i < n; i++) out.push(r2(c + (i - (n - 1) / 2) * e, 3));
+    return out;
+  }
+  function extraAuto(i, c) {   // EC-308 e EC-310
+    const lo = c[2];
+    return {N: 6 + i, quadros: i >= 14 ? (i <= 25 ? 4 : 5) : null, Luniao: i >= 18 ? r2(lo - 20, 2) : null,
+      cfl: i < 8 ? 3 : (i < 14 ? 5 : (i < 22 ? 3 : 5)), tabela: i < 14 ? 'EC-308' : 'EC-310'};
+  }
+  function classeAuto(L) {
+    for (let i = 0; i < AUTO.classes.length; i++) { const c = AUTO.classes[i]; if (L > c[0] + 1e-9 && L <= c[1] + 1e-9) return Object.assign({de: c[0], ate: c[1], l: c[2], mont: c[3]}, extraAuto(i, c)); }
+    return null;
+  }
+  function classeAtir(L) {
+    if (L < ATIR.min - 1e-9 || L > ATIR.max + 1e-9) return null;
+    for (const c of ATIR.L1) if (L <= c.ate + 1e-9) return c;
+    return null;
+  }
+  // módulos da viga de união: L = n·X + 120 mm com X = 500 ± 100 mm
+  function modulosUniao(L2) {
+    const mm = L2 * 1000 - 120; if (mm < 400) return null;
+    let melhor = null;
+    for (let n = Math.ceil(mm / 600); n <= Math.floor(mm / 400); n++) { const X = mm / n; if (!melhor || Math.abs(X - 500) < Math.abs(melhor.X - 500)) melhor = {n, X: Math.round(X)}; }
+    return melhor;
+  }
+  const nomesVias = (o, n) => { const l = String(o.nomesVias || '').split(/[,;]/).map(x => x.trim()); return Array.from({length: n}, (_, i) => l[i] || 'Via ' + (i + 1)); };
+
+  function config(inp) {
+    const o = Object.assign(padrao(inp.tipo), inp), r = {inp: o, tipo: o.tipo, erros: [], avisos: []};
+    if (!(o.L > 0)) { r.erro = 'Indique o vão entre postes.'; return r; }
+    const vias = viasX(o); r.vias = vias; r.viasNomes = nomesVias(o, vias.length);
+    if (o.tipo === 'atirantado') {
+      r.perfil = ATIR.perfis[o.perfil] ? o.perfil : 'HE360B';
+    } else {
+      r.perfil = PERFIS[o.perfil] && o.perfil !== 'auto' ? o.perfil : (o.L - 0.32 <= 19.80 + 1e-9 ? 'HE300B' : 'geminado HE220B');
+    }
+    r.larguraPoste = PERFIS[r.perfil]; r.vaoLivre = r2(o.L - r.larguraPoste, 3);
+    const Lv = r.vaoLivre;
+    if (o.tipo === 'atirantado') {
+      const c = classeAtir(Lv);
+      if (!c) { r.fora = true; r.erro = 'Vão livre ' + fm(Lv) + ' m fora da gama dos desenhos EC-128 a EC-134 (' + fm(ATIR.min) + ' a ' + fm(ATIR.max) + ' m).'; }
+      const L1 = c ? c.L1 : 4.95;
+      r.L1 = L1; r.L2 = r2(Lv - 2 * L1 - ATIR.folga, 3); r.depth = ATIR.depth; r.viga = c ? c.viga : null;
+      r.uniao = r.L2 > 0.4 ? modulosUniao(r.L2) : null;
+      r.hTir = r2(L1 / 3, 3);                         // fixação do tirante, mínimo L1/3 acima da viga
+      r.tirante = {h: r.hTir, L: r2(Math.hypot(L1, r.hTir), 2)};
+      r.poste = r.perfil; r.perfilDados = ATIR.perfis[r.perfil];
+      const lg = (o.L - Lv) / 2;                       // metade da largura do poste
+      r.juncoes = [lg + L1, o.L - lg - L1];            // a partir do eixo do poste esquerdo
+      r.extraTopo = r.hTir + o.dtp;
+    } else {
+      const c = classeAuto(Lv);
+      if (!c) { r.fora = true; r.erro = 'Vão livre ' + fm(Lv) + ' m fora da gama dos desenhos EC-307 a EC-311 (' + fm(AUTO.min) + ' a ' + fm(AUTO.max) + ' m).'; }
+      r.classe = c; r.l = c ? c.l : o.L + 1; r.depth = AUTO.depth;
+      r.poste = r.perfil;
+      r.desenhoViga = Lv <= 19.80 + 1e-9 ? 'EC-307' : 'EC-309';
+      r.faixa = Lv <= 19.80 + 1e-9 ? 'A' : 'B';
+      r.viga = c ? c.mont : 'II';
+      r.extraTopo = o.dtp;
+    }
+    r.topo = o.H + r.depth + r.extraTopo;               // altura do topo do poste acima do PR
+    // NIV negativo = topo do maciço abaixo do PR. Comprimento mínimo do poste = encastramento − NIV + topo
+    const nv = [Number(o.NivE) || 0, Number(o.NivD) || 0], enc = ENC;
+    r.niv = nv; r.enc = enc;
+    const nomes = [o.nomeE || 'Poste E', o.nomeD || 'Poste D'];
+    r.postes = nv.map((n, k) => { const min = r2(enc - n + r.topo, 2); return {lado: k === 0 ? 'E' : 'D', nome: nomes[k], niv: n, enc, livre: -n + r.topo, min, comp: o.Lposte > 0 ? Number(o.Lposte) : min, fixo: o.Lposte > 0}; });
+    // postaletes
+    r.grupos = (o.postaletes || []).map((g, i) => {
+      let x = g.x, pos = ATIR.montRom[g.pos] ? g.pos : 'normal';
+      if (o.tipo === 'atirantado' && pos !== 'normal') { const j = r.juncoes; x = Math.abs(g.x - j[0]) <= Math.abs(g.x - j[1]) ? j[0] : j[1]; }
+      const cons = CONSOLA[g.consola] ? g.consola : 'normal', dmin = CONSOLA[cons].dmin;
+      const n = o.tipo === 'atirantado' ? Math.min(3, Math.max(1, Math.round(g.n || 1))) : ({I: 1, II: 2, III: 3, IV: 1}[g.m || 'I']);
+      const Lp = g.Lp > 0 ? g.Lp : r2(Math.ceil((dmin + 1.60) / 0.05) * 0.05, 2);
+      const cod = o.tipo === 'atirantado' ? 'EC-133 ' + ATIR.montRom[pos] : 'EC-311 ' + (g.m || 'I') + (r.faixa === 'A' ? 'a' : 'b');
+      let alvo = null; if (vias.length) { let b = 0; vias.forEach((v, k) => { if (Math.abs(v - x) < Math.abs(vias[b] - x)) b = k; }); alvo = {i: b, x: vias[b], d: r2(Math.abs(vias[b] - x), 2)}; }
+      return {i, x, pos, consola: cons, dmin, n, m: g.m || 'I', feeder: g.m === 'IV', Lp, Lp0: !(g.Lp > 0), cod, alvo};
+    });
+    montaConsolas(r, o);
+    return r;
+  }
+
+  /* ---------------- consolas, redes e distâncias de segurança ---------------- */
+  const supNome = (k, r) => k === 'PE' ? 'Poste E' : k === 'PD' ? 'Poste D' : 'Postalete ' + k;
+  function polyViga(r, o) {
+    const lp = r.larguraPoste, H = o.H, d = r.depth;
+    if (o.tipo === 'atirantado') return [[-lp / 2, H], [o.L + lp / 2, H], [o.L + lp / 2, H + d], [-lp / 2, H + d]];
+    const xm = o.L / 2, half = r.l / 2, ms = AUTO.misula, prof = a => a <= ms.plano ? ms.fundo : (a <= ms.plano + ms.rampa ? ms.fundo + (d - ms.fundo) * (a - ms.plano) / ms.rampa : d);
+    const us = [half, half - ms.plano, half - ms.plano - ms.rampa, -(half - ms.plano - ms.rampa), -(half - ms.plano), -half];
+    return [[xm - half, H + d], [xm + half, H + d]].concat(us.map(u => [xm + u, H + d - prof(half - Math.abs(u))]));
+  }
+  function montaConsolas(r, o) {
+    const hw = HW[o.tipo], vias = r.vias, lp = r.larguraPoste, sis = (o.cat && o.cat.sis) || (o.tipo === 'atirantado' ? 'LP10' : 'LP300');
+    const ctx = {sis, cat: Object.assign({sis}, o.cat || {})};
+    r.postaletes = []; r.grupos.forEach((g, gi) => { for (let k = 0; k < g.n; k++) r.postaletes.push({key: 'P' + (gi + 1) + '.' + (k + 1), gi, k, x: g.x, hw, g}); });
+    const sups = {PE: {key: 'PE', poste: 0, x: 0, hw: lp / 2}, PD: {key: 'PD', poste: 1, x: o.L, hw: lp / 2}};
+    r.postaletes.forEach(p => { sups[p.key] = p; });
+    r.suportes = Object.keys(sups);
+    r.consolas = (o.consolas || []).map((c0, ci) => {
+      const c = Object.assign({sup: 'P1.1', via: 0, rede: 'auto'}, G.padrao(sis), c0), sp = sups[c.sup];
+      const out = {i: ci, c, sup: c.sup, supNome: supNome(c.sup, r), via: Math.round(c.via), n: ci + 1};
+      out.viaNome = r.viasNomes[out.via] || ('Via ' + (out.via + 1));
+      if (!sp) { out.erro = 'Suporte «' + c.sup + '» inexistente.'; return out; }
+      const xv = vias[out.via]; if (xv == null) { out.erro = 'Via inexistente.'; return out; }
+      const poste = sp.poste != null;
+      if (c.tipo !== 'reduzida' && c.tipo !== 'normal') c.tipo = poste ? 'normal' : 'reduzida';
+      const sg = poste ? (sp.poste === 0 ? 1 : -1) : (xv >= sp.x ? 1 : -1);
+      const xface = poste ? (sp.poste === 0 ? lp / 2 : o.L - lp / 2) : sp.x + sg * sp.hw;
+      const dist = sg * (xv - xface);
+      Object.assign(out, {sg, xface, dist: r2(dist, 3), xv, poste, sp, tipo: c.tipo});
+      const res = G.resolve(c, dist, ctx);
+      if (res.erro) { out.erro = res.erro; return out; }
+      res.prof = poste ? lp : 2 * sp.hw;   // profundidade do apoio (poste ou postalete): comprimento dos pernos das ferragens
+      out.res = res; out.plac = G.coloca(res, xface, sg);
+      out.hft = res.hft; out.zona = c.zona;
+      return out;
+    });
+    // comprimento dos postaletes: até 0,15 m abaixo do pino A da consola mais baixa
+    r.grupos.forEach(g => {
+      const cs = r.consolas.filter(q => q.plac && !q.poste && q.sp.gi === g.i);
+      if (cs.length) { g.LpMin = r2(Math.ceil((o.H - Math.min.apply(null, cs.map(q => q.plac.yA)) + 0.15) / 0.05 - 1e-9) * 0.05, 2); if (g.Lp0) { g.Lp = g.LpMin; g.Lp0 = false; g.LpC = true; } }
+    });
+    // redes de proteção: lado oposto à via do postalete (066, 19.1; EC-108)
+    r.redes = [];
+    r.consolas.forEach(q => {
+      if (!q.plac || q.poste) return;
+      const p = q.sp, colateral = vias.some(v => (v - p.x) * (-q.sg) > 0.01);
+      const quer = q.c.rede === 'sim' || (q.c.rede !== 'nao' && colateral);
+      q.rede = quer ? {lado: -q.sg} : null; q.colateral = colateral;
+      if (quer) {
+        const Lp = p.g.Lp, x1 = p.x - q.sg * (p.hw + REDE.afasta), x2 = x1 - q.sg * REDE.esp, h = Math.min(REDE.h, Lp);
+        r.redes.push({key: p.key, consola: q.n, lado: -q.sg, xa: Math.min(x1, x2), xb: Math.max(x1, x2), y0: o.H - Lp, y1: o.H - Lp + h, x: x1});
+      }
+    });
+    // obstáculos à terra
+    const T = [{n: 'viga', poly: polyViga(r, o)}, {n: 'Poste E', poly: [[-lp / 2, -3], [lp / 2, -3], [lp / 2, r.topo], [-lp / 2, r.topo]]}, {n: 'Poste D', poly: [[o.L - lp / 2, -3], [o.L + lp / 2, -3], [o.L + lp / 2, r.topo], [o.L - lp / 2, r.topo]]}];
+    if (o.tipo === 'atirantado') { const yT = o.H + r.depth + r.hTir; T.push({n: 'tirante E', seg: [[0, yT], [r.juncoes[0], o.H + r.depth]]}, {n: 'tirante D', seg: [[o.L, yT], [r.juncoes[1], o.H + r.depth]]}); }
+    r.postaletes.forEach(p => { T.push({n: 'postalete ' + p.key, poly: [[p.x - p.hw, o.H - p.g.Lp], [p.x + p.hw, o.H - p.g.Lp], [p.x + p.hw, o.H], [p.x - p.hw, o.H]]}); });
+    r.redes.forEach(d => T.push({n: 'rede ' + d.key, poly: [[d.xa, d.y0], [d.xb, d.y0], [d.xb, d.y1], [d.xa, d.y1]]}));
+    r.terra = T;
+    const ativas = r.consolas.filter(q => q.plac);
+    ativas.forEach(q => {
+      q.gar = SEG.guarda[q.zona] || SEG.guarda.ZT;
+      // as partes à terra das outras consolas (tirante e tubo até ao isolador) também contam
+      const outras = [].concat.apply([], ativas.filter(x => x !== q).map(x => x.plac.terra.map(t => ({n: t.n + ' da C' + x.n, seg: t.seg}))));
+      q.min = G.minimo(q.plac.vivo, T.concat(outras));
+      q.folgaViga = q.poste ? null : r2(o.H - q.plac.yB, 3);
+      q.dmin = (CONSOLA[q.sp.g ? q.sp.g.consola : 'normal'] || CONSOLA.normal).dmin;
+    });
+    // distâncias entre consolas (partes vivas e cabos de cada uma contra as da outra)
+    r.limEntre = o.minConsolas > 0 ? Number(o.minConsolas) : (SEG.guarda[(ativas[0] && ativas[0].zona) || 'ZT'] || SEG.guarda.ZT);
+    r.pares = [];
+    for (let i = 0; i < ativas.length; i++) for (let j = i + 1; j < ativas.length; j++) { const d = G.entre(ativas[i].plac, ativas[j].plac); r.pares.push(Object.assign({a: ativas[i].n, b: ativas[j].n}, d)); }
+    // implantação dos postaletes e vias colaterais
+    r.implantacao = r.postaletes.map(p => {
+      const cs = r.consolas.filter(q => q.sup === p.key && q.plac), propria = cs.length ? cs[0].via : null;
+      const colat = vias.map((v, i) => ({i, d: Math.abs(v - p.x), f: Math.abs(v - p.x) - (r.redes.some(d => d.key === p.key && (v - p.x) * d.lado > 0) ? p.hw + REDE.afasta + REDE.esp : p.hw)})).filter(q => q.i !== propria);
+      return {key: p.key, propria, dPropria: propria != null ? Math.abs(vias[propria] - p.x) : null, colateral: colat.length ? colat.reduce((a, b) => b.f < a.f ? b : a) : null};
+    });
+  }
+  /* ---------------- peças ---------------- */
+  function pecas(inp) {
+    const r = inp.inp ? inp : config(inp), o = r.inp, P = [];
+    const add = (grupo, desc, des, cod, q, obs) => P.push({grupo, desc, des, cod: cod || '', q, obs: obs || ''});
+    const pc = r.postes, mesmo = pc[0].comp === pc[1].comp && pc[0].nome === 'Poste E' && pc[1].nome === 'Poste D';
+    const detalhe = q => (q.fixo ? 'adotado' : 'mínimo') + '; enc. ' + fm(r.enc) + ' − NIV ' + fm(q.niv) + ' + ' + fm(r.topo) + ' acima do PR';
+    const addPostes = nome => { if (mesmo) add('Postes', nome + ', L = ' + fm(pc[0].comp) + ' m (' + detalhe(pc[0]) + ')', 'Poste do projeto', '', 2); else pc.forEach(q => add('Postes', nome + ' ' + q.nome + ', L = ' + fm(q.comp) + ' m (' + detalhe(q) + ')', 'Poste do projeto', '', 1)); };
+    if (o.tipo === 'atirantado') {
+      addPostes('Poste ' + r.perfil);
+      if (r.viga) add('Viga', 'Meia viga U180x70x8 · L1 = ' + fm(r.L1) + ' m (L = ' + fm(r.viga.L, 2) + ' m)', 'EC-129', r.viga.cod + ' · ' + r.viga.nom, 2);
+      add('Viga', 'Viga de união · L2 = ' + fm(Math.max(0, r.L2)) + ' m' + (r.uniao ? ' (' + r.uniao.n + ' módulos de ' + r.uniao.X + ' mm)' : ''), 'EC-130', '75186010 · 06.200.02', 1, r.uniao ? 'L = n·X + 120 mm' : 'verificar L2');
+      add('Tirantes', 'Tirante não isolado, comprimento ≥ ' + fm(r.tirante.L) + ' m (fixação ≥ L1/3 = ' + fm(r.hTir) + ' m acima da viga)', 'C-8594', '', 2, 'Mont. d');
+      const pf = r.perfilDados;
+      add('Tirantes', 'Fixação do tirante ao poste ' + r.perfil + ' · perno roscado ' + pf.perno + ' (2 por poste)', 'EC-131', pf.cod + ' · ' + pf.nom, 4, '+ cantoneiras L100x100x10 (460 e 600 mm), 1 de cada por poste');
+      r.grupos.forEach(g => {
+        add('Postaletes', 'Estrutura de suporte para ' + g.n + (g.n === 1 ? ' postalete' : ' postaletes') + ' · ' + ATIR.montagem[g.pos], 'EC-133 / EC-134', ATIR.estrutura[g.n].join(' · '), 1, 'x = ' + fm(g.x) + ' m');
+        add('Postaletes', 'Postalete tubo □120x8, L = ' + fm(g.Lp) + ' m' + (g.Lp0 ? ' (a confirmar)' : ''), 'EC-132', '75168045 · 06.600.01', g.n, 'x = ' + fm(g.x) + ' m');
+        add('Postaletes', 'Fixação do tirante ao postalete / do pé de consola (' + CONSOLA[g.consola].nome + ')', 'EC-106', '', g.n * 2, 'Mont. I e II');
+      });
+    } else {
+      addPostes(r.poste === 'geminado HE220B' ? 'Poste geminado HE220B' : 'Poste ' + r.poste);
+      const lv = r.classe;
+      if (r.desenhoViga === 'EC-307') {
+        if (r.viga === 'I') add('Viga', 'Viga completa de pórtico, ℓ = ' + fm(r.l) + ' m', 'EC-307 / EC-308', '06.200.09', 1);
+        else { add('Viga', 'Meia viga de pórtico, ℓ total = ' + fm(r.l) + ' m', 'EC-307 / EC-308', '06.200.10', 2); add('Viga', 'Ferragem de união', 'EC-307 / EC-308', '06.200.11', 2); }
+      } else {
+        add('Viga', 'Meia viga, ℓ total = ' + fm(r.l) + ' m', 'EC-309 / EC-310', '06.200.12', 2);
+        if (r.viga === 'II') add('Viga', 'Viga de união, L = ' + fm(lv && lv.Luniao ? lv.Luniao : 0) + ' m', 'EC-309 / EC-310', '06.200.13', 1);
+        add('Viga', 'Ferragem de união', 'EC-309 / EC-310', '06.200.14', r.viga === 'II' ? 4 : 2);
+      }
+      r.grupos.forEach(g => {
+        const n = g.n;
+        add('Postaletes', AUTO.montagem[g.m] + ' · x = ' + fm(g.x) + ' m', 'EC-311', '', 1, CONSOLA[g.consola].nome);
+        add('Postaletes', (g.feeder ? 'Postalete de feeder □100x100x40' : 'Postalete □100x100x40') + ', L = ' + fm(g.Lp) + ' m' + (g.Lp0 ? ' (a confirmar)' : ''), 'EC-311', g.feeder ? '06.600.16' : '06.600.15', g.feeder ? 1 : n);
+        if (!g.feeder) {
+          add('Postaletes', 'Fixação rígida (tubo 40x49, L variável)', 'EC-313', '', n);
+          add('Postaletes', 'Braçadeira para fixação rígida', 'EC-312', '05.500.27', 2 * n);
+          add('Postaletes', 'Braçadeira para fixação da fixação rígida', 'EC-312', '05.500.26', n);
+        }
+        add('Postaletes', 'Braçadeira para postalete em viga ' + (r.poste === 'geminado HE220B' ? 'geminado HE220B' : 'HE300B'), 'EC-312', r.poste === 'geminado HE220B' ? '05.500.29' : '05.500.28', AUTO.bracadeiraViga[g.m]);
+      });
+      if (r.grupos.length) P.push({grupo: 'Postaletes', desc: 'Cantoneiras L80x80x8 e parafusaria M16 de cada montagem: ver a tabela do EC-311', des: 'EC-311 / EC-391', cod: '', q: '', obs: ''});
+    }
+    r.consolas.forEach(q => { if (!q.res) return; const g = q.res.g, t = q.res.tubos;
+      add('Consolas', 'Consola ' + q.n + ' · ' + q.supNome + ' → ' + q.viaNome + ' (' + (q.tipo === 'reduzida' ? 'implantação reduzida, EC-232 + EC-234' : 'normal, EC-232') + ') · tubo ' + q.res.e.tubo + ', tirante ' + t.tuboTir + ', antibalançante ' + t.tuboAntib, 'Consolas (007)', '', 1,
+        'TL ' + fm(g.TL) + ' · KL ' + fm(g.KL) + ' · C ' + fm(q.res.reduzida ? 0 : g.C) + ' · HFT ' + fm(q.hft) + ' · ' + q.res.braco);
+      G.listaCortes(q.res).forEach(x => add('Consolas', 'Consola ' + q.n + ' · ' + x[0].toLowerCase() + ' · tubo ' + x[1] + (x[2] != null ? ', corte ' + fm(x[2], 3) + ' m' : ', corte n/d (entre eixos ver nota)'), 'Consolas (007)', '', 1, x[3]));
+      G.bomFixRigida(q.res).forEach(x => add('Consolas', 'Consola ' + q.n + ' · fixação rígida do antibalançante (montagem ' + q.res.r.apoios.montagemE6213 + ') · ' + x[0], x[1], x[2] + ' · ' + x[3], x[4], '007 §1.5.6; IT.CAT.066 §8.1.1')); });
+    if (r.redes.length) REDE.pecas.forEach(([desc, cod, nom, q]) => add('Redes de proteção', desc, 'EC-108', cod + ' · ' + nom, q * r.redes.length, r.redes.map(d => d.key).join(', ')));
+    return P;
+  }
+
+  /* ---------------- verificações de enquadramento (não são cálculo estrutural) ---------------- */
+  function verifica(inp) {
+    const r = inp.inp ? inp : config(inp), o = r.inp, C = [];
+    const ck = (desc, valor, lim, ok, estado) => C.push({desc, valor, lim, estado: estado || (ok ? 'ok' : 'nok')});
+    const gama = o.tipo === 'atirantado' ? [ATIR.min, ATIR.max] : [AUTO.min, AUTO.max];
+    ck('Vão livre dentro da gama dos desenhos', fm(r.vaoLivre) + ' m', fm(gama[0]) + ' a ' + fm(gama[1]) + ' m', !r.fora);
+    if (o.tipo === 'atirantado' && !r.fora) {
+      ck('Viga de união (L2 > 0)', fm(r.L2, 3) + ' m', '> 0', r.L2 > 0);
+      if (r.uniao) ck('Módulos da viga de união', r.uniao.n + ' × ' + r.uniao.X + ' mm', 'X = 500 ± 100 mm', Math.abs(r.uniao.X - 500) <= 100);
+      ck('Tirante: fixação acima da viga', fm(r.hTir) + ' m', '≥ L1/3', true);
+    }
+    const vias = r.vias;
+    ck('Eixos de via dentro do vão', vias.length ? fm(Math.min.apply(null, vias)) + ' a ' + fm(Math.max.apply(null, vias)) + ' m' : '—', '0 a ' + fm(o.L) + ' m', vias.every(v => v > 0 && v < o.L));
+    r.grupos.forEach((g, i) => {
+      const nome = 'Postalete ' + (i + 1);
+      ck(nome + ': dentro da viga', 'x = ' + fm(g.x) + ' m', '0 a ' + fm(o.L) + ' m', g.x > 0.3 && g.x < o.L - 0.3);
+      if (!r.consolas.some(q => q.plac && !q.poste && q.sp.gi === i)) ck(nome + ': cota mínima ao braço da consola', fm(g.dmin) + ' m', '≥ ' + fm(g.dmin) + ' m (' + CONSOLA[g.consola].nome + ')', true);
+    });
+    if (o.tipo === 'atirantado') { const u = r.grupos.filter(g => g.pos !== 'normal'); if (u.length) ck('Postaletes sob junção/tirantes: ' + u.length, 'junta mais próxima', 'EC-133 montagens II e III', true); }
+    // consolas: verificação completa da 007 (geometria e mecânica), distâncias de segurança (IT.CAT.066 8.3 e 18.1) e entre consolas
+    r.consolas.forEach(q => {
+      const nm = 'Consola ' + q.n + ' (' + q.supNome + ' → ' + q.viaNome + ')';
+      if (q.erro) { ck(nm, q.erro, 'geometria e mecânica da 007', false); return; }
+      q.res.checks.forEach(k => { const t = G.txtCheck(k); ck(nm + ': ' + k.desc, t.valor, t.lim, k.estado === 'ok', k.estado); });
+      if (q.min) ck(nm + ': guarda de ar, partes vivas → partes à terra', fm(q.min.d * 1000, 0) + ' mm (' + q.min.v + ' → ' + q.min.t + ')', '≥ ' + fm(q.gar * 1000, 0) + ' mm, estática (066, 18.1)', q.min.d >= q.gar - 0.0005);
+      if (!q.poste) ck(nm + ': folga da viga ao pino superior (B)', fm(q.folgaViga) + ' m', '≥ ' + fm(q.dmin) + ' m', q.folgaViga >= q.dmin - 0.0005);
+      else ck(nm + ': implantação do poste à via', fm(Math.abs(q.xv - (q.sp.poste ? o.L : 0))) + ' m', '≤ ' + fm(SEG.implantacaoPoste) + ' m (066, 8.3)', Math.abs(q.xv - (q.sp.poste ? o.L : 0)) <= SEG.implantacaoPoste + 1e-9);
+      if (!q.poste) ck(nm + ': rede de proteção (EC-108)', q.rede ? 'sim, lado oposto à via' : (q.colateral ? 'não' : 'sem via colateral desse lado'), q.colateral ? 'via colateral do lado oposto' : 'não exigida', !(q.colateral && !q.rede));
+    });
+    if (r.pares.length) {
+      const prox = r.pares.filter(p => p.d < 2.0), lista = prox.length ? prox : [r.pares.reduce((a, b) => b.d < a.d ? b : a)];
+      lista.sort((a, b) => a.d - b.d).forEach(p => ck('Consola ' + p.a + ' ↔ consola ' + p.b + ': partes vivas e cabos', fm(p.d * 1000, 0) + ' mm (' + p.v + ' ↔ ' + p.t + ')', '≥ ' + fm(r.limEntre * 1000, 0) + ' mm' + (o.minConsolas > 0 ? ' (definido)' : ', 066 18.1 (estática)'), p.d >= r.limEntre - 0.0005));
+    }
+    r.implantacao.forEach(im => {
+      if (im.dPropria != null) {
+        if (im.dPropria >= SEG.postaleteVia - 0.0005) ck('Postalete ' + im.key + ': distância ao eixo da via que suporta', fm(im.dPropria) + ' m', '≥ ' + fm(SEG.postaleteVia) + ' m (066, 8.3)', true);
+        else {   // 066, 8.3: pode ser inferior se a parte inferior do postalete ficar acima da guarda de ar elétrica/dinâmica do pantógrafo
+          const pp = r.postaletes.find(x => x.key === im.key), cz = r.consolas.find(q => q.sup === im.key && q.plac), gd = SEG.guardaDin[(cz && cz.zona) || 'ZT'] || SEG.guardaDin.ZT;
+          const xr = im.dPropria - pp.hw - PANT.mov, env = pantEnvTop(Math.min(Math.max(xr, 0), PANT.meia + gd - 0.001), gd), ybot = o.H - pp.g.Lp, need = PANT.hMax + env;
+          ck('Postalete ' + im.key + ': distância ao eixo da via que suporta (exceção da 066, 8.3)', fm(im.dPropria) + ' m; extremo inferior a ' + fm(ybot) + ' m', 'extremo inferior ≥ ' + fm(need) + ' m (pantógrafo a ' + fm(PANT.hMax) + ' m + gabarito dinâmico ' + fm(gd * 1000, 0) + ' mm; 066, 8.3)', ybot >= need - 0.0005);
+        }
+      }
+      if (im.colateral) ck('Postalete ' + im.key + ': à via colateral (' + r.viasNomes[im.colateral.i] + ')', fm(im.colateral.f) + ' m', 'Dcol ≥ ' + fm(SEG.Dcol, 3) + ' m (066, eq. 3)', im.colateral.f >= SEG.Dcol - 0.0005);
+    });
+    const okN = Math.abs(r.niv[0]) <= 3 && Math.abs(r.niv[1]) <= 3;
+    ck('NIV E / D (negativo = maciço abaixo do PR)', fm(r.niv[0]) + ' / ' + fm(r.niv[1]) + ' m', '|NIV| ≤ 3 m', okN);
+    r.postes.forEach(p => { if (p.fixo) ck('Poste ' + p.nome + ': comprimento adotado', fm(p.comp) + ' m', '≥ mínimo ' + fm(p.min) + ' m', p.comp >= p.min - 0.005); });
+    ck('Comprimento mínimo do poste E / D', fm(r.postes[0].min) + ' / ' + fm(r.postes[1].min) + ' m', 'enc. − NIV + H + viga + topo', true);
+    ck('Altura livre do plano de rolamento à viga', fm(o.H) + ' m', 'a definir pelo projeto', o.H > 4.5, o.H > 4.5 ? 'ok' : 'nok');
+    return C;
+  }
+
+  /* ---------------- alçado ---------------- */
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  /* intervalos (m, ao longo da viga) para as vistas de pormenor: todas as consolas, cada uma, e pares vizinhos */
+  function intervaloConsola(r, q) {
+    const lo = Math.min(q.xface, q.xv), hi = Math.max(q.xface, q.xv), apoioEsq = q.xface <= q.xv;
+    return [lo - (apoioEsq ? 0.9 : 1.4), hi + (apoioEsq ? 1.4 : 0.9)];
+  }
+  function mkFoco(r, lista, id, rotulo) {
+    let a = Math.min.apply(null, lista.map(x => x[0])), b = Math.max.apply(null, lista.map(x => x[1]));
+    if (b - a < 4.6) { const m = (a + b) / 2; a = m - 2.3; b = m + 2.3; }
+    a = Math.max(-0.4, a); b = Math.min(r.inp.L + 0.4, b); if (b - a < 3) { a = Math.max(-0.4, b - 3); }
+    return {id, a: r2(a, 3), b: r2(b, 3), rotulo};
+  }
+  function focoTodas(r) { const cs = r.consolas.filter(q => q.res && q.plac); return cs.length ? mkFoco(r, cs.map(q => intervaloConsola(r, q)), 'todas', 'Zona das consolas') : null; }
+  function focos(r) {
+    const cs = r.consolas.filter(q => q.res && q.plac).sort((a, b) => a.xface - b.xface), f = [];
+    if (!cs.length) return f;
+    f.push(focoTodas(r)); f[0].nome = cs.length > 1 ? 'Todas' : 'Zona das consolas';
+    if (cs.length > 1) {
+      cs.forEach(q => { const k = mkFoco(r, [intervaloConsola(r, q)], 'c' + q.n, 'Consola ' + q.n); k.nome = 'C' + q.n; f.push(k); });
+      for (let i = 0; i + 1 < cs.length; i++) { const k = mkFoco(r, [intervaloConsola(r, cs[i]), intervaloConsola(r, cs[i + 1])], 'c' + cs[i].n + '-' + cs[i + 1].n, 'Consolas ' + cs[i].n + ' e ' + cs[i + 1].n); k.nome = 'C' + cs[i].n + ' ↔ C' + cs[i + 1].n; f.push(k); }
+    }
+    return f;
+  }
+
+  function svg(inp, opt) {
+    const r = inp.inp ? inp : config(inp), o = r.inp; opt = Object.assign({cotas: true}, opt || {});
+    const foco = opt.foco || (opt.zoom ? focoTodas(r) : null);   // intervalo [a, b] (m) ao longo da viga: desenha a essa escala maior
+    const W = 1200, mL = foco ? 30 : 175, mR = foco ? 30 : 175, topM = 70, botM = 170;
+    const larg = foco ? foco.b - foco.a : o.L + 0.8, sx = (W - mL - mR) / larg;
+    const baixo = Math.max(-r.niv[0], -r.niv[1], 0.3) + r.enc + 0.55;
+    const alt = r.topo + baixo + 0.3, s = foco ? sx : Math.min(sx, 600 / alt);
+    const yG = topM + (r.topo + 0.15) * s, Ht = yG + baixo * s + botM, X = m => foco ? mL + (m - foco.a) * s : (W - larg * s) / 2 + (m + 0.4) * s, Y = h => yG - h * s;
+    const x0 = X(0), x1 = X(o.L), xm = (x0 + x1) / 2;
+    const out = ['<defs><pattern id="rg-hach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--solo-l)" stroke-width="1"/></pattern><pattern id="rg-malha" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0H5M0 0V5" stroke="var(--ink)" stroke-width=".7" fill="none"/></pattern></defs>'];
+    const L = (xa, ya, xb, yb, st, w, da) => out.push('<line x1="' + r2(xa, 1) + '" y1="' + r2(ya, 1) + '" x2="' + r2(xb, 1) + '" y2="' + r2(yb, 1) + '" stroke="' + (st || 'var(--ink)') + '" stroke-width="' + (w || 1.5) + '"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/>');
+    const R = (x, y, w, h, fill, st, sw) => out.push('<rect x="' + r2(x, 1) + '" y="' + r2(y, 1) + '" width="' + r2(w, 1) + '" height="' + r2(h, 1) + '" fill="' + (fill || 'none') + '" stroke="' + (st || 'var(--ink)') + '" stroke-width="' + (sw || 1.3) + '"/>');
+    const Pg = (pts, fill, st, sw) => out.push('<polygon points="' + pts.map(q => r2(q[0], 1) + ',' + r2(q[1], 1)).join(' ') + '" fill="' + (fill || 'none') + '" stroke="' + (st || 'var(--ink)') + '" stroke-width="' + (sw || 1.3) + '"/>');
+    const T = (x, y, t, c, anc) => out.push('<text x="' + r2(x, 1) + '" y="' + r2(y, 1) + '" text-anchor="' + (anc || 'middle') + '"' + (c ? ' class="' + c + '"' : '') + '>' + esc(t) + '</text>');
+    const cot = (xa, xb, y, txt, up) => { out.push('<g class="sv-cota"><line x1="' + r2(xa, 1) + '" y1="' + r2(y, 1) + '" x2="' + r2(xb, 1) + '" y2="' + r2(y, 1) + '"/><line class="tk" x1="' + r2(xa, 1) + '" y1="' + r2(y - 5, 1) + '" x2="' + r2(xa, 1) + '" y2="' + r2(y + 5, 1) + '"/><line class="tk" x1="' + r2(xb, 1) + '" y1="' + r2(y - 5, 1) + '" x2="' + r2(xb, 1) + '" y2="' + r2(y + 5, 1) + '"/></g>'); T((xa + xb) / 2, y + (up ? -6 : 14), txt, 'c b'); };
+    const cotV = (x, ya, yb, txt, lado, below) => { out.push('<g class="sv-cota"><line x1="' + r2(x, 1) + '" y1="' + r2(ya, 1) + '" x2="' + r2(x, 1) + '" y2="' + r2(yb, 1) + '"/><line class="tk" x1="' + r2(x - 5, 1) + '" y1="' + r2(ya, 1) + '" x2="' + r2(x + 5, 1) + '" y2="' + r2(ya, 1) + '"/><line class="tk" x1="' + r2(x - 5, 1) + '" y1="' + r2(yb, 1) + '" x2="' + r2(x + 5, 1) + '" y2="' + r2(yb, 1) + '"/></g>'); const len = Math.abs(yb - ya), tl = txt.length * 9.6 + 8, top = Math.min(ya, yb), bot = Math.max(ya, yb);
+      const curto = tl > len;      // texto não cabe entre as marcas: sai para fora, sem tocar nelas
+      const ty = curto ? (below ? bot + 8 + tl : top - 8) : (ya + yb) / 2;
+      out.push('<text class="c b" transform="translate(' + r2(x + (lado || -7), 1) + ',' + r2(ty, 1) + ') rotate(-90)" text-anchor="' + (curto ? 'start' : 'middle') + '">' + esc(txt) + '</text>'); };
+
+    // plano de referência (traço-ponto) e plataforma das vias
+    L(x0 - 120, yG, x1 + 120, yG, 'var(--muted)', 1, '16 4 3 4'); T(x1 + 118, yG - 5, 'PR', 'm', 'end');
+    r.vias.forEach((v, i) => {
+      const xv = X(v), gb = 0.834 * s, rh = 0.17 * s;
+      Pg([[xv - 1.55 * s, yG + rh + 0.2 * s], [xv + 1.55 * s, yG + rh + 0.2 * s], [xv + 2.1 * s, yG + rh + 0.55 * s], [xv - 2.1 * s, yG + rh + 0.55 * s]], 'var(--solo)', 'var(--solo-l)', 1);
+      R(xv - 1.3 * s, yG + rh, 2.6 * s, 0.2 * s, 'var(--insul2)', 'var(--ink)', 1);
+      [-gb, gb].forEach(dx => { R(xv + dx - 0.035 * s - 1, yG, 0.07 * s + 2, rh, 'var(--ink)', 'var(--ink)', .8); R(xv + dx - 0.07 * s, yG - 2, 0.14 * s, 3, 'var(--ink)', 'var(--ink)', .8); });
+      L(xv, Y(Math.max(0.5, Math.min(o.H - 0.2, 5.6))), xv, yG + rh + 0.55 * s + 8, 'var(--muted)', 1, '14 4 2 4');
+      const yc = Y(Math.max(1.6, Math.min(3.0, o.H - 2.4)));
+      out.push('<circle cx="' + r2(xv, 1) + '" cy="' + r2(yc, 1) + '" r="10" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.1"/>'); T(xv, yc + 4, String(i + 1), 'b');
+      T(xv, yG + rh + 0.55 * s + 28, r.viasNomes[i], 'b');
+    });
+    // pantógrafo 1950 mm e o seu gabarito elétrico dinâmico (065, 7.2), à altura do fio de contacto de cada via
+    r.vias.forEach((v, i) => {
+      const cq = r.consolas.find(q => q.via === i && q.res), hfc = cq ? cq.res.e.H : 5.5, gd = SEG.guardaDin[(cq && cq.zona) || 'ZT'] || SEG.guardaDin.ZT, xv = X(v), yt = Y(hfc);
+      const semi = PANT.prof.map(q => [q[0], q[1]]), full = semi.map(q => [xv - q[0] * s, yt - q[1] * s]).concat(semi.slice().reverse().map(q => [xv + q[0] * s, yt - q[1] * s]));
+      out.push('<polyline class="pant" points="' + full.map(q => r2(q[0], 1) + ',' + r2(q[1], 1)).join(' ') + '" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/>');
+      const env = pantContorno(gd), pe = env.map(q => [xv - q[0] * s, yt - q[1] * s]).reverse().concat(env.map(q => [xv + q[0] * s, yt - q[1] * s]));
+      out.push('<polyline class="env" points="' + pe.map(q => r2(q[0], 1) + ',' + r2(q[1], 1)).join(' ') + '" fill="none" stroke="var(--nok)" stroke-width="1.1" stroke-dasharray="6 3" opacity=".75"/>');
+    });
+    // maciços
+    const macico = (xc, n) => {
+      const yt = Y(n), h = (r.enc + 0.55) * s, bot = h / 2, top = bot, pts = [[xc - top, yt], [xc + top, yt], [xc + bot, yt + h], [xc - bot, yt + h]];   // maciço quadrado
+      Pg(pts, 'var(--solo)', 'var(--solo-l)', 1.4);
+      out.push('<polygon points="' + pts.map(q => r2(q[0], 1) + ',' + r2(q[1], 1)).join(' ') + '" fill="url(#rg-hach)" stroke="none" opacity=".7"/>');
+      L(xc - bot - 14, yt, xc + bot + 14, yt, 'var(--ink)', 1.2);                           // terreno / topo do maciço
+    };
+    macico(x0, r.niv[0]); macico(x1, r.niv[1]);
+    // postes e identificação
+    const pw = Math.max(9, r.larguraPoste * s), yTop = Y(r.topo);
+    const poste = (xc, n, p, lado) => {
+      const yb = Y(n) + r.enc * s, tf = Math.max(2.2, 0.025 * s);
+      R(xc - pw / 2, yTop, pw, yb - yTop, 'var(--metal)', 'var(--ink)', 1.3);
+      if (r.poste.indexOf('geminado') >= 0) L(xc, yTop, xc, yb, 'var(--ink)', .8);
+      else { L(xc - pw / 2 + tf, yTop, xc - pw / 2 + tf, yb, 'var(--ink)', .8); L(xc + pw / 2 - tf, yTop, xc + pw / 2 - tf, yb, 'var(--ink)', .8); }
+      R(xc - pw / 2 - 3, yTop - 5, pw + 6, 5, 'var(--ink)', 'var(--ink)', 1);                 // placa de topo
+      R(xc - pw / 2 - 9, Y(n) - 6, pw + 18, 6, 'var(--ink)', 'var(--ink)', 1);               // placa de base
+      [-1, 1].forEach(k => { R(xc + k * (pw / 2 + 5) - 2, Y(n) - 15, 4, 9, 'var(--metal)', 'var(--ink)', .9); });   // chumbadouros
+      const xt = xc + lado * (pw / 2 + 15), ym = Y(3.4);
+      out.push('<text class="nm" transform="translate(' + r2(xt, 1) + ',' + r2(ym, 1) + ') rotate(-90)" text-anchor="middle">' + esc(p.nome) + '</text>');
+      out.push('<text class="pf" transform="translate(' + r2(xt + lado * 20, 1) + ',' + r2(ym, 1) + ') rotate(-90)" text-anchor="middle">' + esc(r.perfil + ' · ' + fm(p.comp) + (p.fixo ? '' : ' mín.')) + '</text>');
+    };
+    poste(x0, r.niv[0], r.postes[0], 1); poste(x1, r.niv[1], r.postes[1], -1);
+    // viga
+    const yViga = Y(o.H + r.depth), yViga0 = Y(o.H), vh = r.depth * s;
+    const trelica = (xa, xb, ya, yb) => {
+      const pas = Math.max(9, 0.5 * s); let d = '', dv = '';
+      for (let x = xa; x + pas <= xb + 0.1; x += pas) { d += 'M' + r2(x, 1) + ' ' + r2(yb, 1) + 'L' + r2(x + pas / 2, 1) + ' ' + r2(ya, 1) + 'L' + r2(x + pas, 1) + ' ' + r2(yb, 1); dv += 'M' + r2(x, 1) + ' ' + r2(ya, 1) + 'V' + r2(yb, 1); }
+      out.push('<path d="' + d + '" fill="none" stroke="var(--ink)" stroke-width=".9" opacity=".8"/><path d="' + dv + '" fill="none" stroke="var(--ink)" stroke-width=".6" opacity=".5"/>');
+      L(xa, ya + 1.2, xb, ya + 1.2, 'var(--ink)', 2.4); L(xa, yb - 1.2, xb, yb - 1.2, 'var(--ink)', 2.4);
+    };
+    let xj0, xj1;
+    if (o.tipo === 'atirantado') {
+      const xa = x0 - pw / 2, xb = x1 + pw / 2; xj0 = X(r.juncoes[0]); xj1 = X(r.juncoes[1]);
+      R(xa, yViga, xb - xa, vh, 'var(--insul)', 'var(--ink)', 1.3); trelica(xa, xj0 - 3, yViga, yViga + vh); trelica(xj1 + 3, xb, yViga, yViga + vh);
+      R(xj0 + 3, yViga + 1, xj1 - xj0 - 6, vh - 2, 'var(--insul2)', 'var(--ink)', .8);
+      R(xj0 - 3, yViga - 2, 6, vh + 4, 'var(--ink)', 'var(--ink)', 1); R(xj1 - 3, yViga - 2, 6, vh + 4, 'var(--ink)', 'var(--ink)', 1);
+      const yT = Y(o.H + r.depth + r.hTir);
+      L(x0, yT, xj0, yViga, 'var(--ink)', 1.8); L(x1, yT, xj1, yViga, 'var(--ink)', 1.8);
+      out.push('<circle cx="' + r2(x0, 1) + '" cy="' + r2(yT, 1) + '" r="3.2" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.3"/><circle cx="' + r2(x1, 1) + '" cy="' + r2(yT, 1) + '" r="3.2" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.3"/>');
+    } else {
+      // viga autoportante com mísula (EC-308): 0,30 m nos 1,05 m de cada ponta, rampa de 2,15 m até 0,55 m
+      const half = r.l / 2, ms = AUTO.misula, dF = ms.fundo, dM = r.depth;
+      const bx = u => xm + u * s;
+      const prof = a => a <= ms.plano ? dF : (a <= ms.plano + ms.rampa ? dF + (dM - dF) * (a - ms.plano) / ms.rampa : dM);
+      const topo = [[bx(-half), yViga], [bx(half), yViga]];
+      const baixos = []; [half, half - ms.plano, half - ms.plano - ms.rampa, -(half - ms.plano - ms.rampa), -(half - ms.plano), -half].forEach(u => baixos.push([bx(u), yViga + prof(half - Math.abs(u)) * s]));
+      Pg(topo.concat(baixos), 'var(--insul)', 'var(--ink)', 1.3);
+      trelica(bx(-half + ms.plano + ms.rampa), bx(half - ms.plano - ms.rampa), yViga, yViga + vh);
+      trelica(bx(-half) + 1, bx(-half + ms.plano + ms.rampa) - 1, yViga, yViga + dF * s);
+      trelica(bx(half - ms.plano - ms.rampa) + 1, bx(half) - 1, yViga, yViga + dF * s);
+      R(xm - 14, yViga - 2, 28, vh + 4, 'var(--ink)', 'var(--ink)', 1);
+      if (r.viga === 'II' && r.desenhoViga === 'EC-309' && r.classe && r.classe.Luniao) R(xm - r.classe.Luniao / 2 * s, yViga + 1, r.classe.Luniao * s, vh - 2, 'var(--insul2)', 'var(--ink)', .8);
+    }
+    // cabo de terra aéreo
+    if (o.hCDTA > 0) {
+      [[x0, 1], [x1, -1]].forEach(([xp, sg]) => {
+        const y = Y(o.hCDTA), xe = xp + sg * 1.5 * s;
+        L(xp, y, xe, y + 14, 'var(--ink)', 1);
+        out.push('<rect x="' + r2(Math.min(xp + sg * (pw / 2 + 4), xp + sg * (pw / 2 + 32)), 1) + '" y="' + r2(y - 3, 1) + '" width="28" height="6" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1"/>');
+        T(xp + sg * (pw / 2 + 4), y - 8, 'CDTA', 'm', sg > 0 ? 'start' : 'end');
+      });
+    }
+    // postaletes
+    const hwp = HW[o.tipo] * s, tw = Math.max(6, 2 * hwp);
+    r.grupos.forEach((g, gi) => {
+      const xp = X(g.x), yBase = yViga0 + g.Lp * s;
+      const tubo = (xq, dim) => { R(xq - tw / 2, yViga0, tw, g.Lp * s, 'var(--sheet)', 'var(--ink)', 1.4); R(xq - tw / 2 + 2.2, yViga0, tw - 4.4, g.Lp * s, 'none', 'var(--muted)', .7); R(xq - tw / 2 - 1, yBase - 3, tw + 2, 3, 'var(--ink)', 'var(--ink)', 1); };
+      if (g.n > 1) for (let k = g.n - 1; k >= 1; k--) tubo(xp + k * 4, true);
+      tubo(xp, false);
+      R(xp - tw / 2 - 7, yViga0 - 5, tw + 14, 7, 'var(--ink)', 'var(--ink)', 1);         // estrutura de fixação à viga (EC-311)
+      [-1, 1].forEach(k => R(xp + k * (tw / 2 + 3) - 1.5, yViga0 - 2, 3, 5, 'var(--metal)', 'var(--ink)', .8));
+      r.consolas.filter(q => q.plac && q.sup === (r.postaletes.find(z => z.gi === gi) || {}).key).forEach(q => [q.plac.A, q.plac.B].forEach(pt => R(xp - tw / 2 - 4, Y(pt[1]) - 3, tw + 8, 6, 'var(--metal)', 'var(--ink)', 1)));   // braçadeiras dos pés da consola
+      if (opt.cotas) {
+        const ladoR = (r.redes.find(d => d.key === (r.postaletes.find(z => z.gi === gi) || {}).key) || {}).lado || 1, xl = xp - ladoR * (tw / 2 + 7);
+        out.push('<text class="b" transform="translate(' + r2(xl, 1) + ',' + r2(yViga0 + g.Lp * s / 2, 1) + ') rotate(-90)" text-anchor="middle" style="font-size:15px">' + esc('P' + (gi + 1) + (g.n > 1 ? ' ×' + g.n : '')) + '</text><text class="m" transform="translate(' + r2(xl - ladoR * -1 * 0 + (-ladoR) * 14, 1) + ',' + r2(yViga0 + g.Lp * s / 2, 1) + ') rotate(-90)" text-anchor="middle" style="font-size:12px">' + esc('Lp ' + fm(g.Lp)) + '</text>');
+        r.implantacao.filter(im => { const pp = r.postaletes.find(x => x.key === im.key); return pp && pp.gi === gi; }).forEach(im => {
+          const pp = r.postaletes.find(x => x.key === im.key), yo = Y(2.3), yc2 = Y(1.55);
+          if (im.propria != null) { const xa = X(r.vias[im.propria]); cot(Math.min(xp, xa), Math.max(xp, xa), yo, fm(im.dPropria) + (im.dPropria >= SEG.postaleteVia - 0.0005 ? ' ≥ 2,00' : ' < 2,00'), false); }
+          if (im.colateral) { const xa = X(r.vias[im.colateral.i]), xf = xp + Math.sign(xa - xp) * pp.hw * s; cot(Math.min(xf, xa), Math.max(xf, xa), yc2, fm(im.colateral.f) + ' ≥ ' + fm(SEG.Dcol, 2), false); }
+        });
+      }
+    });
+    // redes de proteção (EC-108): painel de 1,90 m, no lado do postalete oposto à via
+    r.redes.forEach(d => {
+      const w = Math.max(4, (d.xb - d.xa) * s);
+      out.push('<rect x="' + r2(X(d.xa), 1) + '" y="' + r2(Y(d.y1), 1) + '" width="' + r2(w, 1) + '" height="' + r2((d.y1 - d.y0) * s, 1) + '" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.4"/><rect x="' + r2(X(d.xa), 1) + '" y="' + r2(Y(d.y1), 1) + '" width="' + r2(w, 1) + '" height="' + r2((d.y1 - d.y0) * s, 1) + '" fill="url(#rg-malha)" opacity=".55"/>');
+      if (opt.cotas) T(X(d.x) + d.lado * 10, (Y(d.y1) + Y(d.y0)) / 2 + 4, 'rede', 'm', d.lado > 0 ? 'start' : 'end');
+    });
+    // consolas: o mesmo desenho da app Consolas (isoladores, tirante, tubo, antibalançante, braço), à escala do alçado
+    const Q = p => [X(p[0]), Y(p[1])];
+    r.consolas.forEach(q => {
+      if (!q.plac) return;
+      const P = q.plac, rp = q.res.P;
+      out.push('<g class="consola" transform="translate(' + r2(X(q.xface), 2) + ' ' + r2(Y(q.res.e.H) + s * rp.yFC, 2) + ') scale(' + r2(q.sg * s, 3) + ' ' + r2(s, 3) + ')">' + G.corpo(q.res, false) + '</g>');
+      if (foco && /^c\d+$/.test(foco.id || '') && P.B && P.D && P.A && P.ant) {   // à escala maior há espaço para nomear cada peça, com o seu tubo e o comprimento de corte
+        const ct = q.res.cortes, tb = q.res.tubos, red = q.res.reduzida;
+        const lbl = (pa, pb, f, txt, lado, anc) => { const A = Q(pa), B2 = Q(pb), dx = B2[0] - A[0], dy = B2[1] - A[1], len = Math.hypot(dx, dy) || 1; let ang = Math.atan2(dy, dx) * 180 / Math.PI; if (ang > 90 || ang < -90) ang += 180;
+          let nx = -dy / len, ny = dx / len; if (ny * lado < 0) { nx = -nx; ny = -ny; } const mx = A[0] + dx * f + nx * 15, my = A[1] + dy * f + ny * 15 + 4;
+          out.push('<text class="m pf" transform="translate(' + r2(mx, 1) + ',' + r2(my, 1) + ') rotate(' + r2(ang, 1) + ')" text-anchor="' + (anc || 'middle') + '">' + esc(txt) + '</text>'); };
+        lbl(P.B, P.D, 0.62, 'tirante ' + tb.tuboTir + (ct.TT != null ? ' · corte ' + fm(ct.TT, 3) + ' m' : ''), -1);
+        lbl(P.A, P.D, 0.62, 'tubo ' + q.res.e.tubo + ' · corte ' + fm(ct.K, 3) + ' m', 1);
+        red ? lbl(P.ant[0], P.ant[1], 0.0, 'antibalançante 30x38 · corte ' + fm(ct.L, 3) + ' m', -1, 'start') : lbl(P.ant[0], P.ant[1], 0.7, 'antibalançante ' + tb.tuboAntib + ' · corte ' + fm(ct.L, 3) + ' m', -1);
+      }
+      if (opt.cotas) {
+        const D = Q(P.D), F = Q(P.FC), B = Q(P.B), xe = q.sg > 0 ? Math.max(D[0], F[0], B[0]) : Math.min(D[0], F[0], B[0]), an = q.sg > 0 ? 'start' : 'end';
+        const est = q.res.estado, cor = est === 'nok' ? 'var(--nok)' : est === 'ok' ? 'var(--ok)' : 'var(--warn)', mk = est === 'nok' ? '✕' : est === 'ok' ? '✓' : '!';
+        const lab = 'C' + q.n + (q.tipo === 'reduzida' ? ' red.' : ''), bw = lab.length * 10.5 + 26, bx = F[0] - bw / 2, by = Math.max(D[1], B[1], F[1], Q(P.A)[1], Q(P.ant[0])[1]) + 10; q._by = by;
+        out.push('<g class="badge"><rect x="' + r2(bx, 1) + '" y="' + r2(by, 1) + '" width="' + r2(bw, 1) + '" height="22" rx="4" fill="var(--sheet)" stroke="' + cor + '" stroke-width="1.6"/><text x="' + r2(bx + 8, 1) + '" y="' + r2(by + 16, 1) + '" text-anchor="start" class="b" style="fill:' + cor + ';stroke:none">' + mk + '</text><text x="' + r2(bx + 24, 1) + '" y="' + r2(by + 16, 1) + '" text-anchor="start" class="b" style="stroke:none">' + esc(lab) + '</text></g>');
+      }
+    });
+    if (opt.cotas) {
+      const ord = r.consolas.filter(q => q.plac).sort((a, b) => X(a.xface) - X(b.xface)), pos = {}; ord.forEach((q, k) => pos[q.n] = k);
+      r.pares.filter(p => p.p && p.q && Math.abs(pos[p.a] - pos[p.b]) === 1).filter(p => !foco || (X(p.p[0]) + X(p.q[0])) / 2 > 70 && (X(p.p[0]) + X(p.q[0])) / 2 < W - 70).forEach(p => {
+        const a = Q(p.p), b = Q(p.q), okp = p.d >= r.limEntre - 0.0005, cor = okp ? 'var(--ok)' : 'var(--nok)', txt = 'C' + p.a + '↔C' + p.b + ' ' + fm(p.d * 1000, 0) + ' mm', w = txt.length * 9.2 + 14, cx = (a[0] + b[0]) / 2, cy = Math.max((r.consolas.find(c => c.n === p.a) || {})._by || a[1], (r.consolas.find(c => c.n === p.b) || {})._by || b[1]) + 44;
+        out.push('<g class="sv-cota"><line x1="' + r2(a[0], 1) + '" y1="' + r2(a[1], 1) + '" x2="' + r2(b[0], 1) + '" y2="' + r2(b[1], 1) + '" stroke="' + cor + '" stroke-dasharray="3 2" stroke-width="1.4"/><line x1="' + r2(a[0], 1) + '" y1="' + r2(a[1], 1) + '" x2="' + r2(a[0], 1) + '" y2="' + r2(cy - 12, 1) + '" stroke="' + cor + '" stroke-width=".8" stroke-dasharray="1 3"/><line x1="' + r2(b[0], 1) + '" y1="' + r2(b[1], 1) + '" x2="' + r2(b[0], 1) + '" y2="' + r2(cy - 12, 1) + '" stroke="' + cor + '" stroke-width=".8" stroke-dasharray="1 3"/></g>');
+        out.push('<g class="badge"><rect x="' + r2(cx - w / 2, 1) + '" y="' + r2(cy - 14, 1) + '" width="' + r2(w, 1) + '" height="20" rx="4" fill="var(--sheet)" stroke="' + cor + '" stroke-width="1.4"/><text x="' + r2(cx, 1) + '" y="' + r2(cy + 1, 1) + '" text-anchor="middle" style="fill:' + cor + ';stroke:none;font-size:14px">' + esc(txt) + '</text></g>');
+      });
+    }
+    // cotas
+    if (opt.cotas) {
+      const yc = 40;
+      if (o.tipo === 'atirantado') {
+        cot(x0, xj0, yc, 'L1 = ' + fm(r.L1), true); cot(xj0, xj1, yc, 'L2 = ' + fm(Math.max(0, r.L2)), true); cot(xj1, x1, yc, 'L1 = ' + fm(r.L1), true);
+        { const xt = x0 + pw / 2 + 24, ya = Y(o.H + r.depth + r.hTir); out.push('<g class="sv-cota"><line x1="' + r2(xt, 1) + '" y1="' + r2(ya, 1) + '" x2="' + r2(xt, 1) + '" y2="' + r2(yViga, 1) + '"/><line class="tk" x1="' + r2(xt - 5, 1) + '" y1="' + r2(ya, 1) + '" x2="' + r2(xt + 5, 1) + '" y2="' + r2(ya, 1) + '"/><line class="tk" x1="' + r2(xt - 5, 1) + '" y1="' + r2(yViga, 1) + '" x2="' + r2(xt + 5, 1) + '" y2="' + r2(yViga, 1) + '"/></g>'); T(xt + 8, (ya + yViga) / 2 + 5, '≥ ' + fm(r.hTir), 'c', 'start'); }
+      } else { cot(x0, x1, yc, 'viga ℓ = ' + fm(r.l) + ' · N = ' + (r.classe ? r.classe.N : '—'), true); }
+      [[x0, -1, 0], [x1, 1, 1]].forEach(([xp, sg, k]) => {
+        const e = pw / 2 + 26; let c = 0;
+        if (o.hCDTA > 0) cotV(xp + sg * (e + 30 * c++), yG, Y(o.hCDTA), fm(o.hCDTA), sg * -7);
+        cotV(xp + sg * (e + 30 * c++), yG, yViga0, 'H = ' + fm(o.H), sg * -7);
+        if (Math.abs(r.niv[k]) > 1e-9) cotV(xp + sg * (e + 30 * c++), yG, Y(r.niv[k]), 'NIV = ' + fm(r.niv[k]), sg * -7);
+        cotV(xp + sg * (e + 30 * c++), Y(r.niv[k]), Y(r.niv[k]) + r.enc * s, 'Enc ' + fm(r.enc), sg * -7, true);
+      });
+      r.postes.forEach((p, k) => { const xp = k ? x1 : x0, yy = Y(p.niv) + (r.enc + 0.55) * s; if (o.macico) { T(xp, yy + 20, o.macico, 'nm'); T(xp, yy + 38, 'NIV = ' + fm(p.niv), 'm'); } else T(xp, yy + 20, 'NIV = ' + fm(p.niv), 'm'); });
+      // cadeia de cotas: eixo do poste → eixos de via → eixo do poste
+      const yb = yG + baixo * s + 62;
+      const marcas = r.vias.slice().sort((a, b) => a - b); let xa = 0;
+      marcas.forEach(m => { if (m - xa < 0.05) return; cot(X(xa), X(m), yb, fm(m - xa), false); xa = m; });
+      cot(X(xa), X(o.L), yb, fm(o.L - xa), false);
+      cot(x0, x1, yb + 30, fm(o.L) + ' (eixo a eixo) · vão livre ' + fm(r.vaoLivre), false);
+    }
+    if (opt.cotas) {
+      const yl = Ht - 22, it = [['✓', 'var(--ok)', 'consola verifica'], ['✕', 'var(--nok)', 'não verifica'], ['! ', 'var(--warn)', 'por verificar']]; let xl = mL;
+      it.forEach(q => { out.push('<rect x="' + xl + '" y="' + (yl - 14) + '" width="20" height="18" rx="3" fill="var(--sheet)" stroke="' + q[1] + '" stroke-width="1.5"/><text x="' + (xl + 10) + '" y="' + (yl) + '" text-anchor="middle" class="b" style="fill:' + q[1] + ';stroke:none;font-size:13px">' + q[0] + '</text><text x="' + (xl + 26) + '" y="' + yl + '" class="m" text-anchor="start" style="font-size:13px">' + q[2] + '</text>'); xl += 26 + q[2].length * 7.6 + 18; });
+      out.push('<path d="M' + xl + ' ' + (yl - 5) + 'h26" stroke="var(--nok)" stroke-width="1.2" stroke-dasharray="6 3" opacity=".8"/><text x="' + (xl + 32) + '" y="' + yl + '" class="m" text-anchor="start" style="font-size:13px">gabarito elétrico dinâmico do pantógrafo 1950 (IT.CAT.065)</text>');
+    }
+    let vb = '0 0 ' + W + ' ' + r2(Ht, 0), rotulo = 'Alçado do pórtico rígido';
+    if (foco) {   // pormenor à escala maior: da viga às consolas, às distâncias entre consolas e aos postaletes
+      const bs = r.consolas.filter(q => q._by && q.xv >= foco.a - 1.5 && q.xface <= foco.b + 1.5).map(q => q._by), yb = (bs.length ? Math.max.apply(null, bs) + 70 : Y(3)), ya = Math.max(0, yViga - 26);
+      vb = '0 ' + r2(ya, 0) + ' ' + W + ' ' + r2(yb - ya, 0); rotulo = (foco.rotulo || 'Zona das consolas') + ' do pórtico rígido (pormenor)';
+    }
+    return '<svg viewBox="' + vb + '" role="img" aria-label="' + rotulo + '" xmlns="http://www.w3.org/2000/svg">' + out.join('') + '</svg>';
+  }
+
+  /* ---------------- folha do caderno ---------------- */
+  function folha(inp, nome, svgStr, svgZoomStr) {
+    const r = config(inp), o = r.inp; if (r.erro && r.fora) return null;
+    const C = verifica(r), P = pecas(r), est = C.some(c => c.estado === 'nok') ? 'nok' : (C.some(c => c.estado === 'falta') ? 'falta' : 'ok'), ok = est === 'ok';
+    const cotas = [['Vão', fm(o.L), 'Eixo a eixo (livre ' + fm(r.vaoLivre) + ')']];
+    if (o.tipo === 'atirantado') cotas.push(['L1', fm(r.L1), 'Meia viga'], ['L2', fm(r.L2, 3), 'Viga de união (vão livre − 2·L1 − 0,12)'], ['Tirante', fm(r.tirante.L), 'Comprimento mínimo (fixação ≥ L1/3)']);
+    else { cotas.push(['ℓ', fm(r.l), 'Comprimento da viga']); if (r.classe) cotas.push(['N', String(r.classe.N), 'Módulos (' + r.classe.tabela + ')'], ['C.FL', String(r.classe.cfl), 'Contra-flecha (cm)']); }
+    cotas.push(['H', fm(o.H), 'Plano de rolamento à face inferior da viga'], ['NIV E / D', fm(r.niv[0]) + ' / ' + fm(r.niv[1]), 'Topo do maciço ao PR (− = abaixo)'], ['Poste E / D', fm(r.postes[0].comp) + ' / ' + fm(r.postes[1].comp), r.postes[0].fixo ? 'Comprimento adotado (m)' : 'Comprimento mínimo (m)']);
+    r.grupos.forEach((g, i) => cotas.push(['P' + (i + 1) + ' · x', fm(g.x), g.n + (g.n === 1 ? ' postalete' : ' postaletes') + ', Lp ' + fm(g.Lp) + ' m, ' + CONSOLA[g.consola].nome]));
+    const dados = [['Tipo', o.tipo === 'atirantado' ? 'Rígido atirantado' : 'Rígido autoportante LP300'], ['Postes', r.perfil], ['Vão eixo a eixo', fm(o.L) + ' m'], ['Vão livre', fm(r.vaoLivre) + ' m'], ['Vias', String(r.vias.length) + ' · ' + r.viasNomes.join(', ')], ['Postaletes', String(r.grupos.reduce((s, g) => s + g.n, 0))], ['Consolas', String(r.consolas.length)], ['Redes de proteção', String(r.redes.length)]];
+    if (o.tipo === 'atirantado') dados.push(['Meia viga', fm(r.L1) + ' m'], ['Viga de união', fm(Math.max(0, r.L2)) + ' m']); else dados.push(['Viga', r.desenhoViga + ', montagem ' + r.viga]);
+    // quadros no molde do caderno: postes e maciços; equipamentos
+    const tPostes = {titulo: 'Postes e maciços', cab: ['Poste', 'Perfil / comprimento', 'Maciço', 'NIV (m)'], linhas: r.postes.map(p => [p.nome, r.perfil + '/' + fm(p.comp) + (p.fixo ? '' : ' (mín.)'), o.macico || '—', fm(p.niv)])};
+    const eq = [];
+    if (o.tipo === 'atirantado') {
+      eq.push(['Meias vigas', 'EC-129', 'L1 = ' + fm(r.L1), '×2']); eq.push(['Viga de união', 'EC-130', 'L2 = ' + fm(Math.max(0, r.L2)), '×1']); eq.push(['Tirantes não isolados', 'C-8594', 'L ≥ ' + fm(r.tirante.L), '×2']); eq.push(['Fixação dos tirantes', 'EC-131', r.perfil, '×2']);
+    } else {
+      eq.push(['Viga pórtico autoportante', r.desenhoViga, r.viga, 'L = ' + fm(r.l)]);
+      if (r.classe && r.classe.Luniao && r.viga === 'II') eq.push(['Viga de união', 'EC-310', '', 'L = ' + fm(r.classe.Luniao)]);
+    }
+    r.grupos.forEach((g, i) => eq.push(['Postalete P' + (i + 1) + (g.n > 1 ? ' ×' + g.n : ''), g.cod.split(' ')[0], g.cod.split(' ')[1] || '', 'L = ' + fm(g.Lp) + ' · x = ' + fm(g.x)]));
+    const pc = x => x == null ? '—' : fm(x, 0);
+    const tCortes = {titulo: 'Comprimentos de corte dos tubos (por consola)', cls: 'tcort', cab: ['Consola', 'Peça', 'Tubo', 'Corte (m)', 'Nota'],
+      linhas: [].concat.apply([], r.consolas.filter(q => q.res).map(q => G.listaCortes(q.res).map((x, i) => [i ? '' : 'C' + q.n + ' · ' + q.supNome + ' → ' + q.viaNome, x[0], x[1], x[2] != null ? fm(x[2], 3) : '—', x[3]])))};
+    const tCons = {titulo: 'Consolas', cls: 'tcons', cab: ['Consola', 'Suporte → via', 'Tipo', 'H', 'D', 'E', 'F', 'A', 'HFT', 'TL', 'KL', 'C', 'Tubos T / K / A', 'σ % T / K / A', 'Estado'],
+      linhas: r.consolas.map(q => q.res ? ['C' + q.n, q.supNome + ' → ' + q.viaNome, q.tipo === 'reduzida' ? 'Impl. reduzida' : 'Normal', fm(q.c.H), fm(q.c.D), fm(q.c.E), fm(q.c.F), fm(q.c.A), fm(q.hft), fm(q.res.g.TL), fm(q.res.g.KL), fm(q.res.reduzida ? 0 : q.res.g.C), q.res.tubos.tuboTir + ' / ' + q.res.e.tubo + ' / ' + (q.tipo === 'reduzida' ? '—' : q.res.tubos.tuboAntib), pc(q.res.util.tirante) + ' / ' + pc(q.res.util.tubo) + ' / ' + pc(q.res.util.antib), q.res.estado === 'ok' ? 'Verifica' : q.res.estado === 'nok' ? 'Não verifica' : 'Parcial'] : ['C' + q.n, q.supNome + ' → ' + q.viaNome, '', '—', '—', '—', '—', '—', '—', '—', '—', '—', '—', '—', q.erro || ''])};
+    const detalhes = r.consolas.filter(q => q.res).map(q => ({titulo: 'Consola ' + q.n + ' · ' + q.supNome + ' → ' + q.viaNome + (q.tipo === 'reduzida' ? ' (implantação reduzida)' : ''), estado: q.res.estado, svg: G.detalhe(q.res, {apoio: q.supNome}),
+      nota: q.res.carg ? 'Cargas P = ' + fm(q.res.carg.P, 0) + ', S = ' + fm(q.res.carg.S, 0) + ', C = ' + fm(q.res.carg.C, 0) + ' daN (' + q.res.carg.origem + ')' : 'Sem cargas definidas'}));
+    const tEq = {titulo: 'Equipamentos', cab: ['Equipamento', 'Desenho', 'Ref.', 'Observações'], linhas: eq};
+    const tPecas = {titulo: 'Lista de peças para preparação de obra', cab: ['Grupo', 'Peça', 'Desenho', 'Código', 'Qtd'], linhas: P.map(p => [p.grupo, p.desc + (p.obs ? ' — ' + p.obs : ''), p.des, p.cod || '—', String(p.q)])};
+    return {app: 'rigido', titulo: nome || ('Pórtico rígido, vão ' + fm(o.L) + ' m'), subt: (o.tipo === 'atirantado' ? 'Pórtico rígido atirantado · ' + r.perfil : 'Pórtico rígido autoportante LP300 · ' + r.perfil),
+      norma: o.tipo === 'atirantado' ? 'EC-128 a EC-134 · desenhos-tipo IP' : 'EC-307 a EC-313 · LP300 · desenhos-tipo IP',
+      estado: est, util: null, dados, cotas, detalhes,
+      tabelas: r.consolas.length ? [tPostes, tCons, tCortes, tEq, tPecas] : [tPostes, tEq, tPecas],
+      checks: C, avisos: ['Representação gráfica para preparação de obra. Postes, vigas e ferragens são os dos desenhos-tipo da IP; não há dimensionamento. Consolas verificadas pela GR.IT.CAT.007 (geometria e mecânica, com as cargas indicadas); implantação reduzida (EC-232 + EC-234, EC-365 IV) com verificações próprias (C = 0, isolador do antibalançante EC-363); distâncias de segurança pela IT.CAT.066 (8.3 e 18.1) e redes pelo EC-108. Confirmar H e o comprimento dos postaletes com o projeto de catenária.'].concat(r.grupos.some(g => g.Lp0) ? ['O comprimento dos postaletes foi estimado (mínimo + 1,60 m): confirmar com a consola e o sistema de catenária.'] : []),
+      svg: svgStr || svg(r), svgZoom: r.consolas.length ? (svgZoomStr || svg(r, {zoom: true})) : null, caso: JSON.parse(JSON.stringify(o))};
+  }
+
+  return {ATIR, AUTO, PERFIS, CONSOLA, SEG, PANT, pantEnvTop, pantContorno, REDE, ENC, G, padrao, viasX, classeAtir, classeAuto, modulosUniao, config, pecas, verifica, svg, focos, folha, fm};
+});
+
+
+</script>
+<script>
+(function(){
+'use strict';
+const R = Rigido, $ = id => document.getElementById(id), fm = R.fm;
+const novoId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+let S = R.padrao('atirantado'); S.id = novoId();
+const num = (s, d) => { const v = parseFloat(String(s).replace(',', '.')); return isFinite(v) ? v : d; };
+const BASEA = R.padrao('atirantado'), BASEB = R.padrao('autoportante');
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function preencher(){
+  $('tipo').value = S.tipo; $('L').value = fm(S.L); $('H').value = fm(S.H);
+  const ops = S.tipo === 'atirantado' ? ['HE320B','HE360B','HE400B'] : ['auto','HE300B','HE320B','HE360B','HE400B','geminado HE220B'];
+  $('perfil').innerHTML = ops.map(o => '<option value="'+o+'">'+(o==='auto'?'Automático (HE300B / geminado HE220B)':o)+'</option>').join(''); if (ops.indexOf(S.perfil) < 0) S.perfil = ops[S.tipo==='atirantado'?1:0]; $('perfil').value = S.perfil;
+  $('NivE').value = fm(S.NivE); $('NivD').value = fm(S.NivD); $('dtp').value = fm(S.dtp); $('hCDTA').value = S.hCDTA > 0 ? fm(S.hCDTA) : ''; $('Lposte').value = S.Lposte > 0 ? fm(S.Lposte) : '';
+  $('nomeE').value = S.nomeE || ''; $('nomeD').value = S.nomeD || ''; $('macico').value = S.macico || ''; $('nomesVias').value = S.nomesVias || '';
+  $('nvias').value = S.nvias; $('entre').value = fm(S.entre); $('desloc').value = fm(S.desloc || 0);
+  $('n-tipo').textContent = S.tipo === 'atirantado' ? 'Vão livre de 11,20 a 25,20 m. Poste HE 320B, 360B ou 400B conforme o projeto; só muda o perno de fixação do tirante.' : 'Vão livre de 9,30 a 30,30 m. Postes HE300B até 19,80 m e geminados HE220B acima, ou o perfil que o projeto indicar.';
+  const ct = S.cat || {}; $('csis').value = ct.sis || 'LP300'; $('cva').value = ct.vaoA > 0 ? fm(ct.vaoA, 1) : ''; $('cvb').value = ct.vaoB > 0 && ct.vaoB !== ct.vaoA ? fm(ct.vaoB, 1) : ''; $('craio').value = ct.raio > 0 ? fm(ct.raio, 0) : ''; $('clado').value = ct.lado || 'ext'; $('cmin').value = S.minConsolas > 0 ? fm(S.minConsolas, 3) : '';
+  listaPl(); listaCons();
+}
+function listaPl(){
+  $('pls').innerHTML = S.postaletes.map((g, i) => '<div class="pl" data-i="'+i+'"><div class="tit"><span>Postalete '+(i+1)+'</span><button class="x" type="button" data-a="rm" title="Remover">×</button></div>'
+   +'<div><small>Posição x (m)</small><input type="text" data-k="x" value="'+fm(g.x)+'" inputmode="decimal"></div>'
+   +(S.tipo==='atirantado'
+      ? '<div><small>Postaletes no grupo</small><select data-k="n">'+[1,2,3].map(n=>'<option'+(g.n===n?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+        +'<div><small>Montagem (EC-133)</small><select data-k="pos">'+Object.keys(R.ATIR.montagem).map(k=>'<option value="'+k+'"'+((g.pos||'normal')===k?' selected':'')+'>'+R.ATIR.montagem[k]+'</option>').join('')+'</select></div>'
+      : '<div><small>Montagem (EC-311)</small><select data-k="m">'+Object.keys(R.AUTO.montagem).map(k=>'<option value="'+k+'"'+((g.m||'I')===k?' selected':'')+'>'+R.AUTO.montagem[k]+'</option>').join('')+'</select></div><div></div>')
+   +'<div><small>Consola</small><select data-k="consola"><option value="normal"'+(g.consola==='normal'?' selected':'')+'>Abertura normal</option><option value="alta"'+(g.consola==='alta'?' selected':'')+'>Consola alta</option></select></div>'
+   +'<div><small>Comprimento Lp (m)</small><input type="text" data-k="Lp" value="'+(g.Lp>0?fm(g.Lp):'')+'" placeholder="auto" inputmode="decimal"></div></div>').join('') || '<p class="nota">Sem postaletes.</p>';
+}
+const BRACOS = [['IV','EC-114 Mont. IV (LP300)'],['V','EC-114 Mont. V (LP300 SLA)'],['IV6','EC-369 Ie (LP300, antib. a 0,60)'],['I','EC-114 Mont. I (LP10/12)'],['II','EC-114 Mont. II (LP10/12 SLA)']];
+function nearestVia(x){ const v = R.viasX(S); let b = 0; v.forEach((q,i) => { if (Math.abs(q-x) < Math.abs(v[b]-x)) b = i; }); return b; }
+function listaCons(){
+  const r = R.config(S), sups = r.suportes || [], nomes = r.viasNomes || [];
+  const sel = (k, v, ops) => '<select data-k="'+k+'">'+ops.map(o => '<option value="'+o[0]+'"'+(String(v)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+  const nm = k => k==='PE'?'Poste E':k==='PD'?'Poste D':'Postalete '+k;
+  $('cons').innerHTML = S.consolas.map((c, i) => '<div class="pl cs" data-i="'+i+'"><div class="tit"><span>Consola '+(i+1)+'</span><button class="x" type="button" data-a="rm" title="Remover">×</button></div>'
+    +'<div><small>Suporte</small>'+sel('sup', c.sup, sups.map(k => [k, nm(k)]))+'</div>'
+    +'<div><small>Via</small>'+sel('via', c.via, nomes.map((n, j) => [j, n]))+'</div>'
+    +'<div><small>Tipo</small>'+sel('tipo', c.tipo==='reduzida'?'reduzida':'normal', [['normal','Normal (EC-232)'],['reduzida','Implantação reduzida (EC-232 + EC-234)']])+'</div>'
+    +'<div><small>Braço de chamada</small>'+sel('braco', c.braco, BRACOS)+'</div>'
+    +['H','E','A','F','D'].map(k => '<div><small>'+k+' (m)</small><input type="text" data-k="'+k+'" value="'+fm(c[k])+'" inputmode="decimal"></div>').join('')
+    +'<div><small>Zona</small>'+sel('zona', c.zona||'ZT', [['ZT','Terrestre'],['ZM','Marítima']])+'</div>'
+    +['P','S','C'].map(k => '<div><small>'+k+' (daN) à mão</small><input type="text" data-k="'+k+'" value="'+(c[k]!=null&&c[k]!==''?fm(+c[k],1):'')+'" placeholder="catenária" inputmode="decimal"></div>').join('')
+    +'<div><small>Rede de proteção</small>'+sel('rede', c.rede||'auto', [['auto','Automática'],['sim','Sim'],['nao','Não']])+'</div>'
+    +'<div class="rs"></div></div>').join('') || '<p class="nota">Sem consolas.</p>';
+}
+const PAPEL='--ok:#17744a;--nok:#b3261e;--warn:#8a5a00;--sheet:#ffffff;--ink:#13202b;--muted:#5a6773;--line:#cdd5dc;--cota:#1d5f94;--insul:#dbe6ee;--insul2:#b9c8d3;--metal:#9fb0bd;--solo:#d9cfbf;--solo-l:#8a7b66;';
+function renderSvgFolha(inp, tela, opt){
+  const CSS='.fx text{font-family:"IBM Plex Mono",Consolas,"Courier New",monospace;fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:3px;stroke-linejoin:round;font-size:17px}.fx text.c{fill:var(--cota)}.fx text.m{fill:var(--muted)}.fx text.b{font-weight:500;font-size:18px}.fx text.nm{font-weight:600;font-size:24px;font-family:\'Barlow Condensed\',\'Arial Narrow\',Arial,sans-serif}.fx text.pf{font-size:16px}.fx .sv-cota line{stroke:var(--cota);stroke-width:1;fill:none}.fx .sv-cota .tk{stroke-width:1.6}';
+  return R.svg(inp, opt).replace('<svg ','<svg class="fx" style="'+(tela?'background:var(--sheet)':PAPEL+'background:#fff')+';display:block;width:100%;height:auto" ').replace(/(<svg[^>]*>)/,'$1<style>'+CSS+'</style>');
+}
+/* ---- visualizador: zoom (botões, Ctrl+roda, duplo clique, pinça), arrastar e ecrã inteiro ---- */
+function vzIni(box){
+  const st = {key:null, base:null, vb:null}, host = box.querySelector('.folha > div'), pts = new Map(); let ult = null;
+  const sv = () => host.querySelector('svg');
+  const aplica = () => { const e = sv(); if (!e) return; e.setAttribute('viewBox', st.vb.map(x => Math.round(x*100)/100).join(' ')); box.classList.toggle('zm', st.vb[2] < st.base[2]*0.995); };
+  const zoom = (f, cx, cy) => { const e = sv(); if (!e) return; const b = st.base; let w = st.vb[2]*f; w = Math.max(b[2]/24, Math.min(b[2]*1.15, w)); f = w/st.vb[2];
+    const p = cx == null ? [st.vb[0]+st.vb[2]/2, st.vb[1]+st.vb[3]/2] : [cx, cy];
+    st.vb = [p[0]-(p[0]-st.vb[0])*f, p[1]-(p[1]-st.vb[1])*f, st.vb[2]*f, st.vb[3]*f]; cj(); aplica(); };
+  const cj = () => { const b = st.base, v = st.vb; v[0] = Math.max(b[0]-b[2]*0.25, Math.min(b[0]+b[2]*1.25-v[2], v[0])); v[1] = Math.max(b[1]-b[3]*0.25, Math.min(b[1]+b[3]*1.25-v[3], v[1])); };
+  const uc = (x, y) => { const e = sv(), m = e.getScreenCTM(); if (!m) return [st.vb[0], st.vb[1]]; const q = e.createSVGPoint(); q.x = x; q.y = y; const r = q.matrixTransform(m.inverse()); return [r.x, r.y]; };
+  box.vzRender = () => { const e = sv(); if (!e) return; const b = e.getAttribute('viewBox').split(/[\s,]+/).map(Number), k = b.join(); if (st.key !== k) { st.key = k; st.base = b; st.vb = b.slice(); } aplica(); };
+  box.vzFit = () => { if (st.base) { st.vb = st.base.slice(); aplica(); } };
+  const sair = () => { box.classList.remove('full'); document.body.style.overflow = ''; box.querySelector('[data-a=full]').textContent = 'Ampliar'; };
+  box.querySelectorAll('.vzb [data-a]').forEach(bt => bt.addEventListener('click', () => { const a = bt.dataset.a;
+    if (a === 'in') zoom(1/1.5); else if (a === 'out') zoom(1.5); else if (a === 'fit') box.vzFit();
+    else if (a === 'full') { const on = !box.classList.contains('full'); if (on) { box.classList.add('full'); document.body.style.overflow = 'hidden'; bt.textContent = 'Fechar'; } else sair(); setTimeout(() => box.vzFit(), 30); } }));
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && box.classList.contains('full')) { sair(); box.vzFit(); } });
+  host.addEventListener('wheel', ev => { if (!(ev.ctrlKey || ev.metaKey || box.classList.contains('full'))) return; ev.preventDefault(); const c = uc(ev.clientX, ev.clientY); zoom(ev.deltaY < 0 ? 1/1.2 : 1.2, c[0], c[1]); }, {passive:false});
+  host.addEventListener('dblclick', ev => { if (box.classList.contains('zm')) box.vzFit(); else { const c = uc(ev.clientX, ev.clientY); zoom(1/2.5, c[0], c[1]); } });
+  host.addEventListener('pointerdown', ev => { if (!box.classList.contains('zm') && ev.pointerType !== 'mouse') return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]); ult = null; try{ host.setPointerCapture(ev.pointerId); }catch(x){} box.classList.add('mv'); });
+  host.addEventListener('pointermove', ev => { if (!pts.has(ev.pointerId)) return; const o = pts.get(ev.pointerId), e = sv(); if (!e) return;
+    if (pts.size === 2) { const k = [...pts.keys()], a = pts.get(k[0]), b2 = pts.get(k[1]); pts.set(ev.pointerId, [ev.clientX, ev.clientY]); const a2 = pts.get(k[0]), bb = pts.get(k[1]), d0 = Math.hypot(a[0]-b2[0], a[1]-b2[1]), d1 = Math.hypot(a2[0]-bb[0], a2[1]-bb[1]); if (d0 > 0 && d1 > 0) { const c = uc((a2[0]+bb[0])/2, (a2[1]+bb[1])/2); zoom(d0/d1, c[0], c[1]); } return; }
+    pts.set(ev.pointerId, [ev.clientX, ev.clientY]); const m = e.getScreenCTM(); if (!m || !box.classList.contains('zm')) return;
+    st.vb[0] -= (ev.clientX-o[0])/m.a; st.vb[1] -= (ev.clientY-o[1])/m.d; cj(); aplica(); });
+  const fim = ev => { pts.delete(ev.pointerId); if (!pts.size) box.classList.remove('mv'); };
+  host.addEventListener('pointerup', fim); host.addEventListener('pointercancel', fim);
+}
+let FOCO = 'todas';
+function fichas(r){
+  const fs = r.consolas.length ? R.focos(r) : [], el = $('focos');
+  if (!fs.some(f => f.id === FOCO)) FOCO = 'todas';
+  el.innerHTML = fs.length > 1 ? fs.map(f => '<button type="button" data-f="'+f.id+'" class="'+(f.id===FOCO?'on':'')+'">'+esc(f.nome)+'</button>').join('') : '';
+  return fs.find(f => f.id === FOCO) || fs[0] || null;
+}
+$('focos').addEventListener('click', ev => { const b = ev.target.closest('button[data-f]'); if (!b) return; FOCO = b.dataset.f; calcular(); });
+vzIni($('vz-svg')); vzIni($('vz-zoom'));
+const TXT = {ok:'Verifica', nok:'Não verifica', falta:'Por verificar'};
+function cartoes(r, C){
+  const linha = c => '<tr><td><i class="'+(c.estado==='ok'?'':c.estado)+'"></i>'+esc(c.desc)+'</td><td class="v">'+esc(c.valor)+'</td><td class="l">'+esc(c.lim)+'</td></tr>';
+  let h = r.consolas.map(q => {
+    const nm = 'Consola '+q.n+' ('+q.supNome+' → '+q.viaNome+')';
+    if (q.erro || !q.res) return '<div class="cc nok"><div class="cch"><h4>Consola '+q.n+' · '+esc(q.supNome)+' → '+esc(q.viaNome)+'</h4><span class="tg nok">Erro</span></div><p class="nota">'+esc(q.erro||'')+'</p></div>';
+    const cs = C.filter(c => c.desc.indexOf(nm+': ')===0).map(c => Object.assign({}, c, {desc: c.desc.slice(nm.length+2)})), st = cs.some(c=>c.estado==='nok')?'nok':(cs.some(c=>c.estado==='falta')?'falta':'ok');
+    const cg = q.res.carg;
+    return '<div class="cc '+st+'"><div class="cch"><h4>Consola '+q.n+' · '+esc(q.supNome)+' → '+esc(q.viaNome)+'</h4><span class="tg '+st+'">'+TXT[st]+'</span><span class="nota">'+(q.tipo==='reduzida'?'Implantação reduzida':'Normal')+' · '+esc(q.res.braco)+' · tubos T '+q.res.tubos.tuboTir+' / K '+q.res.e.tubo+(q.tipo==='reduzida'?'':' / A '+q.res.tubos.tuboAntib)+'</span></div>'
+      +'<div class="ccb"><div class="ccf">'+R.G.detalhe(q.res, {apoio: q.supNome})+'</div><div class="cct"><div class="cortes"><h5>Comprimentos de corte</h5><table>'+R.G.listaCortes(q.res).map(x=>'<tr><td>'+x[0]+' <span class="tb">'+x[1]+'</span></td><td class="v">'+(x[2]!=null?fm(x[2],3)+' m':'—')+'</td><td class="n2">'+esc(x[3])+'</td></tr>').join('')+'</table></div><table>'+cs.map(linha).join('')+'</table>'
+      +(q.tipo==='reduzida'?'<p class="nota" style="margin:6px 0 0">Implantação reduzida (EC-232 + EC-234, EC-365 mont. IV): o antibalançante isolado (isolador EC-363) vai fixo ao postalete e a força no FC passa para ele (C = 0). Por isso não há Gb nem cotas C: verificam-se o tirante e o tubo com C = 0, o ângulo α, a guarda de ar do isolador e as distâncias. O antibalançante é solução-tipo da IP, que a 007 não calcula.</p>':'')+'<p class="nota" style="margin:6px 0 0">'+(cg?'Cargas P '+fm(cg.P,1)+' · S '+fm(cg.S,1)+' · C '+fm(cg.C,1)+' daN ('+esc(cg.origem)+')':'Sem cargas: indique P, S, C ou os vãos da catenária.')+'</p></div></div></div>';
+  }).join('');
+  const pr = C.filter(c => /^Consola \d+ ↔/.test(c.desc));
+  if (pr.length) h += '<div class="cc '+(pr.some(c=>c.estado==='nok')?'nok':'')+'"><div class="cch"><h4>Distâncias entre consolas</h4></div><div class="cct"><table>'+pr.map(linha).join('')+'</table></div></div>';
+  return h || '<p class="nota">Sem consolas.</p>';
+}
+function calcular(){
+  const r = R.config(S);
+  const est = $('estado');
+  if (r.erro){ est.className='estado erro'; est.innerHTML='<div class="sinal">?</div><div class="txt"><h2>Fora da gama dos desenhos</h2><p>'+esc(r.erro)+'</p></div>'; $('s-svg').innerHTML=''; $('vrf').innerHTML=''; $('avisos').innerHTML=''; return; }
+  const C = R.verifica(r), ok = C.every(c => c.estado==='ok'), ge = C.some(c => c.estado==='nok') ? 'nok' : (ok ? 'ok' : 'falta'), P = R.pecas(r);
+  est.className='estado '+ge;
+  const nomeP=i=>(r.postes[i].nome||('Poste '+r.postes[i].lado));
+  const tit=(S.tipo==='atirantado'?'Pórtico rígido atirantado':'Pórtico rígido LP300')+' · vão '+fm(S.L)+' m (eixo a eixo) · livre '+fm(r.vaoLivre)+' m';
+  const sub=(S.tipo==='atirantado'?'Meias vigas L1 = '+fm(r.L1)+' m · viga de união L2 = '+fm(Math.max(0,r.L2),3)+' m · postes '+r.poste:'Viga ℓ = '+fm(r.l)+' m ('+r.desenhoViga+', montagem '+r.viga+') · postes '+r.poste)
+    +' · '+esc(nomeP(0))+' '+fm(r.postes[0].comp)+' m · '+esc(nomeP(1))+' '+fm(r.postes[1].comp)+' m';
+  est.innerHTML='<div class="sinal">'+(ge==='ok'?'✓':(ge==='nok'?'✕':'!'))+'</div><div class="txt"><h2>'+tit+'</h2><p>'+sub+'</p><p>'+(ge==='ok'?'Verifica':(ge==='nok'?'Não verifica':'Verifica, com itens por verificar'))+': '+C.filter(c=>c.estado==='nok').length+' falha(s), '+C.filter(c=>c.estado==='falta').length+' por verificar, em '+C.length+' verificações.</p></div>';
+  $('n-livre').textContent='Vão livre (entre faces dos postes) = '+fm(r.vaoLivre)+' m — é este o valor das tabelas dos desenhos IP. Poste '+r.perfil+', largura '+fm(r.larguraPoste,3)+' m.';
+  const foco = fichas(r); $('sec-zoom').style.display = foco ? '' : 'none'; $('s-svg').innerHTML = renderSvgFolha(r, true); $('s-zoom').innerHTML = foco ? renderSvgFolha(r, true, {foco: foco}) : ''; $('vz-svg').vzRender(); $('vz-zoom').vzRender();
+  document.querySelectorAll('#cons .cs').forEach(d => { const q = r.consolas[+d.dataset.i], e = d.querySelector('.rs'); if (!q || !e) return;
+    const nm = 'Consola '+q.n+' (', cs = C.filter(c => c.desc.indexOf(nm)===0), st = cs.some(c=>c.estado==='nok')?'nok':(cs.some(c=>c.estado==='falta')?'falta':'ok');
+    e.className = 'rs' + (q.erro || st==='nok' ? ' nok' : (st==='falta' ? ' falta' : ''));
+    e.textContent = q.erro ? q.erro : (st==='ok'?'Verifica':(st==='nok'?'Não verifica':'Por verificar'))+' · face → via '+fm(q.dist,3)+' m (I = '+fm(q.res.I,3)+') · TL '+fm(q.res.g.TL)+' · KL '+fm(q.res.g.KL)+' · C '+fm(q.res.reduzida ? 0 : q.res.g.C)+' · HFT '+fm(q.hft)+(q.res.carg?' · P/S/C '+fm(q.res.carg.P,0)+'/'+fm(q.res.carg.S,0)+'/'+fm(q.res.carg.C,0)+' daN':'')+' · guarda de ar '+fm(q.min.d*1000,0)+' mm'+(q.rede?' · rede':''); });
+  $('cards').innerHTML = cartoes(r, C);
+  (function(){ var A=window.__ab||(window.__ab=new Set()); [].forEach.call(document.querySelectorAll('#cards .cc'),function(c,i){ var t=(c.querySelector('h4')||{}).textContent||('c'+i); if(A.has(t)||i===0&&!window.__ab0){ c.classList.add('aberta'); } }); window.__ab0=1; })();
+  $('vrf').innerHTML = C.map(c=>'<span><i class="'+(c.estado==='ok'?'':c.estado)+'"></i>'+esc(c.desc)+'</span><span class="v">'+esc(c.valor)+'</span><span class="l">'+esc(c.lim)+'</span>').join('');
+  $('avisos').innerHTML = '<div class="av">Postes, vigas e ferragens são os dos desenhos-tipo da IP; nada aqui é dimensionado. Confirme H e o comprimento dos postaletes com o projeto da catenária.</div>'+(r.grupos.some(g=>g.Lp0)?'<div class="av">Comprimento dos postaletes estimado (mínimo + 1,60 m). Indique o valor do projeto no campo Lp.</div>':'');
+}
+function lerForm(){
+  S.L = num($('L').value, S.L); S.H = num($('H').value, S.H); S.perfil = $('perfil').value;
+  S.NivE = num($('NivE').value, S.NivE); S.NivD = num($('NivD').value, S.NivD); S.dtp = num($('dtp').value, S.dtp); S.hCDTA = num($('hCDTA').value, 0); S.Lposte = num($('Lposte').value, null);
+  S.nomeE = $('nomeE').value.trim(); S.nomeD = $('nomeD').value.trim(); S.macico = $('macico').value.trim(); S.nomesVias = $('nomesVias').value.trim();
+  S.nvias = Math.max(0, Math.min(8, Math.round(num($('nvias').value, S.nvias)))); S.entre = num($('entre').value, S.entre); S.desloc = num($('desloc').value, 0);
+  S.cat = Object.assign({}, S.cat, {sis: $('csis').value, vaoA: num($('cva').value, 0), vaoB: num($('cvb').value, 0), raio: num($('craio').value, 0), lado: $('clado').value}); S.minConsolas = num($('cmin').value, null);
+}
+$('tipo').addEventListener('change', () => { const t = $('tipo').value, b = t==='atirantado'?BASEA:BASEB; S = JSON.parse(JSON.stringify(b)); S.id = novoId(); preencher(); calcular(); });
+['L','H','perfil','NivE','NivD','dtp','hCDTA','Lposte','nomeE','nomeD','macico','nomesVias','nvias','entre','desloc','csis','cva','cvb','craio','clado','cmin'].forEach(k => $(k).addEventListener('input', () => { lerForm(); calcular(); }));
+$('novo').addEventListener('click', () => { S = JSON.parse(JSON.stringify(S.tipo==='atirantado'?BASEA:BASEB)); S.id = novoId(); preencher(); calcular(); });
+$('add').addEventListener('click', () => { const v = R.viasX(S), x = v.length ? v[v.length-1] + 2.4 : S.L/2; S.postaletes.push({x: Math.round(x*100)/100, n:1, m:'I', consola:'normal', pos:'normal', Lp:null}); S.consolas.push(Object.assign({}, R.G.padrao(S.tipo==='atirantado'?'LP10':'LP300'), {sup: 'P'+S.postaletes.length+'.1', via: nearestVia(x), rede: 'auto', tipo: 'reduzida', A: 1.00})); listaPl(); listaCons(); calcular(); });
+$('pls').addEventListener('input', ev => { const el = ev.target, d = el.closest('.pl'); if(!d||!el.dataset.k) return; const g = S.postaletes[+d.dataset.i], k = el.dataset.k; if (k==='x') g.x = num(el.value, g.x); else if (k==='Lp') g.Lp = num(el.value, null); else if (k==='n') g.n = +el.value; else g[k] = el.value; calcular(); });
+$('pls').addEventListener('click', ev => { if (ev.target.dataset.a==='rm'){ const i = +ev.target.closest('.pl').dataset.i; S.postaletes.splice(i,1);
+  S.consolas = S.consolas.filter(c => { const m = /^P(\d+)\.(\d+)$/.exec(c.sup); if (!m) return true; const gi = +m[1]-1; if (gi === i) return false; if (gi > i) c.sup = 'P'+gi+'.'+m[2]; return true; });
+  listaPl(); listaCons(); calcular(); } });
+$('cons').addEventListener('input', ev => { const el = ev.target, d = el.closest('.cs'); if (!d || !el.dataset.k) return; const c = S.consolas[+d.dataset.i], k = el.dataset.k;
+  if (['H','E','A','F','D'].indexOf(k) >= 0) c[k] = num(el.value, c[k]); else if (['P','S','C'].indexOf(k) >= 0) c[k] = num(el.value, null); else if (k==='via') c[k] = +el.value; else c[k] = el.value; calcular(); });
+$('cons').addEventListener('click', ev => { if (ev.target.dataset.a==='rm'){ S.consolas.splice(+ev.target.closest('.cs').dataset.i,1); listaCons(); calcular(); } });
+$('addc').addEventListener('click', () => { const r = R.config(S), usados = S.consolas.map(c => c.sup), livre = (r.suportes||[]).filter(k => usados.indexOf(k) < 0 && k[0]==='P' && k.length>2)[0] || (['PE','PD'].filter(k => usados.indexOf(k) < 0)[0]) || 'PE';
+  const sp = r.postaletes.filter(p => p.key === livre)[0], x = sp ? sp.x : (livre==='PE' ? 0 : S.L);
+  S.consolas.push(Object.assign({}, R.G.padrao(S.tipo==='atirantado'?'LP10':'LP300'), {sup: livre, via: nearestVia(x), rede: 'auto', tipo: sp ? 'reduzida' : 'normal', A: sp ? 1.00 : 1.50})); listaCons(); calcular(); });
+
+/* ---------- caderno de montagem ---------- */
+window.addEventListener('message', ev => { const m = ev.data; if (!m || typeof m !== 'object' || !m.cmd) return;
+  if (m.cmd==='folhas'){ let fs=[]; try{ const cfg = R.config(S), f = R.folha(S, m.nome, renderSvgFolha(cfg), cfg.consolas && cfg.consolas.length ? renderSvgFolha(cfg, false, {zoom: true}) : null); if(f&&f.detalhes) f.detalhes.forEach(d=>{ d.svg = d.svg.replace('<svg ','<svg style="'+PAPEL+'--tubo:#fff;--ok:#17744a;--nok:#b3261e;--warn:#8a5a00;background:#fff;display:block;width:100%;height:auto" '); }); fs = f?[f]:[]; }catch(x){ fs=[]; } ev.source.postMessage({de:'rigido', tipo:'folhas', reqId:m.reqId, folhas:fs}, '*'); }
+  else if (m.cmd==='tema'){ const r=document.documentElement; if(!m.tema||m.tema==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', m.tema); }
+  else if (m.cmd==='abrir' && m.caso){ S = Object.assign(R.padrao(m.caso.tipo), JSON.parse(JSON.stringify(m.caso))); preencher(); calcular(); }
+});
+if (window.parent !== window){ document.documentElement.classList.add('embebida'); window.parent.postMessage({de:'rigido', tipo:'pronta'}, '*'); }
+window.__rigido = {get S(){return S;}, calcular, preencher};
+preencher(); calcular();
+})();
+</script>
+
+<style id="norma-comum">
+/* Norma comum v1 */
+:root{--paper:#F1F1EF;--sheet:#FFFFFF;--ink:#2B3038;--muted:#5A5E66;--rule:#D8D8D4;--soft:#EAEAE6;--brand:#F9D115;
+--verd:#7A5E00;--verdbd:#EBD98F;--verdbg:#FDF3CE;--amber:#8F5D00;--amberbg:#F7EEDC;--red:#9B2C2C;--redbg:#F7E4E4;
+--ok:#2F6B4F;--okbg:#E4F0E9;--hdr:#2B3038;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0F1216;--sheet:#171B21;--ink:#E7E9ED;--muted:#9AA2AE;--rule:#2A2F38;--soft:#1F242C;--brand:#F9D115;
+--verd:#E9C64A;--verdbd:#6B5A1E;--verdbg:#3A3213;--amber:#F2C14E;--amberbg:#352B10;--red:#F08A8A;--redbg:#3B1E1E;
+--ok:#9BD07A;--okbg:#1D2B1C;--hdr:#12161C;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0F1216;--sheet:#171B21;--ink:#E7E9ED;--muted:#9AA2AE;--rule:#2A2F38;--soft:#1F242C;--brand:#F9D115;
+--verd:#E9C64A;--verdbd:#6B5A1E;--verdbg:#3A3213;--amber:#F2C14E;--amberbg:#352B10;--red:#F08A8A;--redbg:#3B1E1E;
+--ok:#9BD07A;--okbg:#1D2B1C;--hdr:#12161C;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:dark}
+:root[data-theme="light"]{--paper:#F1F1EF;--sheet:#FFFFFF;--ink:#2B3038;--muted:#5A5E66;--rule:#D8D8D4;--soft:#EAEAE6;--brand:#F9D115;
+--verd:#7A5E00;--verdbd:#EBD98F;--verdbg:#FDF3CE;--amber:#8F5D00;--amberbg:#F7EEDC;--red:#9B2C2C;--redbg:#F7E4E4;
+--ok:#2F6B4F;--okbg:#E4F0E9;--hdr:#2B3038;--bg:var(--paper);--panel:var(--sheet);--grid:var(--soft);--line:var(--rule);--field:var(--sheet);
+--accent:var(--brand);--accent-ink:#2B3038;--hl-bg:var(--verdbg);--ok-bg:var(--okbg);--nok:var(--red);--nok-bg:var(--redbg);
+--warn:var(--amber);--warn-bg:var(--amberbg);--off:var(--muted);--off-bg:var(--soft);
+--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+--f-ui:var(--sans);--f-disp:var(--sans);--f-mono:var(--mono);--r:3px;color-scheme:light}
+/* Norma comum v1: ajustes das apps embebidas (cores técnicas dos desenhos mantêm-se) */
+body{font-family:var(--sans)}
+.cotas em,.cotas div.d b{color:var(--verd)}
+.h .dot{fill:var(--cota)}.h .halo{stroke:var(--cota)}.h .ping{stroke:var(--cota)}
+.btn,button.chip{border-radius:var(--r)}
+</style>
+<script>/* reencaminha atalhos para a janela principal (Ctrl+S, Ctrl+B) */
+addEventListener('keydown',function(e){ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){ var k=e.key.toLowerCase(); if(k==='s'||k==='b'){ e.preventDefault(); try{ parent.postMessage({de:'*',tipo:'tecla',k:k},'*'); }catch(x){} } } },true);
+
+document.addEventListener('click',function(ev){ var t=ev.target; if(!t.closest) return; var hd=t.closest('.cc .cch'); if(hd){ var c=hd.parentNode, A=window.__ab||(window.__ab=new Set()), k=(c.querySelector('h4')||{}).textContent; c.classList.toggle('aberta'); if(k){ if(c.classList.contains('aberta')) A.add(k); else A.delete(k); } return; }
+  var h3=t.closest('.sec.rec>h3'); if(h3) h3.parentNode.classList.toggle('aberta'); });
+
+</script>
+<script id="a11y-js">
+(function(){
+ var live=document.createElement('div'); live.className='sr-only'; live.setAttribute('role','status'); live.setAttribute('aria-live','polite'); live.id='a11y-live'; document.body.appendChild(live);
+ var h1=document.querySelector('.marca b,header h1,.ttl b,h1'); if(h1&&!/^H1$/.test(h1.tagName)){ h1.setAttribute('role','heading'); h1.setAttribute('aria-level','1'); }
+ if(!document.querySelector('main,[role=main]')){ var mm=document.querySelector('.layout,.wrap,#app,body>div'); if(mm) mm.setAttribute('role','main'); }
+ function nomeDe(e){ if(e.getAttribute('aria-label')||e.getAttribute('aria-labelledby')) return; var id=e.id; if(id&&document.querySelector('label[for="'+CSS.escape(id)+'"]')) return; if(e.closest('label')) return;
+  var t='', p=e.parentElement, i;
+  if(p){ var l=p.querySelector(':scope > label, :scope > .l, :scope > span.lab'); if(l&&!l.contains(e)) t=l.textContent; }
+  if(!t){ var pr=e.previousElementSibling; for(i=0;pr&&i<3&&!t;i++,pr=pr.previousElementSibling){ if(pr.matches('label,.l,span,div,b,small')&&!pr.querySelector('input,select')) t=pr.textContent; } }
+  if(!t&&p&&p.previousElementSibling&&!p.previousElementSibling.querySelector('input,select')) t=p.previousElementSibling.textContent;
+  if(!t) t=e.getAttribute('title')||e.getAttribute('placeholder')||'';
+  t=t.replace(/\s+/g,' ').trim().slice(0,90); if(t) e.setAttribute('aria-label',t); }
+ function varre(){ document.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(nomeDe);
+  document.querySelectorAll('button:not([aria-label])').forEach(function(b){ if(!(b.textContent||'').trim()&&b.title) b.setAttribute('aria-label',b.title); });
+  document.querySelectorAll('[role=tablist]').forEach(function(tl){ if(tl.__k) return; tl.__k=1; tl.addEventListener('keydown',function(ev){ if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft') return; var t=[].slice.call(tl.querySelectorAll('[role=tab]')), i=t.indexOf(document.activeElement); if(i<0) return; ev.preventDefault(); var n=t[(i+(ev.key==='ArrowRight'?1:-1)+t.length)%t.length]; n.focus(); n.click(); }); });
+  var e=document.querySelector('.estado h2'); if(e){ var tx=(e.textContent+'. '+((document.querySelector('.estado p')||{}).textContent||'')).replace(/\s+/g,' ').trim(); if(tx!==varre.u){ varre.u=tx; clearTimeout(varre.t2); varre.t2=setTimeout(function(){ live.textContent=tx; },900); } } }
+ var tm; function agenda(){ clearTimeout(tm); tm=setTimeout(varre,250); }
+ new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true,characterData:true}); varre();
+})();
+</script></body></html>
