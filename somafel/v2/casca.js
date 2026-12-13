@@ -84,7 +84,7 @@ const APPF = { mat: 'materiais', prod: 'producao', med: 'medicao', cons: 'consol
 const TABSEL = t => (t === 'cons' ? 'nav.lado .ni[data-v="%"]' : '#side .tab[data-v="%"]');
 const MOD = {
   pla: { n: 'Planeamento', ic: 'cal', off: 'docs', central: 'docs', g: [['Planeamento', [['pt', 'Plano de trabalhos', 'cal'], ['pdia', 'Plano diário', 'users'], ['pti', 'PTI', 'file'], ['ped', 'Pedidos de interdição', 'send']]], ['Equipas', [['eqesc', 'Escala semanal', 'cal', { app: 'prod', tab: 'pto', pv: 'esc' }], ['eqonde', 'Equipas', 'users', { app: 'prod', tab: 'pto', pv: 'onde' }]]], ['Ordens e planos diários', [['os', 'Ordens de serviço', 'list'], ['pdt', 'PDT', 'clock'], ['odt', "ODT's", 'file']]], ['Esquemas', [['esq_eletricos', 'Esquemas elétricos', 'zap'], ['esq_sinalizacao', 'Esquemas de sinalização', 'sig']]]] },
-  proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças de projeto', 'file'], ['preparacao', 'Preparações', 'list'], ['desenhos', 'Desenhos', 'grid'], ['documentos', 'Outros documentos', 'pasta']]]] },
+  proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças do projeto', 'file'], ['preparacao', 'Preparações', 'list'], ['caderno', 'Caderno de montagem', 'book'], ['documentos', 'Outros documentos', 'pasta']]]] },
   med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
   rct: { n: 'Medição RCT', ic: 'terra', off: 'rct', app: 'rct', livre: 1, g: [['Obra', [['res', 'Resumo', 'dash'], ['cx', 'Caixas', 'box'], ['exe', 'Execução', 'check'], ['cab', 'Cabos longitudinais', 'cabo'], ['rec', 'Cabo a reclamar', 'rec'], ['mat', 'Materiais', 'grid']]], ['Base de dados', [['mon', 'Base de dados', 'db']]]] },
   mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]]] },
@@ -450,6 +450,11 @@ window.addEventListener('message', async e => {
   if (d.tipo === 'casca-app' && APPF[d.v]) {
     if (d.obra && d.obra !== 'livre' && (!S.obra || S.obra.id !== d.obra)) { largaApps(d.obra); S.obra = S.obras.find(x => x.id === d.obra) || S.obra }
     entraMod(d.mod && MOD[d.mod] && MOD[d.mod].app === d.v ? d.mod : d.v, d.sub || null, !S.obra); rTop(); return;
+  }
+  if (d.tipo === 'casca-tab' && d.central && deCentral && S.obra) {
+    const k = Object.keys(MOD).find(k => MOD[k].central === d.central && !off(MOD[k].off));
+    if (k && gruposMod(k).some(g => g[1].some(x => x.c === d.tab)) && (S.mod !== k || S.sel !== 'm:' + d.tab)) { S.mod = k; S.sel = 'm:' + d.tab; rTop(); escreveHash() }
+    return;
   }
   if (d.tipo === 'casca-tab' && S.obra && FR && Object.values(FR).some(f => f && f.contentWindow === e.source)) {
     /* a app mudou de separador por dentro (ex.: o cesto criou um comparativo): o menu acompanha */
