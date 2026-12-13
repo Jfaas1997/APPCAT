@@ -381,6 +381,45 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--soft);border:1px sol
 .doc tr.tot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:600;padding-top:8px}
 .doc .rod{margin-top:18px;border-top:1px solid var(--rule);padding-top:10px;font-size:11.5px;color:var(--muted)}
 .doc .rod b{color:var(--ink)}
+
+/* ---- apresentação como na maqueta: cartão de cantos redondos, cabeçalho suave, montagens em amarelo-claro ---- */
+.doc table{border-collapse:separate;border-spacing:0;border:1px solid #E2E5EA;border-radius:10px;overflow:hidden;font-size:12.5px;width:100%}
+.doc th{background:#F4F5F7;color:#5B6472;font-weight:600;font-size:11.5px;text-transform:none;letter-spacing:0;border-bottom:1px solid #E2E5EA;padding:9px 10px}
+.doc td{border-bottom:0;border-top:1px solid #EEF0F3;padding:8px 10px;vertical-align:top}
+.doc tbody tr:first-child td{border-top:0}
+.doc tr.dG td,#docBox tr.dG td{background:#FFF1BF;color:#5C4A00;font-weight:600;border-top:1px solid #D5D9E0}
+.doc tr.dG td span[style*="mono"]{font-family:var(--sans)!important;font-weight:400;font-size:11.5px!important;color:#7a6510!important}
+#mPrevDoc .doc td:nth-child(3){min-width:130px}
+#mPrevDoc .doc{overflow-x:auto}
+#mPrevDoc .doc table{font-size:12px}
+#mPrevDoc .doc th,#mPrevDoc .doc td{padding:7px 7px}
+#mPrevDoc .doc td:nth-child(2){white-space:nowrap}
+.doc tr.tot td{background:#F4F5F7;border-top:1px solid #D5D9E0;padding:10px}
+.doc tbody tr:not(.dG):not(.tot):hover td{background:#FAFBFC}
+.doc td.mono{font-weight:600}
+.doc .chip{border-radius:999px;padding:2px 9px;font-size:11.5px;white-space:nowrap}
+.doc dl.kv{background:#F8F9FB;border:1px solid #EEF0F3;border-radius:10px;padding:10px 14px}
+/* listas de NE e de guias como na maqueta */
+#twNE,#twGR{padding:12px}
+#twNE table.g,#twGR table.g{border:1px solid #E2E5EA;border-radius:12px;overflow:hidden;background:#fff;font-size:13px}
+#twNE table.g th,#twGR table.g th{background:#F4F5F7;font-size:12px;padding:9px 12px;border-bottom:1px solid #E2E5EA}
+#twNE table.g td,#twGR table.g td{padding:9px 12px;border-bottom:0;border-top:1px solid #EEF0F3}
+#twNE table.g tbody tr:first-child td,#twGR table.g tbody tr:first-child td{border-top:0}
+#twNE table.g tr.cl,#twGR table.g tr.cl{cursor:pointer}
+#twNE .neN{font-family:var(--mono);font-weight:600;color:var(--ink)}
+#twNE table.g td a,#twGR table.g td a{color:inherit;text-decoration:none}
+#twNE table.g .chip,#twGR table.g .chip{border-radius:999px;padding:2px 9px}
+/* janela dupla: ocupa a área toda da app e cada lado desliza sozinho */
+#modal.dupla{padding:10px;align-items:stretch}
+#modal.dupla .mbox.dupla{width:100%;height:calc(100vh - 20px);max-height:calc(100vh - 20px);grid-template-columns:minmax(500px,.85fr) minmax(0,1.15fr);grid-template-rows:auto minmax(0,1fr) auto auto;align-items:stretch}
+#modal.dupla .mbox.dupla>.mbody{overflow:auto;min-height:0}
+#modal.dupla .mbox.dupla>.mavisos{max-height:28vh;overflow:auto}
+#modal.dupla .mprev{grid-row:2 / 4;min-height:0;overflow:hidden}
+#modal.dupla .pvDoc{flex:1;min-height:0;max-height:none}
+#mPrevDoc .doc{padding:18px 20px}
+#mPrevDoc .doc th[style*="width"]{width:auto!important}
+#mPrevDoc .doc td.n{white-space:nowrap}
+@media(max-width:1180px){#modal.dupla .mbox.dupla{height:auto;max-height:none;grid-template-rows:none}#modal.dupla .mprev{grid-row:auto}}
 @media print{
   .soEcra{display:none!important}
   body>*{display:none!important}
@@ -2625,7 +2664,7 @@ function renderNE(){
           ? '<button class="x" data-doc="'+esc(chaveDoc(g.ne))+'" title="'+esc((DOCS[chaveDoc(g.ne)]||{}).nome||g.doc||'')+'" style="color:'+(DOCS[chaveDoc(g.ne)]?'var(--ink)':'var(--muted)')+'">▤</button>'
           : '')+'</td>'+
        '<td class="c">'+esc(g.mc)+'</td>'+
-       '<td class="c"><a href="#" data-abrir="'+esc(g.k)+'"><b>'+esc(g.ne)+'</b></a></td>'+
+       '<td class="c"><span class="neN">'+esc(g.ne)+'</span></td>'+
        '<td class="c">'+esc(g.data)+'</td><td>'+esc(g.tipo)+'</td><td class="t">'+esc(g.forn)+'</td>'+
        '<td class="n">'+g.idx.length+'</td><td class="n">'+q(g.qt)+'</td>'+
        '<td class="n"><b>'+(eur(g.val)||'')+'</b></td>'+
@@ -9317,7 +9356,7 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
     var thr=$(BX+' thead tr'); if(thr){ var th=document.createElement('th'); th.className='soEcra'; th.textContent='BAME'; th.style.width='150px'; thr.appendChild(th) }
     d.itens.forEach(function(it,i){ var tr=trs[i]; if(!tr)return; var c=document.createElement('td'); c.className='soEcra';
       if(!it.g&&it.cod){ var NA=bameNA()[keyOf(it.cod)], bm=bameDe(it.cod);
-        c.innerHTML=NA?'<span class="chip none" title="Não se aplica">—</span>':bm?'<button class="chip '+((bm.estado==='aprovado')?'ok':(bm.estado==='não aprovado'?'bad':'wait'))+'" data-dbm="'+esc(it.cod)+'" title="'+esc(bm.mat||'')+'" style="border:0;cursor:pointer">'+esc(bm.num?'Nº '+bm.num:bm.prov)+' · '+esc(bm.estado||'por submeter')+'</button>':'<button class="chip wait" data-dbm="'+esc(it.cod)+'" style="border:0;cursor:pointer">⚠ sem BAME</button>' }
+        c.innerHTML=NA?'<span class="chip none" title="Não se aplica">—</span>':bm?'<button class="chip '+((bm.estado==='aprovado')?'ok':(bm.estado==='não aprovado'?'bad':'wait'))+'" data-dbm="'+esc(it.cod)+'" title="'+esc((bm.mat||'')+' · '+(bm.estado||'por submeter'))+'" style="border:0;cursor:pointer">'+esc(bm.num?'Nº '+bm.num:bm.prov)+'</button><div style="font-size:11px;color:var(--muted);margin-top:2px;font-weight:400">'+esc(bm.estado||'por submeter')+'</div>':'<button class="chip wait" data-dbm="'+esc(it.cod)+'" style="border:0;cursor:pointer">⚠ sem BAME</button>' }
       tr.appendChild(c) });
     if(trs[d.itens.length])trs[d.itens.length].appendChild(Object.assign(document.createElement('td'),{className:'soEcra'}));
     $$(BX+' [data-dbm]').forEach(function(bt){ bt.onclick=function(){ bameDlg([bt.dataset.dbm],'BAME de '+bt.dataset.dbm,'Guardar',function(){ if(BX==='#docBox')verDoc(d); else mPrevPinta(); render() }) } });
@@ -10538,8 +10577,8 @@ function mcEstimativa(){
 
 /* ===== Janela dupla, como no PDT: os dados à esquerda e a apresentação à direita, sempre atualizada ===== */
 var MP={on:false,fn:null,tab:'',sub:0,t:null,r:null};
-function mDupla(fn,tab){ MP.on=true; MP.fn=fn; MP.tab=tab||''; MP.sub=0; $('#modal .mbox').classList.add('dupla'); $('#mPrev').hidden=false; var bm=$('#mMais'); if(bm)bm.style.display='none'; mPrevPinta() }
-function mDuplaSai(){ MP.on=false; MP.fn=null; var b=$('#modal .mbox'); if(b)b.classList.remove('dupla'); var p=$('#mPrev'); if(p){ p.hidden=true; $('#mPrevDoc').innerHTML=''; $('#mPrevBar').innerHTML=''; $('#mPrevSub').innerHTML='' } }
+function mDupla(fn,tab){ MP.on=true; MP.fn=fn; MP.tab=tab||''; MP.sub=0; $('#modal').classList.add('dupla'); $('#modal .mbox').classList.add('dupla'); $('#mPrev').hidden=false; var bm=$('#mMais'); if(bm)bm.style.display='none'; mPrevPinta() }
+function mDuplaSai(){ MP.on=false; MP.fn=null; $('#modal').classList.remove('dupla'); var b=$('#modal .mbox'); if(b)b.classList.remove('dupla'); var p=$('#mPrev'); if(p){ p.hidden=true; $('#mPrevDoc').innerHTML=''; $('#mPrevBar').innerHTML=''; $('#mPrevSub').innerHTML='' } }
 function mPrevAgenda(){ if(!MP.on)return; clearTimeout(MP.t); MP.t=setTimeout(mPrevPinta,200) }
 function mPrevPinta(){ if(!MP.on||!MP.fn||$('#modal').hidden)return; var r=MP.fn(MP.tab,MP.sub)||{}; MP.r=r;
   var bar=(r.tabs||[]).map(function(t){ return '<button class="pvT'+(t[0]===MP.tab?' on':'')+'" data-pvt="'+t[0]+'">'+esc(t[1])+(t[2]!=null?'<small>'+esc(String(t[2]))+'</small>':'')+'</button>' }).join('')+'<span style="flex:1"></span>'+
@@ -10588,7 +10627,7 @@ function neDocMF(){ var c=MF.cab||{};
       X.forEach(function(x){ var k=look(x.it.cod); IT.push({sub:true,cod:x.it.cod,des:x.it.des||(k?k.des:''),sap:k?k.sap:'',un:unDe(x.it.cod),qt:x.it.qt,pu:x.it.pu,rec:x.r?x.r._rec:0}) }) }) }
   return {titulo:'Nota de encomenda '+(c.ne||''),tipo:'Nota de encomenda',num:c.ne||'(sem número)',data:c.data,
     cab:[['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Fornecedor',c.forn],['Tipo',c.tipo],['Nº MC',c.mc],['Previsão de chegada',c.prev]],
-    rec:true,itens:IT,rodape:[['Condições de pagamento',c.pag]],exp:function(){ exportarNEdoc(MF.k) }} }
+    rec:IT.some(function(x){ return num(x.rec)>0 }),itens:IT,rodape:[['Condições de pagamento',c.pag]],exp:function(){ exportarNEdoc(MF.k) }} }
 /* ---- guia: Guia de remessa · PAM · Ficha de receção ---- */
 function guiaItensMF(){ return (MF.itens||[]).filter(function(x){ return num(x.qt)>0&&(x.sel||x.livre) }) }
 function chipBame(cod){ var NA=bameNA()[keyOf(cod)], bm=bameDe(cod);
