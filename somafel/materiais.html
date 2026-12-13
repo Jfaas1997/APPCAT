@@ -382,6 +382,7 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--soft);border:1px sol
 .doc .rod{margin-top:18px;border-top:1px solid var(--rule);padding-top:10px;font-size:11.5px;color:var(--muted)}
 .doc .rod b{color:var(--ink)}
 @media print{
+  .soEcra{display:none!important}
   body>*{display:none!important}
   #docWrap{display:block!important;position:static;padding:0;background:#fff}
   #docWrap .mhead{display:none}
@@ -2776,6 +2777,7 @@ function abreNE(k){
   var b=ST.ne[idx[0]];
   MF.tipo='neEdit'; MF.k=k; MF.idx0=idx[0]; MF.idxOrig=idx.slice();
   MF.cab={mc:b.mc||'',ne:b.ne||'',data:dstr(b.data),tipo:b.tipo||'NE',forn:b.forn||'',pag:b.pag||'',prev:dstr(b.prev),obs:''};
+  if(idx.some(function(i){ return ST.ne[i].mont }))idx=idx.some(function(i){ return ST.ne[i].o!=null })?idx.slice().sort(function(x,y){ return num(ST.ne[x].o)-num(ST.ne[y].o) }):idx.slice().reverse();
   MF.itens=idx.map(function(i){ var r=ST.ne[i], c=look(r.cod);
     return {i:i,cod:r.cod||'',des:r.des||(c?c.des:''),_des:!c,qt:r.qt,pu:r.pu,obs:r.obs||''} });
   $('#mTit').textContent='Nota de encomenda '+(b.ne||'(sem número)');
@@ -9276,10 +9278,23 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
       var G=propGrupos(m,pr.itens); if(G){ pr.grupos=G; render() } }) };
   verDoc=(function(_vd){ return function(d){ _vd(d);
     if(!d.itens.some(function(x){ return x.g||x.sub }))return;
-    var trs=$$('#docBox tbody tr'), pos=0;
+    var trs=$$('#docBox tbody tr'), gN=0, sN=0, gTr=null, gV=0, gIt=null;
+    var fechaG=function(){ if(gTr&&gIt&&gIt.semV&&gV>0)gTr.children[6].textContent=nf2.format(gV) };
     d.itens.forEach(function(it,i){ var tr=trs[i]; if(!tr)return; var td=tr.children;
-      if(it.g){ tr.className='dG'; td[0].textContent=''; if(it.semV){ td[5].textContent=''; td[6].textContent=''; if(!it.qt)td[4].textContent='' } }
-      else { pos++; td[0].textContent=pos; if(it.sub)td[2].style.paddingLeft='18px'; if(it.kit){ td[5].textContent=''; td[6].textContent='incluído' } } });
+      if(it.g){ fechaG(); gN++; sN=0; gTr=tr; gIt=it; gV=0; tr.className='dG'; td[0].textContent=gN; td[0].style.textAlign='left';
+        if(it.semV){ td[5].textContent=''; td[6].textContent='' } if(!it.qt)td[4].textContent=''; if(it.qt&&!it.un)td[3].textContent='mont.' }
+      else { sN++; td[0].textContent=gN?gN+'.'+sN:sN; td[0].style.textAlign='left'; if(it.sub)td[2].style.paddingLeft='22px';
+        if(it.kit){ td[5].textContent=''; td[6].innerHTML='<span style="color:var(--muted)">incluído</span>' } else gV+=num(it.qt)*num(it.pu);
+        if(d.rec&&!num(it.rec)&&td[7])td[7].innerHTML='<span style="color:var(--muted)">0</span>' } });
+    fechaG();
+    /* BAME (aprovação) por peça: só no ecrã, não sai na impressão para o fornecedor */
+    var thr=$('#docBox thead tr'); if(thr){ var th=document.createElement('th'); th.className='soEcra'; th.textContent='BAME'; th.style.width='150px'; thr.appendChild(th) }
+    d.itens.forEach(function(it,i){ var tr=trs[i]; if(!tr)return; var c=document.createElement('td'); c.className='soEcra';
+      if(!it.g&&it.cod){ var NA=bameNA()[keyOf(it.cod)], bm=bameDe(it.cod);
+        c.innerHTML=NA?'<span class="chip none" title="Não se aplica">—</span>':bm?'<button class="chip '+((bm.estado==='aprovado')?'ok':(bm.estado==='não aprovado'?'bad':'wait'))+'" data-dbm="'+esc(it.cod)+'" title="'+esc(bm.mat||'')+'" style="border:0;cursor:pointer">'+esc(bm.num?'Nº '+bm.num:bm.prov)+' · '+esc(bm.estado||'por submeter')+'</button>':'<button class="chip wait" data-dbm="'+esc(it.cod)+'" style="border:0;cursor:pointer">⚠ sem BAME</button>' }
+      tr.appendChild(c) });
+    if(trs[d.itens.length])trs[d.itens.length].appendChild(Object.assign(document.createElement('td'),{className:'soEcra'}));
+    $$('#docBox [data-dbm]').forEach(function(bt){ bt.onclick=function(){ var dd=DOCATUAL; bameDlg([bt.dataset.dbm],'BAME de '+bt.dataset.dbm,'Guardar',function(){ verDoc(dd); render() }) } });
     var tot=trs[d.itens.length]; if(tot&&DOCATUAL&&DOCATUAL._tot!=null)tot.children[tot.children.length-(d.rec?2:1)].textContent=nf2.format(DOCATUAL._tot)+' €' } })(verDoc);
   docDaProposta=function(pr){
     var fb=bameFalta(pr.itens.map(function(it){ return it.cod }));
@@ -9329,9 +9344,10 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
     var num2=prompt('Número da nota de encomenda que os serviços administrativos emitiram para «'+(pr.forn||'')+'»:'+(fb.length?'\n\nAviso: '+fb.length+' peça(s) ainda sem BAME (não impede).':''), pr.ne||''); if(num2==null)return; num2=String(num2).trim(); if(!num2){ toast('Sem número não dá para validar.'); return }
     var dt=prompt('Data da nota de encomenda (aaaa-mm-dd):', pr.dataNE||hoje()); if(dt==null)return;
     var PU={}, n=0; pr.itens.forEach(function(it){ PU[keyOf(it.cod||it.des)]=num(it.pu) });
-    pr.grupos.forEach(function(g){ var pk=num(g.kit)>0?propPuKit(pr,g):null;
-      g.linhas.forEach(function(l,i){ ST.ne.unshift({mc:'',ne:num2,data:dstr(dt)||hoje(),tipo:'NE',cod:l.cod,des:l.des,forn:pr.forn,qt:num(l.qt),pu:pk?+pk[i].toFixed(4):PU[keyOf(l.cod||l.des)],pag:pr.pag||'',prev:'',doc:'',
-        obs:(g.c?'Montagem '+g.c+(pk?' (kit '+nf2.format(num(g.kit))+' €/mont.)':'')+(pr.obs?' · ':''):'')+(pr.obs||''),mont:g.c||'',montN:g.c?num(g.n):0}); n++ }) });
+    var novas=[]; pr.grupos.forEach(function(g){ var pk=num(g.kit)>0?propPuKit(pr,g):null;
+      g.linhas.forEach(function(l,i){ novas.push({mc:'',ne:num2,data:dstr(dt)||hoje(),tipo:'NE',cod:l.cod,des:l.des,forn:pr.forn,qt:num(l.qt),pu:pk?+pk[i].toFixed(4):PU[keyOf(l.cod||l.des)],pag:pr.pag||'',prev:'',doc:'',
+        obs:(g.c?'Montagem '+g.c+(pk?' (kit '+nf2.format(num(g.kit))+' €/mont.)':'')+(pr.obs?' · ':''):'')+(pr.obs||''),mont:g.c||'',montN:g.c?num(g.n):0,o:n}); n++ }) });
+    ST.ne.unshift.apply(ST.ne,novas);
     pr.estado='validada'; pr.ne=num2; pr.dataNE=dstr(dt)||hoje(); render();
     toast('NE '+num2+' criada com '+n+' linhas, arrumadas por montagem.'+(fb.length?' '+fb.length+' peça(s) sem BAME.':'')) };
   var _dne=docDaNE;
@@ -9339,13 +9355,14 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
     var idx=[]; ST.ne.forEach(function(r,i){ if((norm(r.ne)||'(sem NE)')===k)idx.push(i) });
     if(!idx.some(function(i){ return ST.ne[i].mont }))return _dne(k);
     calcRec(); var b=ST.ne[idx[0]], G=[], porM={};
-    idx.slice().reverse().forEach(function(i){ var r=ST.ne[i], m=r.mont||''; if(!porM[m]){ porM[m]=[]; G.push(m) } porM[m].push(r) });
+    var ix2=idx.some(function(i){ return ST.ne[i].o!=null })?idx.slice().sort(function(x,y){ return num(ST.ne[x].o)-num(ST.ne[y].o) }):idx.slice().reverse();
+    ix2.forEach(function(i){ var r=ST.ne[i], m=r.mont||''; if(!porM[m]){ porM[m]=[]; G.push(m) } porM[m].push(r) });
     G.sort(function(a,b){ return (a?0:1)-(b?0:1) });
     var IT=[]; G.forEach(function(m){ var L=porM[m], md=CMP.med&&CMP.med.M[m];
       var kt=m&&/kit ([\d.,]+) €\/mont/.exec(L[0].obs||'');
       var cp=m?montRecebidas(L):null;
-      IT.push({g:true,semV:true,cod:m,des:m?((md&&md.d)||'Montagem')+(kt?' · fornecimento completo (kit '+kt[1]+' €/montagem)':'')+(cp?' · '+(cp.n>=cp.N-1e-9?'✓ completa':(q(cp.n)||'0')+' de '+q(cp.N)+' completas'):''):'Peças avulsas',un:'',qt:0,pu:0});
-      L.forEach(function(r){ var c=look(r.cod); IT.push({sub:true,cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',un:'',qt:r.qt,pu:r.pu,rec:r._rec}) }) });
+      IT.push({g:true,semV:true,un:m?'mont.':'',qt:m?num(L[0].montN):0,pu:0,cod:m,des:m?((md&&md.d)||'Montagem'):'Peças avulsas',sap:m?[kt?'kit '+kt[1]+' €/montagem':'',cp?(cp.n>=cp.N-1e-9?'✓ todas recebidas':(q(cp.n)||'0')+' de '+q(cp.N)+' completas'):''].filter(Boolean).join(' · '):''});
+      L.forEach(function(r){ var c=look(r.cod), a2=null; ST.med.forEach(function(x){ if(!a2&&keyOf(x.cod||x.des)===keyOf(r.cod))a2=x }); IT.push({sub:true,cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',un:a2?a2.un:'un',qt:r.qt,pu:r.pu,rec:r._rec}) }) });
     verDoc({titulo:'Nota de encomenda '+(b.ne||''),tipo:'Nota de encomenda',num:b.ne,data:dstr(b.data),
       cab:[['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Fornecedor',b.forn],['Tipo',b.tipo],['Nº MC',b.mc],['Previsão de chegada',dstr(b.prev)],['Documento',b.doc]],
       rec:true,itens:IT,rodape:[['Condições de pagamento',b.pag]],exp:function(){ exportarNEdoc(k) }}) };
