@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261213b';
+const APPV = '20261213c';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -159,8 +159,14 @@ function entrada(msg) {
     + (msg ? '<div class="msg">' + esc(msg) + '</div>' : '')
     + '<label>Email<input type="email" name="email" autocomplete="username" required></label>'
     + '<label>Palavra-passe<input type="password" name="pw" autocomplete="current-password" required></label>'
-    + '<button class="pri" type="submit">Entrar</button><a href="../index.html?antiga=1">Esqueci-me da palavra-passe</a></form></div>';
+    + '<button class="pri" type="submit">Entrar</button><a href="#" id="entEsq">Esqueci-me da palavra-passe</a></form></div>';
   try { window.__entPara = fotosFundo($('#entrada'), 4500) } catch (e) { }
+  /* recuperar a palavra-passe: o email leva a uma ligação que abre a definição da palavra-passe nova e depois volta aqui */
+  $('#entEsq').onclick = async ev => { ev.preventDefault(); const f = $('#fEnt'), em = f.email.value.trim();
+    let m = f.querySelector('.msg'); if (!m) { m = document.createElement('div'); m.className = 'msg'; f.insertBefore(m, f.querySelector('label')) }
+    if (!em || !/@/.test(em)) { m.textContent = 'Escreve primeiro o teu email e volta a carregar em «Esqueci-me da palavra-passe».'; f.email.focus(); return }
+    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: new URL('../index.html', location.href).href });
+    m.textContent = error ? ('Não foi possível enviar: ' + error.message) : 'Se o email existir, vais receber uma ligação para definir a palavra-passe nova.' };
   $('#fEnt').onsubmit = async ev => {
     ev.preventDefault(); const f = ev.target, b = f.querySelector('.pri'); b.disabled = true; b.textContent = 'A entrar…';
     const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
@@ -186,7 +192,7 @@ function casca() {
     + '<button class="ib" id="bTema" aria-label="Mudar o tema"></button>'
     + '<div id="eu"><button id="bEu" aria-label="A minha conta" aria-haspopup="true">' + esc(ini) + '</button><div class="pop" id="euPop" hidden><div class="q"><b>' + esc(S.eu.nome) + '</b><span>' + esc(PAPEL[S.eu.papel] || S.eu.papel) + '</span></div><div class="popSep"></div>'
     + '<a class="pItem" href="../obra.html" target="_blank" rel="noopener">' + ico('phone') + 'App de obra (telemóvel)</a>'
-    + '<a class="pItem" href="../index.html?antiga=1">' + ico('ext') + 'Abrir a versão antiga</a>'
+
     + '<button class="pItem" id="bSair">' + ico('sair') + 'Sair</button></div></div>'
     + '</header>'
     + '<nav id="lado" aria-label="Navegação"><div id="ladoTopo">'

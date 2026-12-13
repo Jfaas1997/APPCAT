@@ -3,9 +3,9 @@
 <head>
 <link rel="prefetch" href="xlsx.full.min.js" as="script">
 <meta charset="utf-8">
-<script>/* a Somafel Catenária abre agora na aplicação única (v2/). A versão antiga continua em index.html?antiga=1. Ligações de convite e de recuperação da palavra-passe ficam aqui. */
-(function(){try{var q=location.search,h=location.hash;if(/[?&]antiga=1/.test(q))sessionStorage.setItem('antiga','1');
-if(window.parent===window&&!/[?&](antiga|casca)=1/.test(q)&&!/[?&]r=\d/.test(q)&&sessionStorage.getItem('antiga')!=='1'&&!/type=|access_token|error/.test(h))location.replace('v2/')}catch(e){}})();</script>
+<script>/* a Somafel Catenária abre na aplicação única (v2/); a versão antiga foi retirada. Aqui ficam só as ligações de convite e de recuperação da palavra-passe. */
+(function(){try{var q=location.search,h=location.hash;sessionStorage.removeItem('antiga');
+if(window.parent===window&&!/[?&]casca=1/.test(q)&&!/[?&]r=\d/.test(q)&&!/type=|access_token|error/.test(h))location.replace('v2/')}catch(e){}})();</script>
 <link rel="preload" as="image" href="logo-somafel.png" fetchpriority="high">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Somafel Catenária</title>
@@ -3439,12 +3439,12 @@ async function copiaFotos(o){
 if(sb.auth.onAuthStateChange)sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')recuperaPw()});
 async function recuperaPw(){
   const v=await formulario('Nova palavra-passe',[{id:'pw',tipo:'password',rotulo:'Palavra-passe (mínimo 8 caracteres)',obrig:true}],'Definir');
-  if(v){const {error}=await sb.auth.updateUser({password:v.pw});aviso(error?error.message:'Palavra-passe alterada.',!!error)}
+  if(v){const {error}=await sb.auth.updateUser({password:v.pw});aviso(error?error.message:'Palavra-passe alterada.',!!error);if(!error&&window.parent===window)setTimeout(()=>location.replace('v2/'),900)}
 }
 async function defineConvite(){
   await sb.auth.getSession();
   for(let i=0;i<6;i++){ const v=await formulario('Bem-vindo à Somafel: define a tua palavra-passe',[{id:'pw',tipo:'password',rotulo:'Palavra-passe (mínimo 8 caracteres)',obrig:true}],'Definir');
-    if(!v)continue; const {error}=await sb.auth.updateUser({password:v.pw}); if(!error){aviso('Palavra-passe definida.');break} aviso(error.message,true) }
+    if(!v)continue; const {error}=await sb.auth.updateUser({password:v.pw}); if(!error){aviso('Palavra-passe definida.');if(window.parent===window)setTimeout(()=>location.replace('v2/'),900);break} aviso(error.message,true) }
   try{history.replaceState(null,'',location.pathname)}catch(e){} }
 (async()=>{ if(/type=invite/.test(location.hash)){ try{ await defineConvite() }catch(e){} } arranca() })();
 </script>
