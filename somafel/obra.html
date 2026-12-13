@@ -143,12 +143,13 @@ async function listaDocs(obraId){
 async function abreDoc(x){
   try{
     let rec=await docGet(x.path);
+    if(rec&&x.v&&rec.v!==x.v&&navigator.onLine)rec=null; /* foi trocado no PC: vai buscar o novo */
     if(!rec){
       if(!navigator.onLine){aviso('Sem rede. Este ficheiro ainda não foi guardado no telemóvel.',true);return}
       aviso('A descarregar…');
       const u=await sb.storage.from('documentos').createSignedUrl(x.path,600);if(u.error)throw u.error;
       const r=await fetch(u.data.signedUrl);if(!r.ok)throw new Error('Falhou o descarregamento');
-      rec={blob:await r.blob(),nome:x.nome};await docPut(x.path,rec)}
+      rec={blob:await r.blob(),nome:x.nome,v:x.v||''};await docPut(x.path,rec)}
     await visor(rec.blob,rec.nome||x.nome);
   }catch(e){aviso(erroTxt(e),true)}}
 
@@ -309,11 +310,11 @@ function vObra(){
   const remotas=S.dados.partes.filter(p=>p.obra_id===ob.id&&!ids.has(p.id));
   const todas=locais.concat(remotas).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   if(CONV()){
-    $('#m').innerHTML='<button class="voltar" id="vv">← Obras</button><div class="mos">'+[['os','Ordens de serviço','Ficheiros da obra'],['esq','Esquemas','Elétricos e sinalização'],['proj','Projeto','Desenhos da obra']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'</div>';
+    $('#m').innerHTML='<button class="voltar" id="vv">← Obras</button><div class="mos">'+[['os','Ordens de serviço','Ficheiros da obra'],['esq','Esquemas','Elétricos e sinalização'],['proj','Projeto','Peças e desenhos da obra']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'</div>';
     $('#vv').onclick=()=>vai('home');document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));return}
   let h='<button class="voltar" id="vv">← Obras</button>'
    +'<button class="pri big" id="np">+ Nova parte de hoje</button>'
-   +'<div class="mos"><button class="mo" id="mpt"><b>Partes diárias</b><small>'+todas.length+(todas.length===1?' parte':' partes')+'</small></button>'+(podeReg(ob.id)?'<button class="mo" id="mex"><b>Registar executado</b><small>Por poste e montagem</small></button>':'')+[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','Esquemas e preparações','Elétricos, sinalização, projeto']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'<button class="mo" data-vv="proj"><b>Projeto</b><small>Desenhos e documentos da obra</small></button>'+['Certificados'].map(t=>'<div class="mo brev"><b>'+t+'</b><small>em breve</small></div>').join('')+'</div>'
+   +'<div class="mos"><button class="mo" id="mpt"><b>Partes diárias</b><small>'+todas.length+(todas.length===1?' parte':' partes')+'</small></button>'+(podeReg(ob.id)?'<button class="mo" id="mex"><b>Registar executado</b><small>Por poste e montagem</small></button>':'')+[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','Esquemas e preparações','Elétricos, sinalização, projeto']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'<button class="mo" data-vv="proj"><b>Desenhos e projeto</b><small>Por poste: caderno, preparações, projeto</small></button>'+['Certificados'].map(t=>'<div class="mo brev"><b>'+t+'</b><small>em breve</small></div>').join('')+'</div>'
    +'<div class="sec" id="sPartes">As minhas partes</div>';
   h+=todas.length?'<div class="card" style="padding:4px 16px">'+todas.map(p=>{const e=ESTADO[p.estado]||[p.estado,''];
     return '<div class="lin"><div class="t"><b>'+fmtData(p.data)+'</b>'+(p.trabalho?' · trabalho '+esc(p.trabalho):'')+(p.nf?'<small>'+p.nf+' foto'+(p.nf===1?'':'s')+'</small>':'')+'</div><span class="pill '+e[1]+'">'+e[0]+'</span></div>'}).join('')+'</div>'
@@ -368,7 +369,8 @@ async function vPlano(){
   $('#vv').onclick=()=>vai('obra',S.obra);
   const mv=n=>{const x=new Date(S.planoDia+'T12:00:00');x.setDate(x.getDate()+n);S.planoDia=diaDe(x);vPlano()};
   $('#pa').onclick=()=>mv(-1);$('#pp').onclick=()=>mv(1);$('#pd').onchange=e=>{if(e.target.value){S.planoDia=e.target.value;vPlano()}};
-  const docs=(await listaDocs(S.obra)).filter(x=>x.cat==='pdt'&&diaDoc(x.nome)===d), el=$('#pl'); if(!el)return;
+  const docs=(await listaDocs(S.obra)).filter(x=>x.cat==='pdt'&&diaDoc(x.nome)===d), PI=await projIdx(S.obra), PV=projVisiveis(PI), TEM=new Set(await docKeys()), el=$('#pl'); if(!el)return;
+  const projTar=t=>{ const ps=new Set(); ((t.material&&t.material.els)||[]).forEach(e=>e.p&&ps.add(e.p)); (Array.isArray(t.material&&t.material.postes)?t.material.postes:[]).forEach(p=>ps.add(p)); pExpande(t.postes,PI.ordem).forEach(p=>ps.add(p)); return ps.size?projDoPoste(PI,[...ps]):{liga:[],gerais:projVisiveis(PI).filter(pGeral)} };
   const TA=(S.dados.tar||[]).filter(t=>t.obra_id===S.obra), eqs=[...new Map(TA.filter(t=>t.equipa_ref).map(t=>[t.equipa_ref,t.equipa_nome||'Equipa'])).entries()];
   const kEq='minhaEquipa:'+S.obra; let meq=''; try{meq=localStorage.getItem(kEq)||''}catch(e){}
   if(meq&&!eqs.some(([k])=>k===meq))meq='';
@@ -378,6 +380,7 @@ async function vPlano(){
     +(td.length?td.map(t=>{const it=(t.material&&t.material.itens)||[];
       return '<div class="card"><div class="lin"><div class="t"><b>'+esc(t.titulo)+'</b><small>'+esc([t.equipa_nome,turnoTxt[t.turno]||t.turno,(t.hi||'')+(t.hf?' → '+t.hf:''),t.postes,t.qt!=null?t.qt+' '+(t.un||''):''].filter(x=>String(x||'').trim()).join(' · '))+'</small></div></div>'
         +(t.notas?'<p class="hint" style="margin:6px 0 0;white-space:pre-wrap">'+esc(t.notas)+'</p>':'')
+        +(()=>{const r=projTar(t);return (r.liga.length||r.gerais.length)?'<details style="margin-top:6px"><summary>Desenhos ('+r.liga.length+(r.gerais.length?' + '+r.gerais.length+' gerais':'')+')</summary>'+(r.liga.length?projGrupos(r.liga,TEM,0,1):'<p class="hint">Nada ligado só a estes postes.</p>')+(r.gerais.length?'<details style="margin-top:10px"><summary style="font-size:14px">Gerais da obra ('+r.gerais.length+')</summary>'+projGrupos(r.gerais,TEM,1,1)+'</details>':'')+'<button class="min" data-tg="'+t.id+'" style="margin-top:8px">Guardar estes no telemóvel</button></details>':''})()
         +(it.length?'<details style="margin-top:6px"><summary>Material ('+it.length+')</summary>'+it.map(x=>'<div class="lin"><div class="t">'+esc(x.dg||x.cod)+'<small class="mono">'+esc(x.cod)+'</small></div><b class="mono">'+x.q+(x.u&&x.u!=='un'?' '+esc(x.u):'')+'</b></div>').join('')+'</details>':'')
         +(CONV()?'':'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="min" data-tf="'+t.id+'">Fazer parte desta tarefa</button>'+(podeReg(S.obra)&&t.material&&(t.material.els||[]).length?'<button class="min" data-tx="'+t.id+'">Registar executado</button>':'')+'</div>')+'</div>'}).join(''):'<div class="card"><p class="hint" style="margin:0">Sem tarefas'+(meq?' desta equipa':'')+' neste dia.</p></div>')
     :'')+'<div class="sec">Interdições</div>';
@@ -385,6 +388,8 @@ async function vPlano(){
     +(docs.length?'<div class="sec">Plano diário de trabalho</div><div class="card">'+docs.map((x,i)=>'<div class="lin" data-dc="'+i+'" style="cursor:pointer"><div class="t"><b>'+esc(x.nome)+'</b></div><span class="pill">Abrir</span></div>').join('')+'</div>':'');
   el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{S.osPre=b.dataset.pt;vai('nova',S.obra)});
   el.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>abreDoc(docs[+b.dataset.dc]));
+  el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{const x=PV.find(y=>y.id===b.dataset.pd);if(x){await projAbre(x);const p=b.querySelector('.pill');if(p)p.textContent='✓ no telemóvel'}});
+  el.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const t=td.find(x=>x.id===b.dataset.tg),r=projTar(t);projGuarda(r.liga.concat(r.gerais),b)});
   const se=$('#meq'); if(se)se.onchange=e=>{try{localStorage.setItem(kEq,e.target.value)}catch(x){} vPlano()};
   el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{S.tarPre=b.dataset.tf;vai('nova',S.obra)});
   el.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{S.execTar=b.dataset.tx;vai('exec',S.obra)})}
@@ -444,14 +449,65 @@ async function vEsq(){
 
 
 
-/* Projeto: desenhos e documentos desta obra */
+/* ---------- Projeto, preparações e caderno de montagem: índice que o PC mantém em documentos/<obra>/projeto/indice.json ---------- */
+const PTIPO=[['cad','Caderno de montagem'],['prep','Preparações'],['proj','Peças do projeto'],['outros','Outros']];
+async function projIdx(oid){ const ck='pidx:'+oid, vazio={docs:[],esps:[],ordem:[]};
+  if(navigator.onLine){ try{ const f=oid+'/projeto/indice.json';
+      let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
+      if(r.error||!r.data){ const m=String((r.error&&(r.error.message||r.error.statusCode))||''); if(/not.?found|400|404|does not exist/i.test(m)){ await cachePut(ck,vazio); return vazio } throw r.error }
+      const j=JSON.parse(await r.data.text()); j.docs=j.docs||[]; j.esps=j.esps||[]; j.ordem=j.ordem||[]; await cachePut(ck,j); return j }catch(e){} }
+  return (await cacheGet(ck))||vazio }
+const pNorm=p=>String(p||'').toUpperCase().replace(/\s+/g,'');
+/* «198-23/24» vale para 198-23 e 198-24 */
+const pChaves=p=>{ const n=pNorm(p), a=n.split('/'), m=/^(.*-)\d+[A-Z]?$/.exec(a[0]), out=[n,a[0]]; if(m)a.slice(1).forEach(x=>out.push(/-/.test(x)?x:m[1]+x)); return out };
+const pGeral=d=>!String(d.postes||'').trim()||/^toda/i.test(String(d.postes).trim());
+/* «198-19 a 198-30» → postes pela ordem da Medição guardada no índice */
+function pExpande(txt,ordem){ const O=ordem||[],ON=O.map(pNorm),L=[],acha=t=>{const n=pNorm(t);let i=ON.indexOf(n);if(i<0)i=ON.findIndex(x=>x.split('/')[0]===n);return i};
+  String(txt||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).forEach(p=>{ const m=/^(.+?)\s*(?:\ba\b|até|–|—|\.\.)\s*(.+)$/i.exec(p);
+    if(m){const i=acha(m[1]),j=acha(m[2]);if(i>=0&&j>=0){for(let k=Math.min(i,j);k<=Math.max(i,j);k++)L.push(O[k]);return}L.push(m[1].trim(),m[2].trim());return}
+    if(!/^toda/i.test(p))L.push(p) }); return L }
+/* do mesmo código só fica à vista a revisão mais recente; o que foi tirado da app não aparece */
+function projVisiveis(ix){ const melhor={}, L=(ix.docs||[]).filter(d=>!d.fora&&(!CONV()||d.tipo==='proj'));
+  L.forEach(d=>{ if(!d.cod)return; const k=d.esp+'|'+d.tipo+'|'+d.cod, b=melhor[k]; if(!b||String(d.rev).localeCompare(String(b.rev),'pt',{numeric:true})>0)melhor[k]=d });
+  return L.filter(d=>!d.cod||melhor[d.esp+'|'+d.tipo+'|'+d.cod]===d) }
+/* desenhos de uma lista de postes: os ligados aos postes e, à parte, os gerais da obra */
+function projDoPoste(ix,postes){ const K=new Set(); postes.forEach(p=>pChaves(p).forEach(k=>K.add(k)));
+  const L=projVisiveis(ix), liga=L.filter(d=>!pGeral(d)&&(d.postesL&&d.postesL.length?d.postesL:pExpande(d.postes,ix.ordem)).some(p=>pChaves(p).some(k=>K.has(k))));
+  return {liga,gerais:L.filter(pGeral)} }
+const projOrd=(a,b)=>String(a.rel||'').localeCompare(String(b.rel||''),'pt',{numeric:true})||String(a.nome).localeCompare(String(b.nome),'pt',{numeric:true});
+function projLinhas(L,tem,extra){ return L.slice().sort(projOrd).map(d=>'<div class="lin" data-pd="'+esc(d.id)+'" style="cursor:pointer"><div class="t"><b>'+esc(d.nome.replace(/\.pdf$/i,''))+'</b><small>'+esc([d.cod&&d.rev?'rev. '+d.rev:'',pGeral(d)?(extra?'toda a obra':''):d.postes,d.rel?d.rel.split('/').pop():'',d.tam?tamTxt(d.tam):''].filter(Boolean).join(' · '))+'</small></div><span class="pill">'+(tem.has(d.path)?'✓ no telemóvel':'Abrir')+'</span></div>').join('') }
+function projGrupos(L,tem,extra,plano){ return PTIPO.map(([k,n])=>{ const v=L.filter(d=>(d.tipo||'outros')===k); if(!v.length)return '';
+  return plano?'<div style="margin:10px 0 0;font-size:13px;font-weight:600;color:var(--mut,#5a6773)">'+n+'</div>'+projLinhas(v,tem,extra):'<div class="sec">'+n+' <small style="font-weight:400;opacity:.7">'+v.length+'</small></div><div class="card" style="padding:4px 16px">'+projLinhas(v,tem,extra)+'</div>' }).join('') }
+/* guarda no telemóvel os que ainda não estão, para abrir sem rede */
+async function projGuarda(L,bt){ const f=[]; for(const d of L){ const r=await docGet(d.path); if(!r||(d.em&&r.v!==d.em))f.push(d) } if(!f.length){aviso('Já estão todos no telemóvel.');return}
+  if(!navigator.onLine){aviso('Sem rede.',true);return} let n=0; if(bt)bt.disabled=true;
+  for(const d of f){ try{ if(bt)bt.textContent='A guardar '+(++n)+'/'+f.length+'…'; const u=await sb.storage.from('documentos').createSignedUrl(d.path,600); if(u.error)throw u.error;
+      const r=await fetch(u.data.signedUrl); if(!r.ok)throw new Error('Falhou'); await docPut(d.path,{blob:await r.blob(),nome:d.nome,v:d.em||''}) }catch(e){ aviso('Não guardei '+d.nome+': '+erroTxt(e),true) } }
+  if(bt){bt.disabled=false;bt.textContent='Guardado no telemóvel'} aviso('Guardados para abrir sem rede.') }
+const projAbre=d=>abreDoc({path:d.path,nome:d.nome,v:d.em||''});
+
+/* Desenhos e projeto: por poste ou por nome; os desenhos antigos (sem índice) continuam por baixo */
 async function vProj(){ const cats=CONV()?['desenhos']:['desenhos','documentos'];
-  $('#m').innerHTML=cab('Projeto',CONV()?'Desenhos do projeto.':'Desenhos e documentos desta obra.')+'<input id="bq" type="search" placeholder="Procurar…" autocomplete="off"><div id="bl" style="margin-top:10px">'+Mov.skel(3)+'</div>'; $('#vv').onclick=()=>vai('obra',S.obra);
-  const l=(await listaDocs(S.obra)).filter(x=>cats.includes(x.cat)), tem=new Set(await docKeys()); if(S.vista!=='proj')return;
-  const pinta=()=>{ const q=semAc($('#bq').value).split(/\s+/).filter(Boolean), el=$('#bl'); if(!el)return; const f=l.filter(x=>q.every(t=>semAc(x.nome).includes(t)));
-    if(!l.length){ el.innerHTML='<div class="card"><p class="hint" style="margin:0">Ainda não há desenhos nem documentos nesta obra.</p></div>'; return }
-    el.innerHTML=cats.map(c=>{ const v=f.filter(x=>x.cat===c); return v.length?'<div class="sec">'+CATDOC[c]+'</div><div class="card" style="padding:4px 16px">'+v.map(x=>'<div class="lin" data-p="'+esc(x.path)+'" style="cursor:pointer"><div class="t"><b>'+esc(x.nome)+'</b><small>'+(x.tam?tamTxt(x.tam):'')+'</small></div><span class="pill '+(tem.has(x.path)?'ok':'')+'">'+(tem.has(x.path)?'No telemóvel':'Abrir')+'</span></div>').join('')+'</div>':'' }).join('')||'<div class="card"><p class="hint" style="margin:0">Nada encontrado.</p></div>';
-    el.querySelectorAll('[data-p]').forEach(d=>d.onclick=async()=>{ const x=l.find(y=>y.path===d.dataset.p); await abreDoc(x); tem.add(x.path); pinta() }) };
+  $('#m').innerHTML=cab('Desenhos e projeto',CONV()?'Peças do projeto e desenhos da obra.':'Caderno de montagem, preparações e peças do projeto. Escreve o poste para ver só o que lhe diz respeito.')+'<input id="bq" type="search" placeholder="Poste (ex.: 198-27) ou nome…" autocomplete="off" autocapitalize="characters" value="'+esc(S.projQ||'')+'"><div id="bl" style="margin-top:10px">'+Mov.skel(3)+'</div>'; $('#vv').onclick=()=>vai('obra',S.obra);
+  const [ix,l0]=await Promise.all([projIdx(S.obra),listaDocs(S.obra)]), ant=l0.filter(x=>cats.includes(x.cat)), tem=new Set(await docKeys()); if(S.vista!=='proj')return;
+  const V=projVisiveis(ix), esps=(ix.esps||[]).filter(e=>V.some(d=>d.esp===e.k)); let esp=S.projEsp&&esps.some(e=>e.k===S.projEsp)?S.projEsp:'';
+  const pinta=()=>{ const el=$('#bl'); if(!el)return; const raw=$('#bq').value.trim(); S.projQ=raw; const q=semAc(raw).split(/\s+/).filter(Boolean);
+    const ehPoste=/^\d{3,4}-\d{2}/.test(raw.trim()), E=V.filter(d=>!esp||d.esp===esp);
+    let h=esps.length>1?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'+[['','Todas']].concat(esps.map(e=>[e.k,e.n])).map(([k,n])=>'<button class="min'+(k===esp?' on':'')+'" data-pe="'+esc(k)+'"'+(k===esp?' style="background:var(--acc,#0d7f79);color:#fff"':'')+'>'+esc(n)+'</button>').join('')+'</div>':'';
+    let vis=[];
+    if(ehPoste){ const r=projDoPoste({docs:E,ordem:ix.ordem},[raw.trim()]); vis=r.liga.concat(r.gerais);
+      h+=(r.liga.length?projGrupos(r.liga,tem):'<div class="card"><p class="hint" style="margin:0">Nada ligado só ao poste '+esc(raw)+'.</p></div>')
+        +(r.gerais.length?'<details style="margin-top:14px"><summary>Gerais da obra ('+r.gerais.length+')</summary>'+projGrupos(r.gerais,tem,1)+'</details>':'') }
+    else{ vis=E.filter(d=>q.every(t=>semAc([d.nome,d.cod,d.postes,d.rel].join(' ')).includes(t))); h+=projGrupos(vis,tem,1) }
+    const a=ant.filter(x=>q.every(t=>semAc(x.nome).includes(t)));
+    if(!ehPoste&&a.length)h+=cats.map(c=>{ const v=a.filter(x=>x.cat===c); return v.length?'<div class="sec">'+CATDOC[c]+'</div><div class="card" style="padding:4px 16px">'+v.map(x=>'<div class="lin" data-p="'+esc(x.path)+'" style="cursor:pointer"><div class="t"><b>'+esc(x.nome)+'</b><small>'+(x.tam?tamTxt(x.tam):'')+'</small></div><span class="pill">'+(tem.has(x.path)?'✓ no telemóvel':'Abrir')+'</span></div>').join('')+'</div>':'' }).join('');
+    if(!V.length&&!ant.length)h='<div class="card"><p class="hint" style="margin:0">Ainda não há desenhos nesta obra.</p></div>';
+    else if(vis.length)h+='<button class="min" id="pgd" style="margin-top:12px">Guardar estes '+vis.length+' no telemóvel (sem rede)</button>';
+    el.innerHTML=h;
+    el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{esp=S.projEsp=b.dataset.pe;pinta()});
+    el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{ const d=V.find(x=>x.id===b.dataset.pd); await projAbre(d); tem.add(d.path); pinta() });
+    el.querySelectorAll('[data-p]').forEach(d=>d.onclick=async()=>{ const x=ant.find(y=>y.path===d.dataset.p); await abreDoc(x); tem.add(x.path); pinta() });
+    const g=$('#pgd'); if(g)g.onclick=async()=>{ await projGuarda(vis,g); (await docKeys()).forEach(k=>tem.add(k)); pinta() } };
   $('#bq').oninput=pinta; pinta() }
 /* ---------- normas, desenhos, peças e simulador (consulta, sem rede depois de abertos uma vez) ---------- */
 const MENU_FERR='<button class="mo" data-fe="norm"><b>Normas</b><small>PDFs da norma</small></button><button class="mo" data-fe="des"><b>Desenhos</b><small>Desenhos da base IP</small></button><button class="mo" data-fe="pec"><b>Peças</b><small>Catálogo e manual</small></button><button class="mo" data-fe="sim"><b>Simulador de consolas</b><small>Calcular e verificar</small></button>';
