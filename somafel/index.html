@@ -3087,14 +3087,14 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
     const sugere=x=>est.length&&est.some(e=>pal(x).includes(e)||e.split(/\s+/).filter(w=>w.length>=4).some(w=>pal(x).includes(w)));
     const L=lista.map((x,i)=>({x,i,s:sugere(x),j:AXS.findIndex(a=>a.path===x.path)})).sort((a,b)=>(b.s-a.s)||((b.j>=0)-(a.j>=0))||a.i-b.i);
     return new Promise(res=>{
-      const w=janela(titulo,true);w.el.style.cssText+=';width:min(1250px,97vw);max-width:97vw';let feito=false;
+      const w=janela(titulo,true);w.el.style.cssText+=';width:min(1500px,97vw);max-width:97vw;height:calc(100vh - 32px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden';w.corpo.style.cssText+=';flex:1;min-height:0;display:flex;flex-direction:column';let feito=false;
       const fim=v=>{if(feito)return;feito=true;mo.disconnect();w.fecha();res(v)};
       const mo=new MutationObserver(()=>{if(!document.body.contains(w.el)&&!feito){feito=true;mo.disconnect();res(null)}});mo.observe(document.body,{childList:true});
       w.corpo.innerHTML='<p class="hint" style="margin:0 0 12px">Olha para os desenhos e escolhe o esquema onde fica a zona do trabalho.'+(est.length?' Os limites do PDT são em <b>'+esc(G.lim.map(r=>r[0]).filter(Boolean).join(', '))+'</b>.':' Preenche os limites do PDT para a app sugerir o esquema.')+'</p>'+
-        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;max-height:68vh;overflow:auto;padding:2px">'+
-        L.map(({x,s,j},k)=>'<div data-k="'+k+'" style="border:'+(s?'2px solid #F9D115':'1px solid var(--rule)')+';border-radius:10px;background:var(--sheet);display:flex;flex-direction:column;overflow:hidden">'+
-          '<button data-ver="'+k+'" title="Ver maior" style="border:0;padding:0;background:#fff;cursor:zoom-in;height:230px;display:grid;place-items:center;border-bottom:1px solid var(--rule)"><span class="hint" data-mini="'+k+'">A abrir o desenho…</span></button>'+
-          '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1">'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));grid-auto-rows:minmax(400px,1fr);gap:14px;flex:1;min-height:0;overflow:auto;padding:2px">'+
+        L.map(({x,s,j},k)=>'<div data-k="'+k+'" style="border:'+(s?'2px solid #F9D115':'1px solid var(--rule)')+';border-radius:10px;background:var(--sheet);display:flex;flex-direction:column;overflow:hidden;min-height:0">'+
+          '<button data-ver="'+k+'" title="Ver maior" style="border:0;padding:6px;background:#fff;cursor:zoom-in;flex:1 1 0;min-height:230px;display:grid;place-items:center;border-bottom:1px solid var(--rule);overflow:hidden"><span class="hint" data-mini="'+k+'">A abrir o desenho…</span></button>'+
+          '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:none">'+
             '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:14px;flex:1;min-width:0">'+esc(x.base||x.nome)+'</b>'+(s?'<span style="background:#F9D115;color:#1a1a1a;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600">Sugerido</span>':'')+(j>=0?'<span class="hint" style="font-size:12px">já é o esquema '+(j+1)+'</span>':'')+'</div>'+
             (x.id?'<label style="font-size:12px;color:var(--muted);margin:0">Troço / estações que cobre<div style="display:flex;gap:5px;margin-top:3px"><input data-tr="'+k+'" value="'+esc(x.troco||'')+'" placeholder="ex.: Alfarelos – Soure, km 190 a 205" style="flex:1;min-width:0;font-size:13px;padding:5px 8px"><button class="sm" data-trok="'+k+'" style="display:none">Guardar</button></div></label>':'')+
             '<div style="display:flex;gap:6px;margin-top:auto;padding-top:4px"><button class="sm" data-ver2="'+k+'">Ver maior</button><span style="flex:1"></span><button class="'+(x.path===atual?'sm':'pri')+'" data-ok="'+k+'"'+(x.path===atual?' disabled':'')+'>'+(x.path===atual?'É o atual':'Escolher este')+'</button></div>'+
@@ -3112,7 +3112,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
             (DOCV.ele||[]).forEach(e=>{if(e.id===x.id){e.troco=v;e.nome=e.base+(e.via||v?' · '+[e.via,v].filter(Boolean).join(' '):'')}});bt.style.display='none';aviso('Troço guardado na biblioteca.')}catch(e){aviso(erroTxt(e),true)}bt.disabled=false};
         bt.onclick=grava;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();grava()}}});
       L.forEach(({x},k)=>mkMini(x.path).then(u=>{const el=w.corpo.querySelector('[data-mini="'+k+'"]');if(!el)return;if(!u){el.textContent='Não consegui abrir o desenho.';return}
-        const im=document.createElement('img');im.src=u;im.style.cssText='max-width:100%;max-height:230px;display:block';el.replaceWith(im)}))})}
+        const im=document.createElement('img');im.src=u;im.style.cssText='width:100%;height:100%;object-fit:contain;display:block';el.replaceWith(im)}))})}
   function abreMarcador(semAbrir){
     const lista=DOCV.ele||[];
     if(!lista.length&&!AXS.some(a=>a.path)){V.innerHTML='<div style="padding:30px;color:#eee">Não há esquemas elétricos associados a esta obra (Interdições → Esquemas elétricos → Associar da biblioteca).</div>';return}
@@ -3139,7 +3139,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
     let passo='corte',hl=null,busca='',achados=[],espaco=false,hist=[];
     const lims=()=>{const L=G.lim.filter(r=>r.some(x=>String(x).trim())).map(r=>[r[0]&&('Estação '+r[0]),r[1]&&('linha '+r[1]),r[2]&&('via '+r[2]),r[3]&&('sinal '+r[3]),r[4]&&('km '+r[4])].filter(Boolean).join(' · '));
       const A=G.ap.filter(r=>r[0]||r[1]).map(r=>r[0]+(r[1]?' ('+r[1]+')':''));
-      return (L.length?L.map(esc).join('<br>'):'<span class="hint">Sem limites preenchidos no PDT.</span>')+(A.length?'<br><span class="hint">Aparelhos de corte:</span> '+A.map(esc).join(', '):'')};
+      return (L.length?L.map(esc).join('<br>'):'<span class="hint">Sem limites preenchidos no PDT.</span>')+(A.length?'<div class="hint" style="margin-top:8px">Aparelhos de corte:</div>'+A.map(a=>'<div style="padding:2px 0 2px 10px;border-left:3px solid var(--rule);margin-top:3px">'+esc(a)+'</div>').join(''):'')};
     const opcoes=()=>{const o2=lista.slice();AXS.forEach(a=>{if(a.path&&!o2.some(x=>x.path===a.path))o2.unshift({nome:a.nome||'Esquema do PDT',path:a.path})});return o2};
     if(!AX.path){const op=opcoes();let e1=op.length===1?op[0]:await mkEscolhe('Que esquema elétrico vais marcar?','');if(!e1){W0.remove();abreMarcador(true);return}AX.path=e1.path;AX.nome=e1.nome}
     const fecha=()=>{document.removeEventListener('keydown',tk);document.removeEventListener('keyup',tku);W0.remove();abreMarcador();sujo=true;agenda&&agenda()};
