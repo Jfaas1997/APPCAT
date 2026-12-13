@@ -184,7 +184,7 @@ function pjEdita(d){ if(!d)return;
   const tr=w.corpo.querySelector('#peTroca'); if(tr)tr.onclick=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='.pdf,application/pdf';
     i.onchange=async()=>{ const f=i.files[0]; if(!f)return; try{ const path=/\/projeto\/f\//.test(d.path)?d.path:PJ.obra.id+'/projeto/f/'+d.id+'.pdf'; await pjSube(f,path);
         const h=await pjPasta(d.esp,d.tipo,true); let mt=null; if(h){ try{ mt=await pjEscreve(h,d.rel,d.nome,f) }catch(e){} }
-        await pjMuda(ix=>{ const x=ix.docs.find(y=>y.id===d.id); if(x)Object.assign(x,{path,tam:f.size,em:new Date().toISOString(),pasta:!!mt,mt:mt||x.mt}) }); w.fecha(); aviso('PDF trocado'+(mt?' e gravado na pasta.':'.')); pjPinta() }catch(e){ aviso(erroTxt(e),true) } }; i.click() } }
+        await pjMuda(ix=>{ const x=ix.docs.find(y=>y.id===d.id); if(x)Object.assign(x,{path,tam:f.size,em:new Date().toISOString(),pasta:!!mt,reescrever:!mt,mt:mt||x.mt}) }); w.fecha(); aviso('PDF trocado'+(mt?' e gravado na pasta.':'.')); pjPinta() }catch(e){ aviso(erroTxt(e),true) } }; i.click() } }
 function pjArruma(){ const cat=PJ.tipo==='proj'?'pecas_projeto':'preparacao', vv=PJ.velhos.filter(x=>x.cat===cat); if(!vv.length)return;
   const w=janela('Arrumar ficheiros carregados antes',true);
   w.corpo.innerHTML='<p class="hint">Ficam em «'+esc((PJ.idx.esps.find(e=>e.k===PJ.esp)||{}).n)+' › '+PJ_TIPOS.find(t=>t[0]===PJ.tipo)[1]+'». Indica os postes de cada um (em branco = toda a obra).</p><table class="ctab"><thead><tr><th>Ficheiro</th><th style="width:260px">Postes</th></tr></thead><tbody>'
@@ -215,7 +215,7 @@ async function pjSincroniza(){
     else if(d.pasta&&d.mt&&f.mt>d.mt+2000&&f.tam!==d.tam)A.push({t:'mudou',f,d,txt:'mudou na pasta',acao:'atualiza na app',on:true}); });
   D.forEach(d=>{ const k=chave(d.rel||'',d.nome);
     if(!naPasta.has(k)){ if(!d.pasta)A.push({t:'grava',d,txt:tipo==='cad'?'gerada na app':'só na app',acao:'grava na pasta',on:true}); else A.push({t:'falta',d,txt:'já não está na pasta',acao:'tirar da app',on:false}) }
-    else if(!d.pasta)A.push({t:'liga',d,txt:'igual nas duas',acao:'fica ligado',on:true}) });
+    else if(!d.pasta)A.push(d.origem==='gerada'||d.reescrever?{t:'grava',d,txt:'mudou na app',acao:'substitui na pasta',on:true}:{t:'liga',d,txt:'igual nas duas',acao:'fica ligado',on:true}) });
   const cor={novo:'#DCE7FB|#1E3F7A',mudou:'#FFF1BF|#5C4A00',grava:'#FFF1BF|#5C4A00',falta:'#FDEDE4|#9A3412',liga:'#E3F4EA|#17663A'};
   if(!A.length){ w.corpo.innerHTML='<p>✓ A pasta e a app estão iguais ('+F.length+' PDF).</p><div class="bt"><button class="pri n">Fechar</button></div>'; w.corpo.querySelector('.n').onclick=w.fecha; return }
   w.corpo.innerHTML='<p class="hint">Nada é apagado no OneDrive. Os ficheiros novos entram na app com os postes lidos do nome (podes corrigir depois em «Editar»).</p><div style="max-height:52vh;overflow:auto;border:1px solid var(--rule);border-radius:8px">'
@@ -229,7 +229,7 @@ async function pjSincroniza(){
         if(a.t==='novo'){ const f=await a.f.fh.getFile(), id=pjId(), path=PJ.obra.id+'/projeto/f/'+id+'.pdf', cr=pjCodRev(f.name), p=pjPostesDoNome(a.f.rel+' '+f.name);
           await pjSube(f,path); novos.push({id,esp,tipo,path,nome:f.name,rel:a.f.rel,postes:p,postesL:pjExpande(p,PJ.ordem),cod:cr.cod,rev:cr.rev,tam:f.size,mt:f.lastModified,em:new Date().toISOString(),origem:'pasta',pasta:true}) }
         else if(a.t==='mudou'){ const f=await a.f.fh.getFile(); const path=/\/projeto\/f\//.test(a.d.path)?a.d.path:PJ.obra.id+'/projeto/f/'+a.d.id+'.pdf'; await pjSube(f,path); muda[a.d.id]={path,tam:f.size,mt:f.lastModified,em:new Date().toISOString(),pasta:true} }
-        else if(a.t==='grava'){ const b=await pjBlob(a.d.path), mt=await pjEscreve(h,a.d.rel,a.d.nome,b); muda[a.d.id]={mt,pasta:true} }
+        else if(a.t==='grava'){ const b=await pjBlob(a.d.path), mt=await pjEscreve(h,a.d.rel,a.d.nome,b); muda[a.d.id]={mt,pasta:true,reescrever:false} }
         else if(a.t==='liga'){ const f=F.find(x=>chave(x.rel,x.nome)===chave(a.d.rel||'',a.d.nome)); muda[a.d.id]={mt:f.mt,pasta:true} }
         else if(a.t==='falta')tira.add(a.d.id)
       }catch(e){ falhas++; console.warn('sincronizar',a.t,e) } }

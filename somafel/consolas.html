@@ -507,6 +507,7 @@ nav.lado .ni[aria-current="page"] svg{color:var(--brand)}
     <section class="vista" id="v-caderno">
       <div class="barra-c"><span class="dica" id="dica-c"></span>
         <button class="btn" id="b-logo">Logótipo…</button>
+        <button class="btn" id="b-proj" title="Gera um PDF por folha, ligado à estrutura, para o Projeto da obra e para o telemóvel das equipas">Enviar para o Projeto</button>
         <button class="btn p" id="b-print">Imprimir ou guardar em PDF</button></div>
       <div class="mesa" id="mesa"></div>
     </section>
@@ -988,7 +989,7 @@ function paginaResumo(N){
     +'<table><thead><tr><th>Tipo</th><th>Peça</th><th>Referência</th><th class="n">Qtd</th><th>Prep.</th></tr></thead><tbody>'+r.map(function(x){ return '<tr><td>'+esc(x.k)+'</td><td>'+esc(x.d)+'</td><td>'+esc(x.r)+'</td><td class="n">'+x.q+'</td><td class="q"><span class="cx"></span></td></tr>'; }).join('')+'</tbody></table>'
     +'<p class="avs" style="margin-top:2mm">Os comprimentos de tubos e cabos são os calculados em cada folha; confirme em obra antes de cortar.</p>'+assin()+rodape()+'</section>';
 }
-function desenhaCaderno(){
+function desenhaCaderno(){ setTimeout(function(){ try{ cadDica(); }catch(e){} },0);
   var N=D.folhas.length;
   $('dica-c').textContent=N?'Pré-visualização do caderno: '+N+(N===1?' folha':' folhas')+' mais capa e preparação de obra. Clique nas notas para escrever. Para PDF, escolha «Guardar como PDF» na impressão e desligue os cabeçalhos do navegador.':'';
   if(!N){ $('mesa').innerHTML='<div class="vazia-c"><b style="font:600 22px var(--f-disp);color:var(--ink)">O caderno ainda não tem folhas</b><br>Envie consolas ou pórticos a partir dos respetivos separadores.</div>'; return; }
@@ -996,6 +997,49 @@ function desenhaCaderno(){
   $('mesa').querySelectorAll('.notas').forEach(function(d){ d.addEventListener('input',function(){ var f=D.folhas.filter(function(x){return x.id===d.getAttribute('data-f');})[0]; if(f){ f.nota=d.innerText.replace(/\n$/,''); muda('nota-'+f.id); } }); });
 }
 $('b-print').addEventListener('click',function(){ window.print(); });
+/* Enviar para o Projeto: um PDF por folha (ligado à estrutura) em documentos/<obra>/projeto/, no índice que o telemóvel lê */
+function cadHash(f){ var t=JSON.stringify(f,function(k,v){ return k==='nota'?undefined:v; }), h=0; for(var i=0;i<t.length;i++){ h=(h*31+t.charCodeAt(i))|0; } return String(h); }
+function cadMudadas(){ var H=(D.meta&&D.meta.projHash)||{}; return D.folhas.filter(function(f){ return f.estrutura&&H[f.id]!==cadHash(f); }).length; }
+function cadLib(src,teste){ return teste()?Promise.resolve():new Promise(function(ok,ko){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=function(){ ko(new Error('Sem rede para gerar o PDF.')); }; document.head.appendChild(s); }); }
+async function enviaProjeto(){
+  if(typeof ON==='undefined'||!ON.obraId||typeof sb==='undefined'){ diz('Abra a obra (online) para enviar as folhas para o Projeto.'); return; }
+  var com=D.folhas.filter(function(f){ return (f.estrutura||'').trim(); }), sem=D.folhas.length-com.length;
+  if(!com.length){ diz('Nenhuma folha tem a estrutura da Medição escrita (ex.: 198-27). Escreva-a em «Obra», em cada folha.'); return; }
+  var H=Object.assign({},(D.meta&&D.meta.projHash)||{}), mud=com.filter(function(f){ return H[f.id]!==cadHash(f); });
+  if(!mud.length&&!(await sim('As '+com.length+' folhas já estão no Projeto como estão. Enviar todas de novo?','Enviar todas'))) return;
+  var L=mud.length?mud:com, bt=$('b-proj'); bt.disabled=true;
+  try{
+    await cadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',function(){ return !!window.html2canvas; });
+    await cadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',function(){ return !!(window.jspdf&&window.jspdf.jsPDF); });
+    if(VISTA!=='caderno') vai('caderno'); desenhaCaderno();
+    var ip=ON.obraId+'/projeto/indice.json', r=await sb.storage.from('documentos').download(ip), idx={v:1,esps:[{k:'cat',n:'Catenária'},{k:'rct',n:'RCT'},{k:'sin',n:'Sinalização'},{k:'via',n:'Via'}],pastas:{},docs:[],ordem:[]};
+    if(r.data){ idx=JSON.parse(await r.data.text()); idx.docs=idx.docs||[]; idx.pastas=idx.pastas||{}; }
+    else if(r.error&&!/not.?found|400|404/i.test(String(r.error.message||r.error.statusCode||''))) throw r.error;
+    var feitas=0;
+    for(var k=0;k<L.length;k++){ var f=L[k]; bt.textContent='A gerar '+(k+1)+'/'+L.length+'…';
+      var secs=$('mesa').querySelectorAll('section.pagina[data-f="'+f.id+'"]'); if(!secs.length) continue;
+      var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+      for(var j=0;j<secs.length;j++){ var cv=await window.html2canvas(secs[j],{scale:2,backgroundColor:'#ffffff',useCORS:true});
+        var w=210,hh=cv.height*w/cv.width; if(hh>297){ w=w*297/hh; hh=297; } if(j) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',(210-w)/2,0,w,hh); }
+      var blob=pdf.output('blob'), id='cad_'+f.id, path=ON.obraId+'/projeto/f/'+id+'.pdf';
+      var u=await sb.storage.from('documentos').upload(path,blob,{upsert:true,contentType:'application/pdf'}); if(u.error) throw u.error;
+      var nome=(String(f.estrutura).trim()+' - '+(f.titulo||'folha')).replace(/[\\\/:*?"<>|]+/g,'-')+'.pdf', e=String(f.estrutura).trim();
+      idx.docs=idx.docs.filter(function(d){ return d.id!==id; });
+      idx.docs.push({id:id,esp:'cat',tipo:'cad',path:path,nome:nome,rel:'',postes:e,postesL:[e],cod:'',rev:'',tam:blob.size,em:new Date().toISOString(),origem:'gerada',pasta:false,hash:cadHash(f)});
+      H[f.id]=cadHash(f); feitas++; }
+    /* folhas retiradas do caderno saem do Projeto (o OneDrive não é mexido) */
+    var ids={}; D.folhas.forEach(function(f){ ids['cad_'+f.id]=1; });
+    var fora=idx.docs.filter(function(d){ return d.tipo==='cad'&&d.origem==='gerada'&&!ids[d.id]; });
+    if(fora.length){ idx.docs=idx.docs.filter(function(d){ return fora.indexOf(d)<0; }); await sb.storage.from('documentos').remove(fora.map(function(d){ return d.path; })); }
+    idx.atual=new Date().toISOString();
+    var w2=await sb.storage.from('documentos').upload(ip,new Blob([JSON.stringify(idx)],{type:'application/json'}),{upsert:true,contentType:'application/json',cacheControl:'0'}); if(w2.error) throw w2.error;
+    D.meta.projHash=H; muda('projeto');
+    toast(feitas+' folha'+(feitas===1?'':'s')+' no Projeto'+(sem?' · '+sem+' sem estrutura ficaram de fora':'')+'. Na Central, «Sincronizar» grava-as na pasta do OneDrive.');
+  }catch(e){ diz('Não consegui enviar para o Projeto: '+esc(e.message||String(e))); }
+  bt.disabled=false; bt.textContent='Enviar para o Projeto'; cadDica(); }
+function cadDica(){ var b=$('b-proj'); if(!b) return; var n=cadMudadas(); b.textContent=n?'Enviar para o Projeto ('+n+' alterada'+(n===1?'':'s')+')':'Enviar para o Projeto'; b.className=n?'btn p':'btn'; }
+$('b-proj').addEventListener('click',enviaProjeto);
+
 
 /* ---------- arranque ---------- */
 (async function(){
