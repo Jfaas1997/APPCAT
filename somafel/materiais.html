@@ -1071,6 +1071,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     <div class="mhead"><h3 id="docTit">Nota de encomenda</h3>
       <button id="docPrint">Imprimir</button>
       <button id="docExp">Exportar Excel</button>
+      <button id="docEd" hidden>Editar</button>
       <button id="docFechar">Fechar</button>
       <button class="x" id="docX" title="Fechar">×</button></div>
     <div class="fscroll"><div id="docBox"></div></div>
@@ -2635,7 +2636,7 @@ function renderNE(){
     if(dc){ e.preventDefault(); e.stopPropagation(); abreDoc(dc.dataset.doc); return }
     var tr=e.target.closest('[data-ne]'); if(!tr)return;
     e.preventDefault();
-    abreNE(tr.dataset.ne);
+    docDaNE(tr.dataset.ne); /* a linha toda abre a apresentação da NE; «Editar» está lá dentro */
   });
 }
 
@@ -4407,6 +4408,7 @@ function verDoc(d){
   }
   h+='</div>';
   $('#docBox').innerHTML=h;
+  var be=$('#docEd'); if(be){ be.hidden=!d.editar||!$('#modal').hidden; be.onclick=function(){ var f=d.editar; fechaDoc(); f() } }
   $('#docWrap').hidden=false;
 }
 function fechaDoc(){ $('#docWrap').hidden=true; DOCATUAL=null }
@@ -4432,7 +4434,7 @@ function docDaNE(k){
       return {cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',un:(function(){var a2=null;ST.med.forEach(function(x){if(!a2&&keyOf(x.cod||x.des)===keyOf(r.cod))a2=x});return a2?a2.un:''})(),
         qt:r.qt,pu:r.pu,rec:r._rec} }),
     rodape:[['Condições de pagamento',b.pag],['Observações',b.obs]],
-    exp:function(){ exportarNEdoc(k) }});
+    exp:function(){ exportarNEdoc(k) },editar:function(){ abreNE(k) }});
 }
 function exportarNEdoc(k){
   var idx=[]; ST.ne.forEach(function(r,i){ if((norm(r.ne)||'(sem NE)')===k)idx.push(i) });
@@ -9365,7 +9367,7 @@ function propPuKit(pr,g){ var PU={}; pr.itens.forEach(function(it){ PU[keyOf(it.
       L.forEach(function(r){ var c=look(r.cod), a2=null; ST.med.forEach(function(x){ if(!a2&&keyOf(x.cod||x.des)===keyOf(r.cod))a2=x }); IT.push({sub:true,cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',un:a2?a2.un:'un',qt:r.qt,pu:r.pu,rec:r._rec}) }) });
     verDoc({titulo:'Nota de encomenda '+(b.ne||''),tipo:'Nota de encomenda',num:b.ne,data:dstr(b.data),
       cab:[['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Fornecedor',b.forn],['Tipo',b.tipo],['Nº MC',b.mc],['Previsão de chegada',dstr(b.prev)],['Documento',b.doc]],
-      rec:true,itens:IT,rodape:[['Condições de pagamento',b.pag]],exp:function(){ exportarNEdoc(k) }}) };
+      rec:true,itens:IT,rodape:[['Condições de pagamento',b.pag]],exp:function(){ exportarNEdoc(k) },editar:function(){ abreNE(k) }}) };
   window.__cmpT={docDaNE:function(k){ docDaNE(norm(k)) },fecha:function(){ fechaDoc() }};
   var _rp=renderPropostas;
   renderPropostas=function(m){ var h=_rp(m); if(!h)return h;
