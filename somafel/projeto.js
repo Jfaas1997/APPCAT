@@ -16,9 +16,13 @@ const pjNorm=s=>String(s||'').toUpperCase().replace(/\s+/g,'');
 async function pjLe(oid){
   const r=await sb.storage.from('documentos').download(pjIdxPath(oid)+'?t='+Date.now()).catch(e=>({error:e}));
   let r2=r; if(r.error){ r2=await sb.storage.from('documentos').download(pjIdxPath(oid)).catch(e=>({error:e})) }
-  if(r2.error||!r2.data){ const m=String((r2.error&&(r2.error.message||r2.error.statusCode))||'');
-    if(/not.?found|400|404|does not exist/i.test(m)||!m)return {v:1,esps:PJ_ESP0.slice(),pastas:{},docs:[],ordem:[]};
-    throw r2.error }
+  if(r2.error||!r2.data){ const e=r2.error||{}, m=String(e.message||'')+' '+String(e.statusCode||e.status||(e.originalError&&e.originalError.status)||'');
+    const vazio=()=>({v:1,esps:PJ_ESP0.slice(),pastas:{},docs:[],ordem:[]});
+    if(/not.?found|400|404|does not exist/i.test(m))return vazio();
+    /* o servidor às vezes responde «{}» quando o ficheiro não existe: confirma pela lista da pasta */
+    const l=await sb.storage.from('documentos').list(oid+'/projeto',{limit:1000,search:'indice.json'}).catch(()=>({error:1}));
+    if(!l.error&&!(l.data||[]).some(x=>x.name==='indice.json'))return vazio();
+    throw new Error('Não consegui ler a lista do projeto ('+(e.message&&e.message!=='{}'?e.message:'sem resposta do servidor')+'). Tenta outra vez.') }
   const j=JSON.parse(await r2.data.text()); j.esps=j.esps&&j.esps.length?j.esps:PJ_ESP0.slice(); j.pastas=j.pastas||{}; j.docs=j.docs||[]; j.ordem=j.ordem||[]; return j }
 /* lê o mais recente, aplica a mudança e grava (duas pessoas a mexer ao mesmo tempo não se apagam uma à outra) */
 async function pjMuda(fn){

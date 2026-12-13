@@ -993,7 +993,10 @@ async function enviaProjeto(){
     if(VISTA!=='caderno') vai('caderno'); desenhaCaderno();
     var ip=ON.obraId+'/projeto/indice.json', r=await sb.storage.from('documentos').download(ip), idx={v:1,esps:[{k:'cat',n:'Catenária'},{k:'rct',n:'RCT'},{k:'sin',n:'Sinalização'},{k:'via',n:'Via'}],pastas:{},docs:[],ordem:[]};
     if(r.data){ idx=JSON.parse(await r.data.text()); idx.docs=idx.docs||[]; idx.pastas=idx.pastas||{}; }
-    else if(r.error&&!/not.?found|400|404/i.test(String(r.error.message||r.error.statusCode||''))) throw r.error;
+    else if(r.error&&!/not.?found|400|404/i.test(String(r.error.message||'')+' '+String(r.error.statusCode||r.error.status||''))){
+      /* o servidor às vezes responde «{}» quando o ficheiro não existe: confirma pela lista da pasta */
+      var l=await sb.storage.from('documentos').list(ON.obraId+'/projeto',{limit:1000,search:'indice.json'}).catch(function(){ return {error:1}; });
+      if(l.error||(l.data||[]).some(function(x){ return x.name==='indice.json'; })) throw new Error('Não consegui ler a lista do projeto. Tenta outra vez.'); }
     var feitas=0;
     for(var k=0;k<L.length;k++){ var f=L[k]; bt.textContent='A gerar '+(k+1)+'/'+L.length+'…';
       var secs=$('mesa').querySelectorAll('section.pagina[data-f="'+f.id+'"]'); if(!secs.length) continue;
