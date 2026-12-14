@@ -145,14 +145,24 @@ async function pjPinta(){
   const grupos=[...new Set(vis.map(gDe))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
   const nomeG=g=>g;
   const tituloD=d=>d.tipo==='proj'&&d.cod?d.cod:d.nome.replace(/\.pdf$/i,'').replace(/[\s_-]*rev\.?\s*\w+$/i,'');
-  html+=vis.length?'<div class="card" style="padding:0"><table class="ctab"><thead><tr><th>Desenho / documento</th>'+(tipo==='cad'?'<th style="width:200px">Postes</th>':'')+'<th style="width:70px">Rev.</th><th style="width:120px">Atualizado</th><th style="width:250px"></th></tr></thead><tbody>'
-    +grupos.map(g=>(grupos.length>1||g?'<tr><td colspan="'+(tipo==='cad'?5:4)+'" style="background:var(--soft);font-size:12.5px;font-weight:600">'+esc(nomeG(g)||(tipo==='proj'?'Projeto de Execução':'(na pasta da especialidade)'))+'</td></tr>':'')
-      +vis.filter(d=>gDe(d)===g).sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true})).map(d=>{ const V=pjVersoes(ix.docs,d);
-        return '<tr><td><b>'+esc(tituloD(d)||d.nome)+'</b>'+(d.tipo==='proj'&&d.cod?'':'<div class="hint mono" style="font-size:11.5px">'+esc(d.nome)+'</div>')+(d.pasta===false?' <span class="hint" style="font-size:11.5px">· por gravar na pasta</span>':'')+'</td>'
-          +(tipo==='cad'?'<td>'+(pjGeral(d)?'<span class="hint">toda a obra</span>':esc(d.postes))+'</td>':'')+'<td class="mono">'+esc(d.rev||'—')+'</td><td class="hint">'+esc(quando(d))+'</td>'
-          +'<td class="ac"><button data-pja="'+esc(d.id)+'">Abrir</button>'+(V.length>1?'<button data-pjh="'+esc(d.id)+'">Histórico ('+(V.length-1)+')</button>':'')+(ger&&tipo==='cad'?'<button data-pjd="'+esc(d.id)+'">Editar</button>':'')+'</td></tr>' }).join('')).join('')+'</tbody></table></div>'
+  /* novo / revisão nova: chegou nos últimos 3 dias */
+  const recente=d=>{ const t=Date.parse(d.em||'')||0; return t&&Date.now()-t<3*864e5 };
+  const etq=(d,V)=>recente(d)?(V.length>1?'<span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--tbG,#FFF1BF);color:var(--tbGt,#5C4A00);margin-left:6px">rev. nova</span>':'<span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#DCE7FB;color:#1E3F7A;margin-left:6px">novo</span>'):'';
+  if(!vis.some(d=>d.id===PJ.sel)){ PJ.sel=vis[0]?vis[0].id:null; PJ.ver=null }
+  const lista=vis.length?'<div class="card" style="padding:0;overflow:hidden"><table class="ctab"><thead><tr><th>Desenho</th>'+(tipo==='cad'?'<th style="width:170px">Postes</th>':'')+'<th style="width:60px">Rev.</th><th style="width:110px">Atualizado</th><th style="width:120px">Histórico</th></tr></thead><tbody>'
+    +grupos.map(g=>(grupos.length>1||g?'<tr><td colspan="'+(tipo==='cad'?5:4)+'" style="background:var(--tbG,#FFF1BF);color:var(--tbGt,#5C4A00);font-size:12.5px;font-weight:600">📁 '+esc(nomeG(g)||(tipo==='proj'?'Projeto de Execução':'(na pasta da especialidade)'))+'</td></tr>':'')
+      +vis.filter(d=>gDe(d)===g).sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true})).map(d=>{ const V=pjVersoes(ix.docs,d), on=d.id===PJ.sel;
+        return '<tr data-pjs="'+esc(d.id)+'" style="cursor:pointer'+(on?';background:#DCE7FB33;box-shadow:inset 3px 0 0 #F9D115':'')+'"><td style="padding-left:22px"><b>'+esc(tituloD(d)||d.nome)+'</b>'+etq(d,V)+'<div class="hint mono" style="font-size:11.5px">'+esc(d.nome)+(d.pasta===false?' · por gravar na pasta':'')+'</div></td>'
+          +(tipo==='cad'?'<td>'+(pjGeral(d)?'<span class="hint">toda a obra</span>':esc(d.postes))+'</td>':'')+'<td class="mono"><b>'+esc(d.rev||'—')+'</b></td><td class="hint">'+esc(quando(d))+'</td>'
+          +'<td>'+(V.length>1?'<span style="font-size:12px;padding:2px 9px;border-radius:999px;background:#DCE7FB;color:#1E3F7A;font-weight:600">'+(V.length-1)+(V.length===2?' anterior':' anteriores')+'</span>':'<span class="hint">—</span>')+'</td></tr>' }).join('')).join('')+'</tbody></table></div>'
     :'<div class="card"><p class="hint" style="margin:0">'+(todosT.length?'Nada com esse filtro.':tipo==='cad'?'Ainda não chegou nenhuma folha do caderno de montagem para esta especialidade.':'Ainda não há documentos aqui. Põe os PDF na pasta «00.APP SOMAFEL» desta especialidade'+(tipo==='proj'?', em «Projeto de Execução»':', numa subpasta por categoria')+'.')+'</p></div>';
-  html+='<p class="hint" style="margin-top:12px">Mostra-se sempre a revisão mais alta (_rev). As anteriores ficam em «Histórico». No telemóvel, cada tarefa mostra o caderno de montagem dos seus postes e, à parte, os desenhos gerais.</p>';
+  /* a pasta, tal como está no OneDrive */
+  const espO=ix.esps.find(e=>e.k===esp)||{}, espN=espO.pasta||(espO.n||'').toUpperCase(), cats=[...new Set(ix.docs.filter(d=>d.esp===esp).map(d=>String(d.rel||'').split('/')[0]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+  const arv='<div class="card" style="padding:12px 16px"><b style="font-size:14px">No OneDrive</b> <span class="hint" style="font-size:12.5px">— o que pões aqui aparece na app</span><div class="mono" style="font-size:12.5px;line-height:1.75;margin-top:6px">'
+    +'<div>09.PRODUÇÃO\\'+esc(espN)+'\\00.PD ATUALIZADAS\\</div><div style="padding-left:18px;font-weight:600">└ 00.APP SOMAFEL\\ <span class="hint" style="font-weight:400;font-family:inherit">← espelho da app</span></div>'
+    +(cats.length?cats.map(c=>'<div style="padding-left:36px">├ '+esc(c)+'\\ <span class="hint" style="font-family:var(--sans,inherit);font-size:12px">'+(pjTipoCat(c)==='cad'?'escrito pela app':pjTipoCat(c)==='proj'?'peças do projeto':'')+'</span></div>').join(''):'<div style="padding-left:36px" class="hint">(ainda sem categorias)</div>')+'</div></div>';
+  html+='<div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">'+lista+arv+'</div><aside id="pjSel" class="card" style="position:sticky;top:0;padding:16px;display:flex;flex-direction:column;gap:10px"></aside></div>';
+  html+='<p class="hint" style="margin-top:12px">Mostra-se sempre a revisão mais alta (_rev); as anteriores ficam no histórico. No telemóvel, cada tarefa mostra o caderno de montagem dos seus postes e, à parte, os desenhos gerais.</p>';
   box.innerHTML=html; pjLiga2() }
 function pjLiga2(){
   const box=$('#pjBox'), ix=PJ.idx;
@@ -164,17 +174,29 @@ function pjLiga2(){
   const le=$('#pjLer'); if(le)le.onclick=async()=>{ const h=await pjRaiz(true); if(!h){ aviso('Sem autorização para ler a pasta.',true); return } await pjPinta(); pjLeitura(h) };
   const up=$('#pjUp'); if(up)up.onclick=()=>pjCarrega();
   const ce=$('#pjCons'); if(ce)ce.onclick=()=>vai('cons',PJ.obra.id);
-  box.querySelectorAll('[data-pja]').forEach(b=>b.onclick=()=>{ const d=ix.docs.find(x=>x.id===b.dataset.pja); if(d)abreBib(d.path,d.nome) });
-  box.querySelectorAll('[data-pjh]').forEach(b=>b.onclick=()=>pjHistorico(ix.docs.find(x=>x.id===b.dataset.pjh)));
-  box.querySelectorAll('[data-pjd]').forEach(b=>b.onclick=()=>pjEdita(ix.docs.find(x=>x.id===b.dataset.pjd))) }
-/* histórico de versões de um desenho */
-function pjHistorico(d){ if(!d)return; const V=pjVersoes(PJ.idx.docs,d), w=janela('Histórico · '+d.nome.replace(/[\s_-]*rev\.?\s*\w+(\.pdf)?$/i,'').replace(/\.pdf$/i,''),true);
+  box.querySelectorAll('[data-pjs]').forEach(tr=>tr.onclick=()=>{ PJ.sel=tr.dataset.pjs; PJ.ver=null; box.querySelectorAll('[data-pjs]').forEach(x=>{ const on=x===tr; x.style.background=on?'#DCE7FB33':''; x.style.boxShadow=on?'inset 3px 0 0 #F9D115':'' }); pjPainel() });
+  pjPainel();
+}
+/* painel do desenho escolhido: o PDF à vista e o histórico de versões */
+async function pjPainel(){
+  const el=$('#pjSel'); if(!el)return; const ix=PJ.idx, d=ix.docs.find(x=>x.id===PJ.sel);
+  if(!d){ el.innerHTML='<p class="hint" style="margin:0">Escolhe um desenho na lista.</p>'; return }
+  const V=pjVersoes(ix.docs,d), v=V.find(x=>x.id===PJ.ver)||V[0], antiga=v!==V[0], ger=gestor();
   const dt=x=>{ const t=x.mt||Date.parse(x.em||'')||0; return t?new Date(t).toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'}):'' };
-  w.corpo.innerHTML='<table class="ctab"><thead><tr><th style="width:80px">Rev.</th><th>Ficheiro</th><th style="width:160px">Data</th><th style="width:90px"></th></tr></thead><tbody>'
-    +V.map((x,k)=>'<tr'+(k?'':' style="font-weight:600"')+'><td class="mono">'+esc(x.rev||'—')+(k?'':' <span style="font-size:11px;padding:1px 7px;border-radius:999px;background:#E3F4EA;color:#17663A;font-weight:600">atual</span>')+'</td><td>'+esc(x.nome)+'<div class="hint" style="font-size:12px">'+esc(x.rel||'')+'</div></td><td class="hint">'+esc(dt(x))+'</td><td class="ac"><button data-hv="'+esc(x.id)+'">Abrir</button></td></tr>').join('')
-    +'</tbody></table><div class="bt"><button class="pri n">Fechar</button></div>';
-  w.corpo.querySelector('.n').onclick=w.fecha;
-  w.corpo.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{ const x=V.find(y=>y.id===b.dataset.hv); if(x)abreBib(x.path,x.nome) }) }
+  const espO=ix.esps.find(e=>e.k===d.esp)||{}, espN=espO.pasta||(espO.n||'').toUpperCase();
+  el.innerHTML='<div class="hint" style="font-size:12px">'+esc(String(v.rel||'').split('/').join(' › ')||espN)+'</div>'
+    +'<b style="font-size:17px;line-height:1.3;margin-top:-4px">'+esc((d.tipo==='proj'&&d.cod?d.cod:d.nome.replace(/\.pdf$/i,'').replace(/[\s_-]*rev\.?\s*\w+$/i,''))||d.nome)+'</b>'
+    +(antiga?'<div style="background:#FDEDE4;color:#9A3412;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center">⚠ <span style="flex:1">Estás a ver a <b>rev. '+esc(v.rev||'—')+'</b>, que já não é a atual (rev. '+esc(V[0].rev||'—')+').</span><button class="sm" id="pjVA">Ver a atual</button></div>':'')
+    +'<div style="background:#6b7280;border-radius:8px;padding:8px"><iframe id="pjPdf" title="'+esc(v.nome)+'" style="width:100%;height:340px;border:0;border-radius:2px;background:#fff"></iframe></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="pjGr">Abrir em grande</button>'+(ger&&d.tipo==='cad'?'<button id="pjEd">Postes…</button>':'')+'</div>'
+    +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:4px">Histórico de versões</div>'
+    +'<div style="border:1px solid var(--rule);border-radius:10px;overflow:hidden">'+V.map((x,k)=>'<button data-pjv="'+esc(x.id)+'" style="font:inherit;color:inherit;display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;'+(k?'border-top:1px solid var(--rule);':'')+'cursor:pointer;text-align:left;background:'+(x===v?'#DCE7FB33':'transparent')+'"><span style="width:10px;height:10px;border-radius:50%;flex:none;'+(k?'border:2px solid var(--muted,#9aa3ad)':'background:#17663A')+'"></span><span style="flex:1;min-width:0"><b class="mono">rev. '+esc(x.rev||'—')+'</b>'+(k?'':' <span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">atual</span>')+'<span class="mono hint" style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.nome)+'</span></span><span class="hint" style="font-size:12.5px;white-space:nowrap">'+esc(dt(x))+'</span></button>').join('')+'</div>'
+    +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Na pasta</div><div class="mono" style="font-size:12px;background:var(--soft);border-radius:6px;padding:8px 10px;word-break:break-all">09.PRODUÇÃO\\'+esc(espN)+'\\00.PD ATUALIZADAS\\00.APP SOMAFEL\\'+esc(String(v.rel||'').split('/').join('\\'))+'\\'+esc(v.nome)+'</div>';
+  el.querySelectorAll('[data-pjv]').forEach(b=>b.onclick=()=>{ PJ.ver=b.dataset.pjv; pjPainel() });
+  const va=$('#pjVA'); if(va)va.onclick=()=>{ PJ.ver=null; pjPainel() };
+  $('#pjGr').onclick=()=>abreBib(v.path,v.nome);
+  const ed=$('#pjEd'); if(ed)ed.onclick=()=>pjEdita(d);
+  try{ const u=await sb.storage.from('documentos').createSignedUrl(v.path,900); const f=$('#pjPdf'); if(f&&!u.error&&PJ.sel===d.id)f.src=u.data.signedUrl+'#view=FitH&toolbar=0' }catch(e){} }
 
 /* ---------- carregar (pela app) e editar o caderno ---------- */
 function pjCats(){ return [...new Set(PJ.idx.docs.filter(d=>d.esp===PJ.esp&&d.tipo===PJ.tipo).map(d=>d.rel||'').filter(Boolean))].sort() }
@@ -230,9 +252,9 @@ async function pjLeitura(h){
     for(const d of ix.docs){ if(naPasta.has(K(d.esp,d.rel,d.nome)))continue; const e=E.find(x=>x.k===d.esp);
       if(!d.pasta&&e){ try{ const rel=d.rel||(d.tipo==='cad'?'Caderno de Montagem':''), b=await pjBlob(d.path), mt=await pjEscreve(e.h,rel,d.nome,b); muda[d.id]={mt,pasta:true,rel,reescrever:false} }catch(er){ falhas++ } }
       else if(d.pasta&&e)tira.add(d.id) }
-    const novasE=E.filter(e=>!ix.esps.some(x=>x.k===e.k));
+    const novasE=E.filter(e=>{ const x=ix.esps.find(y=>y.k===e.k); return !x||x.pasta!==e.pasta });
     if(novos.length||Object.keys(muda).length||tira.size||novasE.length)
-      await pjMuda(x=>{ x.docs=x.docs.filter(d=>!tira.has(d.id)); x.docs.forEach(d=>{ if(muda[d.id])Object.assign(d,muda[d.id]) }); x.docs.push(...novos); novasE.forEach(e=>x.esps.push({k:e.k,n:e.n})); x.pastaNome=h.name });
+      await pjMuda(x=>{ x.docs=x.docs.filter(d=>!tira.has(d.id)); x.docs.forEach(d=>{ if(muda[d.id])Object.assign(d,muda[d.id]) }); x.docs.push(...novos); novasE.forEach(e=>{ const y=x.esps.find(z=>z.k===e.k); if(y)y.pasta=e.pasta; else x.esps.push({k:e.k,n:e.n,pasta:e.pasta}) }); x.pastaNome=h.name });
     PJ.ultima=Date.now(); PJ.ultimaObra=oid;
     const hm=new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
     diz('Lida às '+hm+' · '+F.length+' PDF em '+E.map(e=>e.n).join(', ')+(novos.length?' · '+novos.length+' novo'+(novos.length===1?'':'s'):'')+(tira.size?' · '+tira.size+' saíram':'')+(falhas?' · '+falhas+' falharam':'')+'.');
