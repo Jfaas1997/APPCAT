@@ -123,7 +123,7 @@ async function pjBlob(path){ const r=await sb.storage.from('documentos').downloa
 async function pjVista(){
   const o=S.obra; PJ.obra=o; titulo('Projeto',o.centro_custo); $('#hSub').textContent=o.nome;
   const t={pecas_projeto:'des',caderno:'des',pecas_escritas:'esc',preparacao:'prep',documentos:'outros',desenhos:'outros'}[DOCCAT]; if(t)PJ.tipo=t; if(DOCCAT==='caderno'){ PJ.cat=PJ_CAD; DOCCAT='pecas_projeto' }
-  const pg=$('#pg'); pg.innerHTML='<div class="vz vz2"><div id="mod"><div id="pjBox">'+(window.Mov?Mov.skel(4):'')+'</div></div></div>';
+  const pg=$('#pg'); pg.innerHTML='<div class="vz vz2 vzQ"><div id="mod"><div id="pjBox">'+(window.Mov?Mov.skel(4):'')+'</div></div></div>';
   if(PJ.tipo==='outros'){ if(!['documentos','desenhos'].includes(DOCCAT))DOCCAT='documentos'; $('#pjBox').outerHTML='<div id="pjTop"></div><div id="docs"></div>'; pjTopo(); docsObra(o); return }
   try{
     const [idx,med]=await Promise.all([pjLe(o.id),
@@ -193,7 +193,7 @@ async function pjPinta(){
     +raizes.map(r=>{ const ehR=Object.values(PJ_RAIZ).includes(r), sub=r===PJ_RAIZ.des?subDe(r):[];
       return '<div style="padding-left:36px">├ '+esc(r)+'\\ <span class="hint" style="font-family:var(--sans,inherit);font-size:12px">'+(r===PJ_RAIZ.des?'uma subpasta por categoria':r===PJ_RAIZ.esc?'memórias, mapas…':r===PJ_RAIZ.prep?'pormenores nossos':'pasta antiga · passar para «'+PJ_RAIZ.des+'»')+'</span></div>'
         +sub.map(c=>'<div style="padding-left:54px">├ '+esc(c)+'\\ <span class="hint" style="font-family:var(--sans,inherit);font-size:12px">'+(pjEhCad(c)?'por postes':'')+'</span></div>').join('') }).join('')+'</div></div>';
-  html+='<div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">'+lista+arv+'</div><aside id="pjSel" class="card" style="position:sticky;top:0;padding:16px;display:flex;flex-direction:column;gap:10px"></aside></div>';
+  html+='<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,40%);gap:14px;align-items:start"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">'+lista+arv+'</div><aside id="pjSel" class="card" style="position:sticky;top:0;padding:16px;display:flex;flex-direction:column;gap:10px"></aside></div>';
   html+='<p class="hint" style="margin-top:12px">Mostra-se sempre a revisão mais alta (_rev); as anteriores ficam no histórico. No telemóvel, cada tarefa mostra o caderno de montagem dos seus postes e, à parte, os desenhos gerais.</p>';
   box.innerHTML=html; pjLiga2() }
 function pjLiga2(){
@@ -220,7 +220,7 @@ async function pjPainel(){
   el.innerHTML='<div class="hint" style="font-size:12px">'+esc(String(v.rel||'').split('/').join(' › ')||espN)+'</div>'
     +'<b style="font-size:17px;line-height:1.3;margin-top:-4px">'+esc(pjTitulo(d)||d.nome)+'</b>'
     +(antiga?'<div style="background:#FDEDE4;color:#9A3412;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center">⚠ <span style="flex:1">Estás a ver a <b>rev. '+esc(v.rev||'—')+'</b>, que já não é a atual (rev. '+esc(V[0].rev||'—')+').</span><button class="sm" id="pjVA">Ver a atual</button></div>':'')
-    +'<div style="background:#6b7280;border-radius:8px;padding:8px"><iframe id="pjPdf" title="'+esc(v.nome)+'" style="width:100%;height:340px;border:0;border-radius:2px;background:#fff"></iframe></div>'
+    +'<div style="background:#6b7280;border-radius:8px;padding:8px"><iframe id="pjPdf" title="'+esc(v.nome)+'" style="width:100%;height:max(340px,calc(100vh - 380px));border:0;border-radius:2px;background:#fff"></iframe></div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="pjGr">Abrir em grande</button>'+(ger&&d.tipo==='cad'?'<button id="pjEd">Postes…</button>':'')+'</div>'
     +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:4px">Histórico de versões</div>'
     +'<div style="border:1px solid var(--rule);border-radius:10px;overflow:hidden">'+V.map((x,k)=>'<button data-pjv="'+esc(x.id)+'" style="font:inherit;color:inherit;display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;'+(k?'border-top:1px solid var(--rule);':'')+'cursor:pointer;text-align:left;background:'+(x===v?'#DCE7FB33':'transparent')+'"><span style="width:10px;height:10px;border-radius:50%;flex:none;'+(k?'border:2px solid var(--muted,#9aa3ad)':'background:#17663A')+'"></span><span style="flex:1;min-width:0"><b class="mono">rev. '+esc(x.rev||'—')+'</b>'+(k?'':' <span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">atual</span>')+'<span class="mono hint" style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.nome)+'</span></span><span class="hint" style="font-size:12.5px;white-space:nowrap">'+esc(dt(x))+'</span></button>').join('')+'</div>'
