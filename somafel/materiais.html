@@ -6193,7 +6193,7 @@ function aplicaMedicaoFase(o,lista,alvo,modo,limpar){
     var k=keyOf(x.cod||x.des), a=null;
     o.med.forEach(function(m){ if(!a&&keyOf(m.cod||m.des)===k)a=m });
     if(!a){ a=novoArt(x.cod); a.des=x.des||a.des; a.un=x.un||''; a.mn=x.mn||a.mn; o.med.push(a); novos++ } else alt++;
-    if(!a.un&&x.un)a.un=x.un;
+    if(!a.un&&x.un)a.un=x.un; if(x.junto)a.un='m';
     tocados[keyOf(a.cod||a.des)]=1; delete a.pm; delete a.pmLanc;
     var qt=num(x.qt);
     var base=estadoAte(o,a,F.id,false).q;               /* orçamento + fases anteriores */
@@ -6203,7 +6203,7 @@ function aplicaMedicaoFase(o,lista,alvo,modo,limpar){
     if(ant.length){ var qAnt=base; ant.forEach(function(l){ qAnt+=num(l.qt) });
       if(Math.abs(qAnt-qt)>1e-9){ a.hist=a.hist||[]; a.hist.push({f:F.id,data:hoje(),de:qAnt,para:qt,ver:ant[0].ver||'',comp:(D[keyOf(a.cod||a.des)]||{}).qne||0}) } }
     if(Math.abs(d)>1e-9)a.lanc.push({f:F.id,mot:(iF===0?'Medição de obra':'Nova medição'),qt:d,pu:pu(a)?+pu(a).toFixed(4):0,doc:'',
-      just:'Importado da app Medições CAT'+medVersTxt(),ver:(typeof MEDVERS!=='undefined'?MEDVERS:''),data:hoje(),src:'medapp'});
+      just:'Importado da app Medições CAT'+medVersTxt()+(x.nota||''),ver:(typeof MEDVERS!=='undefined'?MEDVERS:''),data:hoje(),src:'medapp'});
   });
   if(modo==='substituir'){
     for(var i=o.med.length-1;i>=0;i--){
@@ -8831,9 +8831,19 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 var MLIG=null, MEDVERS='';
 function medVersTxt(){ return MEDVERS?' · versão '+MEDVERS:'' }
 function ligaCentral(){ try{ return parent!==window&&!!parent.__central&&!!parent.__central.janelaApp&&!!parent.__central.S.ativa }catch(e){ return false } }
+/* a Medição pode dar o mesmo artigo em m (consolas, pórticos…) e em un (montagens que contam varas): junta tudo em metros, 1 un = 1 vara de 6 m */
+var VARA_M=6;
+function juntaUnidades(L){ var por={}, out=[];
+  (L||[]).forEach(function(x){ var k=keyOf(x.cod||x.des); (por[k]=por[k]||[]).push(x) });
+  Object.keys(por).forEach(function(k){ var G=por[k];
+    var m=G.filter(function(x){ return String(x.un||'').toLowerCase()==='m' }), u=G.filter(function(x){ return /^un/i.test(String(x.un||'')) });
+    if(!m.length||!u.length||m.length+u.length!==G.length){ G.forEach(function(x){ out.push(x) }); return }
+    var qm=m.reduce(function(t,x){ return t+num(x.qt) },0), qu=u.reduce(function(t,x){ return t+num(x.qt) },0);
+    out.push(Object.assign({},m[0],{un:'m',qt:+(qm+qu*VARA_M).toFixed(3),junto:true,nota:' · '+String(+qm.toFixed(2)).replace('.',',')+' m + '+String(+qu.toFixed(2)).replace('.',',')+' un × '+VARA_M+' m'})) });
+  return out }
 async function medLigPuxa(){
   try{ var w=await parent.__central.janelaApp('med'); if(!w||!w.nmLigacao)return null; var n=w.nmLigacao;
-    return {n:n,L:n.projeto(),ver:n.versao(),lotes:n.lotes()} }catch(e){ return null }
+    return {n:n,L:juntaUnidades(n.projeto()),ver:n.versao(),lotes:n.lotes()} }catch(e){ return null }
 }
 function difMedLig(L,alvo){
   calc(); var F=fasePorId(ST,alvo), novos=[], alt=[], fora=[], visto={}, md=($('#mdModo')||{}).value||'substituir';
@@ -8893,7 +8903,7 @@ function prodLigLista(M){
   if(!ms.length)return void($('#plBd').innerHTML=h+'<div class="empty"><b>Ainda não há execução registada na Medição</b>Marca o executado por estrutura, no separador «Execução» da Medição.</div>');
   h+='<table class="g" style="width:100%"><thead><tr><th>Auto</th><th class="n">Registos</th><th class="n">Materiais</th><th class="n">Quantidade</th><th>Estado</th><th></th></tr></thead><tbody>';
   ms.forEach(function(x){
-    var L=M.n.mes(x.mes), qt=0; L.forEach(function(l){ qt+=num(l.qt) });
+    var L=juntaUnidades(M.n.mes(x.mes)), qt=0; L.forEach(function(l){ qt+=num(l.qt) });
     var ex=ST.cons.filter(function(c){ return c.id==='med-'+x.mes })[0], exq=0; if(ex)ex.linhas.forEach(function(l){ exq+=num(l.qt) });
     var est=!ex?'<span class="chip wait">por carregar</span>':(Math.abs(exq-qt)<1e-6&&ex.linhas.length===L.length?'<span class="chip ok">carregado</span>':'<span class="chip wait">mudou: '+(qt-exq>0?'+':'')+q(qt-exq)+'</span>');
     h+='<tr><td class="t"><b>'+esc(nomeMes(x.mes))+'</b> <span style="color:var(--muted)">'+esc(autoIntervalo(x.mes))+'</span></td><td class="n">'+x.registos+'</td><td class="n">'+L.length+'</td><td class="n">'+q(qt)+'</td><td>'+est+'</td>'+
@@ -8901,7 +8911,7 @@ function prodLigLista(M){
   });
   $('#plBd').innerHTML=h+'</tbody></table>';
   $$('#plBd [data-plm]').forEach(function(b){ b.addEventListener('click',function(){
-    var m=b.getAttribute('data-plm'), L=M.n.mes(m), id='med-'+m;
+    var m=b.getAttribute('data-plm'), L=juntaUnidades(M.n.mes(m)), id='med-'+m;
     var doc={id:id,mes:m,nome:'Medição da obra · auto '+m+(M.ver?' · '+M.ver.nome:''),data:hoje(),
       linhas:L.map(function(x){ return {cod:x.cod,mn:x.mn,sap:x.sap,des:x.des,fam:x.fam,qt:x.qt,un:x.un} })};
     var i=-1; ST.cons.forEach(function(c,j){ if(c.id===id)i=j });
