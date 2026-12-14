@@ -264,7 +264,9 @@ tr.lnk{cursor:pointer}tr.lnk:focus-visible{outline:2px solid var(--acc,#0b5cad)}
 #sPessN{background:#c0392b;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:auto}
 tr.rbCap td{font-weight:650;background:var(--soft)}tr.rbCap.n1 td{text-transform:uppercase;background:color-mix(in srgb,var(--brand) 14%,transparent)}tr.rbCap.n3 td,tr.rbCap.n4 td{font-weight:550;color:var(--muted)}
 /* Qualidade, Seg. e Amb.: ocupa o ecrã disponível; listas com scroll próprio; em ecrãs estreitos fica numa coluna */
-.vzQ{max-width:none!important;width:100%}   /* Qualidade: usa a largura toda do ecrã */
+.vzQ{max-width:none!important;width:100%}
+.pjFixo .pjLista thead th{position:sticky;top:0;z-index:2;background:var(--sheet,#fff)}
+@media (max-width:900px){.pjFixo .pjCorpo{grid-template-columns:1fr!important}.pjFixo .pjLista{flex:none!important;overflow:visible!important}}   /* Qualidade: usa a largura toda do ecrã */
 .qsaG{display:grid;gap:14px;align-items:start}
 .qsaGp{grid-template-columns:minmax(0,1fr) clamp(270px,28vw,400px)}
 .qsaGf{grid-template-columns:clamp(250px,30vw,420px) minmax(0,1fr)}
@@ -3448,6 +3450,6 @@ async function defineConvite(){
   try{history.replaceState(null,'',location.pathname)}catch(e){} }
 (async()=>{ if(/type=invite/.test(location.hash)){ try{ await defineConvite() }catch(e){} } arranca() })();
 </script>
-<script src="projeto.js?v=20261214g"></script>
+<script src="projeto.js?v=20261214h"></script>
 </body>
 </html>
