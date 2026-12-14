@@ -1979,6 +1979,20 @@ async function chamaAdmin(body){
   if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.erro)m=j.erro}catch(e){}throw new Error(m)}
   if(data&&data.erro)throw new Error(data.erro);return data;
 }
+/* enviar a alguém o link da app (WhatsApp, email, copiar ou partilhar) */
+function enviaLinkApp(p){
+  const url=new URL('./',location.href).href.replace(/\/v2\/$/,'/'), tel=['equipa','convidado'].includes(p.papel), pn=(p.nome||'').split(/\s+/)[0]||'';
+  const txt='Olá'+(pn?' '+pn:'')+', já tens acesso à app da Somafel'+(p.papel?' ('+PAPEL[p.papel]+')':'')+'.\n\nEntra aqui: '+url+'\nUsa o teu email e a palavra-passe que te dei. Se não a souberes, carrega em «Esqueci-me da palavra-passe» no ecrã de entrada.\n\n'+(tel?'No telemóvel':'No telemóvel ou no computador')+', abre o link no Chrome e escolhe «Adicionar ao ecrã principal» para ficar como aplicação.';
+  const w=janela('Enviar link da app · '+(p.nome||''),true);
+  w.corpo.innerHTML='<label>Mensagem<textarea id="lkT" rows="9" style="width:100%;font:inherit">'+esc(txt)+'</textarea></label>'
+    +'<p class="hint" style="margin:6px 0 10px">Podes mudar o texto antes de enviar. O link é sempre o mesmo para todos: a app abre na parte certa conforme o papel da pessoa.</p>'
+    +'<div class="bt" style="flex-wrap:wrap;gap:6px"><button id="lkC">Copiar</button><button id="lkW">WhatsApp</button><button id="lkE">Email</button>'+(navigator.share?'<button id="lkS">Partilhar…</button>':'')+'<span style="flex:1"></span><button class="n">Fechar</button></div>';
+  const t=()=>w.corpo.querySelector('#lkT').value;
+  w.corpo.querySelector('.n').onclick=w.fecha;
+  w.corpo.querySelector('#lkC').onclick=async()=>{try{await navigator.clipboard.writeText(t());aviso('Mensagem copiada.')}catch(e){const a=w.corpo.querySelector('#lkT');a.select();document.execCommand('copy');aviso('Mensagem copiada.')}};
+  w.corpo.querySelector('#lkW').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(t()),'_blank','noopener');
+  w.corpo.querySelector('#lkE').onclick=()=>{const a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent('Acesso à app da Somafel')+'&body='+encodeURIComponent(t());a.target='_top';document.body.appendChild(a);a.click();a.remove()};
+  const sh=w.corpo.querySelector('#lkS');if(sh)sh.onclick=async()=>{try{await navigator.share({title:'App da Somafel',text:t()})}catch(e){}} }
 async function vPessoas(){
   titulo('Pessoas');const pg=$('#pg');pg.innerHTML='<div class="vz">'+Mov.skel(5,'b')+'</div>';
   let lista,obras;
@@ -1990,7 +2004,7 @@ async function vPessoas(){
      return '<tr><td><b>'+esc(p.nome)+'</b>'+(eu?' <span class="hint">(tu)</span>':'')+(admin()?' <button class="x" data-ren="'+p.id+'" title="Mudar o nome">✎</button>':'')+'</td><td>'
       +(admin()&&!eu?'<select data-p="'+p.id+'" style="width:auto">'+Object.keys(PAPEL).map(k=>'<option value="'+k+'"'+(k===p.papel?' selected':'')+'>'+PAPEL[k]+'</option>').join('')+'</select>':PAPEL[p.papel])
       +'</td><td>'+(admin()&&!eu?'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-t="'+p.id+'"'+(p.ativo?' checked':'')+'> ativo</label>':'<span class="pill '+(p.ativo?'on':'')+'">'+(p.ativo?'ativo':'inativo')+'</span>')
-      +'</td><td class="ac">'+(admin()&&!eu?'<button data-pw="'+p.id+'">Nova palavra-passe</button>':'')+'</td></tr>'}).join('')
+      +'</td><td class="ac">'+(admin()?'<button data-lk="'+p.id+'">Enviar link da app</button>':'')+(admin()&&!eu?'<button data-pw="'+p.id+'">Nova palavra-passe</button>':'')+'</td></tr>'}).join('')
    +'</tbody></table></div><p class="hint" style="margin-top:12px">«Convidar por email» envia uma ligação para a pessoa definir a própria palavra-passe. O email serve só para entrar. Para quem não tem email, podes usar um endereço inventado (por exemplo <span class="mono">nome@somafel.pt</span>).</p></div>';
   pg.innerHTML=h;
   pg.querySelectorAll('select[data-p]').forEach(s=>s.onchange=async()=>{try{await ok(sb.from('pessoas').update({papel:s.value}).eq('id',s.dataset.p));aviso('Papel atualizado.')}catch(e){aviso(erroTxt(e),true);vPessoas()}});
@@ -1998,6 +2012,7 @@ async function vPessoas(){
     const v=await formulario('Mudar o nome',[{id:'nome',rotulo:'Nome',valor:p.nome||'',obrig:true}],'Guardar');if(!v||!v.nome.trim())return;
     try{await ok(sb.from('pessoas').update({nome:v.nome.trim()}).eq('id',p.id));if(S.eu&&S.eu.id===p.id)S.eu.nome=v.nome.trim();aviso('Nome atualizado.');vPessoas()}catch(e){aviso(erroTxt(e),true)}});
   pg.querySelectorAll('input[data-t]').forEach(s=>s.onchange=async()=>{try{await ok(sb.from('pessoas').update({ativo:s.checked}).eq('id',s.dataset.t));aviso(s.checked?'Pessoa ativada.':'Pessoa desativada.')}catch(e){aviso(erroTxt(e),true);vPessoas()}});
+  pg.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{const p=lista.find(x=>x.id===b.dataset.lk);if(p)enviaLinkApp(p)});
   pg.querySelectorAll('[data-pw]').forEach(b=>b.onclick=async()=>{
     const v=await formulario('Nova palavra-passe',[{id:'pw',tipo:'password',rotulo:'Palavra-passe (mínimo 8 caracteres)',obrig:true}],'Definir');if(!v)return;
     try{await chamaAdmin({acao:'password',id:b.dataset.pw,password:v.pw});aviso('Palavra-passe alterada.')}catch(e){aviso(erroTxt(e),true)}});
