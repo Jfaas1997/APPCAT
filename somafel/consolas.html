@@ -1007,7 +1007,7 @@ async function enviaProjeto(){
       var u=await sb.storage.from('documentos').upload(path,blob,{upsert:true,contentType:'application/pdf'}); if(u.error) throw u.error;
       var nome=(String(f.estrutura).trim()+' - '+(f.titulo||'folha')).replace(/[\\\/:*?"<>|]+/g,'-')+'.pdf', e=String(f.estrutura).trim();
       idx.docs=idx.docs.filter(function(d){ return d.id!==id; });
-      idx.docs.push({id:id,esp:'cat',tipo:'cad',path:path,nome:nome,rel:'',postes:e,postesL:[e],cod:'',rev:'',tam:blob.size,em:new Date().toISOString(),origem:'gerada',pasta:false,hash:cadHash(f)});
+      idx.docs.push({id:id,esp:'cat',tipo:'cad',path:path,nome:nome,rel:'Caderno de Montagem',postes:e,postesL:[e],cod:'',rev:'',tam:blob.size,em:new Date().toISOString(),origem:'gerada',pasta:false,hash:cadHash(f)});
       H[f.id]=cadHash(f); feitas++; }
     /* folhas retiradas do caderno saem do Projeto (o OneDrive não é mexido) */
     var ids={}; D.folhas.forEach(function(f){ ids['cad_'+f.id]=1; });
