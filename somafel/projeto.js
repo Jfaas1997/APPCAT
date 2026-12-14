@@ -35,13 +35,13 @@ async function pjLe(oid){
   const r=await sb.storage.from('documentos').download(pjIdxPath(oid)+'?t='+Date.now()).catch(e=>({error:e}));
   let r2=r; if(r.error){ r2=await sb.storage.from('documentos').download(pjIdxPath(oid)).catch(e=>({error:e})) }
   if(r2.error||!r2.data){ const e=r2.error||{}, m=String(e.message||'')+' '+String(e.statusCode||e.status||(e.originalError&&e.originalError.status)||'');
-    const vazio=()=>({v:1,esps:PJ_ESP0.slice(),pastas:{},docs:[],ordem:[]});
+    const vazio=()=>({v:1,esps:PJ_ESP0.slice(),pastas:{},docs:[],ordem:[],apagar:[]});
     if(/not.?found|400|404|does not exist/i.test(m))return vazio();
     /* o servidor às vezes responde «{}» quando o ficheiro não existe: confirma pela lista da pasta */
     const l=await sb.storage.from('documentos').list(oid+'/projeto',{limit:1000,search:'indice.json'}).catch(()=>({error:1}));
     if(!l.error&&!(l.data||[]).some(x=>x.name==='indice.json'))return vazio();
     throw new Error('Não consegui ler a lista do projeto ('+(e.message&&e.message!=='{}'?e.message:'sem resposta do servidor')+'). Tenta outra vez.') }
-  const j=JSON.parse(await r2.data.text()); j.esps=j.esps&&j.esps.length?j.esps:PJ_ESP0.slice(); j.pastas=j.pastas||{}; j.docs=j.docs||[]; j.ordem=j.ordem||[];
+  const j=JSON.parse(await r2.data.text()); j.esps=j.esps&&j.esps.length?j.esps:PJ_ESP0.slice(); j.pastas=j.pastas||{}; j.docs=j.docs||[]; j.ordem=j.ordem||[]; j.apagar=j.apagar||[];
   j.docs.forEach(d=>{ if(d.rel)d.tipo=pjTipoRel(d.rel); if(!d.nome||d.origem==='gerada')return; const cr=pjCodRev(d.nome); if(cr.cod&&(cr.cod!==d.cod||cr.rev!==d.rev)){ d.cod=cr.cod; d.rev=cr.rev } if(d.tipo==='cad'&&!String(d.postes||'').trim()){ const p=pjPostesDoNome(d.nome); if(p){ d.postes=p; d.postesL=pjExpande(p,j.ordem) } } });
   return j }
 /* lê o mais recente, aplica a mudança e grava (duas pessoas a mexer ao mesmo tempo não se apagam uma à outra) */
@@ -221,7 +221,7 @@ async function pjPainel(){
     +'<b style="font-size:17px;line-height:1.3;margin-top:-4px">'+esc(pjTitulo(d)||d.nome)+'</b>'
     +(antiga?'<div style="background:#FDEDE4;color:#9A3412;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center">⚠ <span style="flex:1">Estás a ver a <b>rev. '+esc(v.rev||'—')+'</b>, que já não é a atual (rev. '+esc(V[0].rev||'—')+').</span><button class="sm" id="pjVA">Ver a atual</button></div>':'')
     +'<div style="background:#6b7280;border-radius:8px;padding:8px"><iframe id="pjPdf" title="'+esc(v.nome)+'" style="width:100%;height:max(340px,calc(100vh - 380px));border:0;border-radius:2px;background:#fff"></iframe></div>'
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="pjGr">Abrir em grande</button>'+(ger&&d.tipo==='cad'?'<button id="pjEd">Postes…</button>':'')+'</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="pjGr">Abrir em grande</button>'+(ger&&d.tipo==='cad'?'<button id="pjEd">Postes…</button>':'')+(ger?'<span style="flex:1"></span><button class="sm" id="pjApV" title="Sai da app; na pasta vai para _A APAGAR">Apagar esta versão</button>'+(V.length>1?'<button class="sm" id="pjApT" title="Todas as versões">Apagar o desenho</button>':''):'')+'</div>'
     +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:4px">Histórico de versões</div>'
     +'<div style="border:1px solid var(--rule);border-radius:10px;overflow:hidden">'+V.map((x,k)=>'<button data-pjv="'+esc(x.id)+'" style="font:inherit;color:inherit;display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;'+(k?'border-top:1px solid var(--rule);':'')+'cursor:pointer;text-align:left;background:'+(x===v?'#DCE7FB33':'transparent')+'"><span style="width:10px;height:10px;border-radius:50%;flex:none;'+(k?'border:2px solid var(--muted,#9aa3ad)':'background:#17663A')+'"></span><span style="flex:1;min-width:0"><b class="mono">rev. '+esc(x.rev||'—')+'</b>'+(k?'':' <span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">atual</span>')+'<span class="mono hint" style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.nome)+'</span></span><span class="hint" style="font-size:12.5px;white-space:nowrap">'+esc(dt(x))+'</span></button>').join('')+'</div>'
     +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Na pasta</div><div class="mono" style="font-size:12px;background:var(--soft);border-radius:6px;padding:8px 10px;word-break:break-all">09.PRODUÇÃO\\'+esc(espN)+'\\00.PD ATUALIZADAS\\00.APP SOMAFEL\\'+esc(String(v.rel||'').split('/').join('\\'))+'\\'+esc(v.nome)+'</div>';
@@ -229,7 +229,27 @@ async function pjPainel(){
   const va=$('#pjVA'); if(va)va.onclick=()=>{ PJ.ver=null; pjPainel() };
   $('#pjGr').onclick=()=>abreBib(v.path,v.nome);
   const ed=$('#pjEd'); if(ed)ed.onclick=()=>pjEdita(d);
+  const av=$('#pjApV'); if(av)av.onclick=()=>pjApaga([v],'a rev. '+(v.rev||'—')+' de «'+(pjTitulo(d)||d.nome)+'»');
+  const at=$('#pjApT'); if(at)at.onclick=()=>pjApaga(V,'«'+(pjTitulo(d)||d.nome)+'» com as '+V.length+' versões');
   try{ const u=await sb.storage.from('documentos').createSignedUrl(v.path,900); const f=$('#pjPdf'); if(f&&!u.error&&PJ.sel===d.id)f.src=u.data.signedUrl+'#view=FitH&toolbar=0' }catch(e){} }
+
+/* ---------- apagar: sai da app e, na pasta, vai para 00.APP SOMAFEL\_A APAGAR (no OneDrive nada se apaga) ---------- */
+const PJ_LIXO='_A APAGAR';
+async function pjParaLixo(h,rel,nome){ let d=h; try{ for(const p of String(rel||'').split('/').filter(Boolean))d=await d.getDirectoryHandle(p) }catch(e){ return false }
+  let fh; try{ fh=await d.getFileHandle(nome) }catch(e){ return false }
+  const f=await fh.getFile(); await pjEscreve(h,PJ_LIXO+(rel?'/'+rel:''),nome,f); await d.removeEntry(nome); return true }
+async function pjApaga(L,txt){
+  const h=await pjRaiz(false);
+  if(!await confirmar('Apagar '+txt+'?\n\nSai da app. Na pasta do OneDrive '+(L.length===1?'o ficheiro passa':'os ficheiros passam')+' para «00.APP SOMAFEL\\'+PJ_LIXO+'» — lá não se apaga nada.'+(h?'':'\n\nEste computador não tem a pasta ligada: a mudança na pasta faz-se na próxima leitura, num computador com a pasta ligada.'),'Apagar'))return;
+  const pend=[], falhas=[];
+  for(const d of L){ let feito=false;
+    if(h){ try{ const e=await pjDirEsp(d.esp,false); if(e){ await pjParaLixo(e,d.rel,d.nome); feito=true } }catch(er){ console.warn('apagar na pasta',d.nome,er) } }
+    if(!feito&&d.pasta!==false)pend.push({esp:d.esp,rel:d.rel||'',nome:d.nome}) }
+  const ids=new Set(L.map(d=>d.id));
+  try{ await pjMuda(ix=>{ ix.docs=ix.docs.filter(d=>!ids.has(d.id)); ix.apagar=(ix.apagar||[]).concat(pend) }) }catch(e){ aviso(erroTxt(e),true); return }
+  try{ await sb.storage.from('documentos').remove(L.map(d=>d.path).filter(p=>/\/projeto\/f\//.test(p||''))) }catch(e){}
+  PJ.ver=null; if(ids.has(PJ.sel))PJ.sel=null;
+  aviso(L.length===1?'Versão apagada.':L.length+' versões apagadas.'); pjPinta() }
 
 /* ---------- carregar (pela app) e editar o caderno ---------- */
 function pjCats(){ return [...new Set(PJ.idx.docs.filter(d=>d.esp===PJ.esp&&pjAba(d)===PJ.tipo).map(d=>pjCatDe(d)[0]).filter(Boolean))].sort() }
@@ -269,7 +289,12 @@ async function pjLeitura(h){
     diz('A ler a pasta…');
     const E=await pjEspsDaPasta(h), F=[];
     for(const e of E){ for(const f of await pjVarre(e.h))F.push(Object.assign(f,{esp:e.k,tipo:pjTipoRel(f.rel),eh:e.h})) }
-    const ix=await pjLe(oid), K=(esp,rel,n)=>esp+'|'+String(rel||'').toLowerCase()+'/'+String(n).toLowerCase();
+    const ix0=await pjLe(oid), K=(esp,rel,n)=>esp+'|'+String(rel||'').toLowerCase()+'/'+String(n).toLowerCase();
+    if(ix0.apagar.length){ diz('A passar para '+PJ_LIXO+'…'); const feitos=new Set();
+      for(const a of ix0.apagar){ const e=E.find(x=>x.k===a.esp); if(!e)continue; try{ await pjParaLixo(e.h,a.rel,a.nome); feitos.add(K(a.esp,a.rel,a.nome)) }catch(er){} }
+      if(feitos.size){ await pjMuda(x=>{ x.apagar=(x.apagar||[]).filter(a=>!feitos.has(K(a.esp,a.rel,a.nome))) }); for(let i=F.length-1;i>=0;i--)if(feitos.has(K(F[i].esp,F[i].rel,F[i].nome)))F.splice(i,1) } }
+    const ix=await pjLe(oid), lixo=new Set(ix.apagar.map(a=>K(a.esp,a.rel,a.nome)));
+    for(let i=F.length-1;i>=0;i--)if(lixo.has(K(F[i].esp,F[i].rel,F[i].nome)))F.splice(i,1);
     const porK=new Map(ix.docs.map(d=>[K(d.esp,d.rel,d.nome),d])), naPasta=new Set(F.map(f=>K(f.esp,f.rel,f.nome)));
     const novos=[], muda={}, tira=new Set(); let n=0, falhas=0;
     const traz=F.filter(f=>{ const d=porK.get(K(f.esp,f.rel,f.nome)); return !d||(d.pasta&&d.mt&&f.mt>d.mt+2000&&!(d.origem==='gerada'&&!d.pasta)) });
@@ -283,7 +308,8 @@ async function pjLeitura(h){
       }catch(e){ falhas++; console.warn('ler pasta',f.nome,e) } }
     /* o que está na app e não na pasta: o que foi feito na app vai para a pasta; o que saiu da pasta sai da app */
     for(const d of ix.docs){ if(naPasta.has(K(d.esp,d.rel,d.nome)))continue; const e=E.find(x=>x.k===d.esp);
-      if(!d.pasta&&e){ try{ const rel=d.rel&&d.rel!==PJ_CAD?d.rel:(d.tipo==='cad'?PJ_RAIZ.des+'/'+PJ_CAD:d.rel||PJ_RAIZ.des), b=await pjBlob(d.path), mt=await pjEscreve(e.h,rel,d.nome,b); muda[d.id]={mt,pasta:true,rel,reescrever:false} }catch(er){ falhas++ } }
+      const daNova=d.origem==='gerada'||Object.values(PJ_RAIZ).some(r=>String(d.rel||'').split('/')[0]===r);
+      if(!d.pasta&&e&&daNova){ try{ const rel=d.rel&&d.rel!==PJ_CAD?d.rel:(d.tipo==='cad'?PJ_RAIZ.des+'/'+PJ_CAD:d.rel||PJ_RAIZ.des), b=await pjBlob(d.path), mt=await pjEscreve(e.h,rel,d.nome,b); muda[d.id]={mt,pasta:true,rel,reescrever:false} }catch(er){ falhas++ } }
       else if(d.pasta&&e)tira.add(d.id) }
     const novasE=E.filter(e=>{ const x=ix.esps.find(y=>y.k===e.k); return !x||x.pasta!==e.pasta });
     if(novos.length||Object.keys(muda).length||tira.size||novasE.length)
