@@ -1007,16 +1007,16 @@ async function enviaProjeto(){
       var u=await sb.storage.from('documentos').upload(path,blob,{upsert:true,contentType:'application/pdf'}); if(u.error) throw u.error;
       var nome=(String(f.estrutura).trim()+' - '+(f.titulo||'folha')).replace(/[\\\/:*?"<>|]+/g,'-')+'.pdf', e=String(f.estrutura).trim();
       idx.docs=idx.docs.filter(function(d){ return d.id!==id; });
-      idx.docs.push({id:id,esp:'cat',tipo:'cad',path:path,nome:nome,rel:'Peças Desenhadas/Caderno de Montagem',postes:e,postesL:[e],cod:'',rev:'',tam:blob.size,em:new Date().toISOString(),origem:'gerada',pasta:false,hash:cadHash(f)});
+      idx.docs.push({id:id,esp:'cat',tipo:'prep',path:path,nome:nome,rel:'Preparações/Dimensionamento CAT',postes:e,postesL:[e],cod:'',rev:'',tam:blob.size,em:new Date().toISOString(),origem:'gerada',pasta:false,hash:cadHash(f)});
       H[f.id]=cadHash(f); feitas++; }
     /* folhas retiradas do caderno saem do Projeto (o OneDrive não é mexido) */
     var ids={}; D.folhas.forEach(function(f){ ids['cad_'+f.id]=1; });
-    var fora=idx.docs.filter(function(d){ return d.tipo==='cad'&&d.origem==='gerada'&&!ids[d.id]; });
+    var fora=idx.docs.filter(function(d){ return d.origem==='gerada'&&/^cad_/.test(d.id)&&!ids[d.id]; });
     if(fora.length){ idx.docs=idx.docs.filter(function(d){ return fora.indexOf(d)<0; }); await sb.storage.from('documentos').remove(fora.map(function(d){ return d.path; })); }
     idx.atual=new Date().toISOString();
     var w2=await sb.storage.from('documentos').upload(ip,new Blob([JSON.stringify(idx)],{type:'application/json'}),{upsert:true,contentType:'application/json',cacheControl:'0'}); if(w2.error) throw w2.error;
     D.meta.projHash=H; muda('projeto');
-    toast(feitas+' folha'+(feitas===1?'':'s')+' no Projeto'+(sem?' · '+sem+' sem estrutura ficaram de fora':'')+'. Na Central, «Sincronizar» grava-as na pasta do OneDrive.');
+    toast(feitas+' folha'+(feitas===1?'':'s')+' no Projeto › Preparações'+(sem?' · '+sem+' sem estrutura ficaram de fora':'')+'. Ao abrir o Projeto na Central, ficam gravadas na pasta «Preparações\\Dimensionamento CAT» do OneDrive.');
   }catch(e){ diz('Não consegui enviar para o Projeto: '+esc(e.message||String(e))); }
   bt.disabled=false; bt.textContent='Enviar para o Projeto'; cadDica(); }
 function cadDica(){ var b=$('b-proj'); if(!b) return; var n=cadMudadas(); b.textContent=n?'Enviar para o Projeto ('+n+' alterada'+(n===1?'':'s')+')':'Enviar para o Projeto'; b.className=n?'btn p':'btn'; }

@@ -467,7 +467,7 @@ function pExpande(txt,ordem){ const O=ordem||[],ON=O.map(pNorm),L=[],acha=t=>{co
     if(m){const i=acha(m[1]),j=acha(m[2]);if(i>=0&&j>=0){for(let k=Math.min(i,j);k<=Math.max(i,j);k++)L.push(O[k]);return}L.push(m[1].trim(),m[2].trim());return}
     if(!/^toda/i.test(p))L.push(p) }); return L }
 /* do mesmo código só fica à vista a revisão mais recente; o que foi tirado da app não aparece */
-function projVisiveis(ix){ const melhor={}, L=(ix.docs||[]).filter(d=>!d.fora&&(!CONV()||d.tipo==='proj'));
+function projVisiveis(ix){ const melhor={}, L=(ix.docs||[]).filter(d=>!d.fora&&(d.origem==='gerada'||['Peças Desenhadas','Peças Escritas','Preparações'].includes(String(d.rel||'').split('/')[0]))&&(!CONV()||d.tipo==='proj'));
   L.forEach(d=>{ if(!d.cod)return; const k=d.esp+'|'+d.tipo+'|'+d.cod, b=melhor[k]; if(!b||String(d.rev).localeCompare(String(b.rev),'pt',{numeric:true})>0)melhor[k]=d });
   return L.filter(d=>!d.cod||melhor[d.esp+'|'+d.tipo+'|'+d.cod]===d) }
 /* desenhos de uma lista de postes: os ligados aos postes e, à parte, os gerais da obra */
