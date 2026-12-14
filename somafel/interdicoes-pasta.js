@@ -73,7 +73,7 @@ async function inLeitura(h,o){
           const r=await sb.storage.from('documentos').upload(path,fl,{contentType:'application/pdf'}); if(r.error)throw r.error;
           usados.add(path); ix.docs.push({cat:f.cat,rel:f.rel,nome:f.nome,path,mt:fl.lastModified,tam:fl.size}); novos++;
           /* OS nova (posta na pasta depois de ligar): lê a OS e cria os períodos, como ao carregar */
-          if(f.cat==='os'&&fl.lastModified>(ix.desde||0)&&typeof autoOS==='function'){ try{ const au=await autoOS(o,fl); if(au&&au.msg)aviso(au.msg,!!au.erro) }catch(e){} } }
+          if(f.cat==='os'&&fl.lastModified>(ix.desde||0)&&typeof autoOS==='function'){ try{ const au=await autoOS(o,fl,true); if(au&&au.msg&&au.erro)aviso(au.msg,true) }catch(e){} } }
         else if(f.mt>d.mt+2000){ n++; diz('A atualizar '+n+' de '+traz+'…'); const fl=await f.fh.getFile(); const r=await sb.storage.from('documentos').upload(d.path,fl,{upsert:true,contentType:'application/pdf'}); if(r.error)throw r.error; d.mt=fl.lastModified; d.tam=fl.size; mudou++ }
       }catch(e){ falhas++; console.warn('interdições: ler',f.nome,e) } }
     /* 3) carregado na app e ainda não está na pasta: grava na pasta da categoria; saiu da pasta: sai da app */

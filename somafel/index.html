@@ -2119,7 +2119,7 @@ async function modulosObra(o,vista){
 
 /* ---------- desenhos e documentos (bucket «documentos») ---------- */
 const CATDOC={pt:'Plano de trabalhos',pdia:'Plano diário por equipa',pti:'PTI · pedido trimestral de interdições',ped:'Pedidos de interdição',desenhos:'Desenhos',os:'Ordens de serviço',pdt:'Planos diários (PDT)',odt:"ODT's",esq_eletricos:'Esquemas elétricos',esq_sinalizacao:'Esquemas de sinalização',pecas_projeto:'Peças de projeto',preparacao:'Preparação dos trabalhos',documentos:'Outros documentos'};
-const osDoc=n=>{const m=/\bOS\s*[-_ ]*(\d{3,5})|ordem\s+de\s+servi[cç]o\s*n?[oº.]*\s*(\d{3,5})/i.exec(n||'');return m?(m[1]||m[2]):''};
+const osDoc=n=>{n=String(n||'').replace(/^[0-9a-f]{8}__/,'');const w=/^(\d{6})_0*(\d{3,6})(?=[_\s.-]|$)/.exec(n);if(w)return w[2];const m=/\bOS\s*[-_ ]*(\d{3,5})|ordem\s+de\s+servi[cç]o\s*n?[oº.]*\s*(\d{3,5})/i.exec(n);return m?(m[1]||m[2]):''};
 const diaDoc=n=>{n=n||'';let m=/(\d{4})[-_.](\d{2})[-_.](\d{2})/.exec(n);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=/(\d{2})[-_.](\d{2})[-_.](\d{4})/.exec(n);if(m)return m[3]+'-'+m[2]+'-'+m[1];m=/(20\d{2})(\d{2})(\d{2})/.exec(n);return m?m[1]+'-'+m[2]+'-'+m[3]:''};
 async function resumoApps(o){
   const el=document.getElementById('resApps');if(!el)return;
@@ -2153,7 +2153,8 @@ function tabelaOS(L,okq){
   const usados=new Set(),filtro=DOCQ.toLowerCase();
   const linhas=OSLISTA.slice().sort((a,b)=>(+b.numero||0)-(+a.numero||0)).map(x=>{const fs=L.filter(f=>f.os&&f.os===String(x.numero));fs.forEach(f=>usados.add(f.path));return {x,fs}})
     .filter(r=>!filtro||(r.x.numero+' '+(r.x.semana||'')+' '+r.fs.map(f=>f.nome).join(' ')).toLowerCase().includes(filtro));
-  const soltos=L.filter(f=>!usados.has(f.path));
+  const soltos=L.filter(f=>!usados.has(f.path)&&(!filtro||(f.nome+' '+(f.os||'')).toLowerCase().includes(filtro))),porLer=soltos.filter(f=>f.os).sort((a,b)=>(+b.os)-(+a.os)),semN=soltos.filter(f=>!f.os);
+  const semDoc=n=>{const m=/^(\d{4})(\d{2})_/.exec(String(n||''));return m?m[1]+'/'+m[2]:''};
   if(!linhas.length&&!soltos.length)return '<p class="hint" style="margin:14px">'+(OSLISTA.length||L.length?'Nada com esse texto.':'Ainda não há OS. Carrega o PDF da OS: a OS e os períodos são criados sozinhos.')+'</p>';
   const per=x=>{const p=(x.os_periodos||[]).slice().sort((a,b)=>a.inicio<b.inicio?-1:1);return p.length?'<b>'+p.length+'</b> <span class="hint">'+diaCurto(p[0].inicio)+(p.length>1?' → '+diaCurto(p[p.length-1].inicio):'')+'</span>':'<span class="hint">sem períodos</span>'};
   const bt=(f,i,n)=>'<button data-da="'+esc(f.path)+'" title="'+esc(f.nome)+'">Abrir'+(n>1?' '+(i+1):'')+'</button>';
@@ -2165,11 +2166,13 @@ function tabelaOS(L,okq){
       +'<td class="ac">'+fs.map((f,i)=>bt(f,i,fs.length)).join('')+'<button data-pdt="'+x.id+'">Criar PDT</button><button data-op="'+x.id+'">Períodos</button><button class="perigo" data-od="'+x.id+'">Apagar</button></td></tr>';
   return '<table><thead><tr><th>OS</th><th>Semana</th><th>Períodos</th><th>Ficheiro</th><th></th></tr></thead><tbody>'
     +[...grupos.entries()].map(([k,rs])=>'<tr class="semOS"><td colspan="5" style="background:var(--ink);color:var(--sheet);font-weight:700;padding:7px 12px">'+semTit(k)+' <span style="font-weight:400;opacity:.75">· '+rs.length+' OS · '+rs.reduce((t,r)=>t+(r.x.os_periodos||[]).length,0)+' períodos</span></td></tr>'+rs.map(linhaOS).join('')).join('')
-    +(soltos.length?'<tr class="semOS"><td colspan="5" style="background:var(--soft,#eee);font-weight:700;padding:7px 12px">Ficheiros sem OS lida</td></tr>':'')
-    +soltos.map(f=>'<tr><td><span class="hint">—</span></td><td></td><td></td><td>'+esc(f.nome)+'</td><td class="ac">'+bt(f,0,1)+'<button class="perigo" data-dd="'+esc(f.path)+'">Apagar</button></td></tr>').join('')
+    +(porLer.length?'<tr class="semOS"><td colspan="5" style="background:#FFF1BF;color:#5C4A00;font-weight:700;padding:7px 12px">OS por ler <span style="font-weight:400">· '+porLer.length+' PDF com n.º de OS que ainda não está criada</span> <button class="sm pri" id="loTodas" style="margin-left:8px">Ler todas</button></td></tr>':'')
+    +porLer.map(f=>'<tr><td><b>'+esc(f.os)+'</b></td><td>'+esc(semDoc(f.nome)||'—')+'</td><td><span class="hint">por ler</span></td><td>'+esc(f.nome)+'</td><td class="ac">'+bt(f,0,1)+'<button class="pri" data-lo="'+esc(f.path)+'">Ler OS</button><button class="perigo" data-dd="'+esc(f.path)+'">Apagar</button></td></tr>').join('')
+    +(semN.length?'<tr class="semOS"><td colspan="5" style="background:var(--soft,#eee);font-weight:700;padding:7px 12px">Ficheiros sem OS lida</td></tr>':'')
+    +semN.map(f=>'<tr><td><span class="hint">—</span></td><td></td><td></td><td>'+esc(f.nome)+'</td><td class="ac">'+bt(f,0,1)+'<button class="perigo" data-dd="'+esc(f.path)+'">Apagar</button></td></tr>').join('')
     +'</tbody></table>'}
 async function docsObra(o){
-  const el=$('#docs');if(!el)return;
+  const el=$('#docs');if(!el)return;{const vz=el.closest('.vz');if(vz)vz.classList.toggle('vzQ',S.vista==='docs'&&DOCCAT==='os')}
   let todos=[],EAS=[];
   try{
     if(DOCCACHE.id===o.id&&DOCCACHE.t&&!DOCCACHE.velho)todos=DOCCACHE.t;
@@ -2237,6 +2240,12 @@ async function docsObra(o){
     const v=await formulario('Nova OS',[{id:'n',rotulo:'Número da OS',obrig:true,ph:'ex.: 4104'},{id:'s',rotulo:'Semana',ph:'ex.: 2026/39'}],'Criar OS');if(!v)return;
     try{await ok(sb.from('os_interdicoes').insert({obra_id:o.id,numero:v.n,semana:v.s||null}));aviso('OS criada.');refaz()}catch(e){aviso(erroTxt(e),true)}};
   el.querySelectorAll('[data-da]').forEach(b=>b.onclick=async()=>{if(/\.(dwg|dxf)$/i.test(b.dataset.da)){dwgAbre(b.dataset.da);return}const r=await sb.storage.from('documentos').createSignedUrl(b.dataset.da,600);if(r.error){aviso(erroTxt(r.error),true);return}window.open(r.data.signedUrl,'_blank','noopener')});
+  const leOS=async(path,silencioso)=>{const x=todos.find(y=>y.path===path);if(!x)return;const r=await sb.storage.from('documentos').download(path);if(r.error)throw r.error;
+    const au=await autoOS(o,new File([r.data],x.nome,{type:'application/pdf'}),silencioso);if(au.msg&&!silencioso)aviso(au.msg,!!au.erro);return au};
+  el.querySelectorAll('[data-lo]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='A ler…';try{await leOS(b.dataset.lo)}catch(e){aviso(erroTxt(e),true)}refaz()});
+  const lt=$('#loTodas');if(lt)lt.onclick=async()=>{const P=[...el.querySelectorAll('[data-lo]')].map(b=>b.dataset.lo);if(!P.length)return;
+    if(!await confirmar('Ler '+P.length+' OS? Cria cada OS e os seus períodos a partir do PDF (as que já existirem não mudam). Se uma OS tiver vários trabalhos, ficam todos.','Ler todas'))return;
+    let k=0,f=0;for(const p of P){lt.textContent='A ler '+(++k)+'/'+P.length+'…';try{const au=await leOS(p,true);if(au&&au.erro)f++}catch(e){f++}}aviso(P.length+' OS lidas'+(f?' · '+f+' não deram para ler (cria-as à mão)':'')+'.',!!f);refaz()};
   el.querySelectorAll('[data-dd]').forEach(b=>b.onclick=async()=>{const x=todos.find(y=>y.path===b.dataset.dd);if(!await confirmar('Apagar «'+x.nome+'»?','Apagar'))return;const r=await sb.storage.from('documentos').remove([x.path]);if(r.error){aviso(erroTxt(r.error),true);return}DOCCACHE.velho=true;docsObra(o)});
 }
 
@@ -2467,7 +2476,7 @@ async function osPerguntaTrab(a,file,tr){
     w.corpo.querySelector('#osTrC').onclick=()=>fim('');
     const ob=new MutationObserver(()=>{if(!document.body.contains(w.corpo)){ob.disconnect();fim('')}});ob.observe(document.body,{childList:true,subtree:true})})}
 /* ficheiro de OS carregado nos documentos: lê o PDF e cria a OS e os períodos sozinho */
-async function autoOS(o,file){
+async function autoOS(o,file,silencioso){
   if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')return {};
   let a;try{a=analisaOS(await textoPdf(await file.arrayBuffer()),file.name)}catch(e){return {msg:file.name+': guardado, mas não consegui ler o PDF. Cria a OS à mão em «Ordens de serviço».',erro:1}}
   if(!a.numero)return {msg:file.name+': guardado, mas não encontrei o número da OS. Cria-a à mão em «Ordens de serviço».',erro:1};
@@ -2476,7 +2485,7 @@ async function autoOS(o,file){
     if(ja.length)return {numero:a.numero,msg:'OS '+a.numero+' já existia: o PDF ficou guardado e a OS não foi alterada.'};
     let ps=a.periodos.filter(p=>p.dia&&p.ini&&p.fim),meu='';
     const tr=[...new Set(ps.flatMap(p=>String(p.trab||'').split(/[,; ]+/).filter(Boolean)))].sort((x,y)=>x-y);
-    if(tr.length){meu=await osPerguntaTrab(a,file,tr);
+    if(tr.length&&!silencioso){meu=await osPerguntaTrab(a,file,tr);
       if(meu)ps=ps.filter(p=>!p.trab||String(p.trab).split(/[,; ]+/).includes(meu)).map(p=>Object.assign({},p,{trab:meu}))}
     const os=(await ok(sb.from('os_interdicoes').insert({obra_id:o.id,numero:a.numero,semana:a.semana||null}).select('id')))[0];
     if(ps.length)await ok(sb.from('os_periodos').insert(ps.map(p=>{const ini=new Date(p.dia+'T'+p.ini),fi=new Date(p.dia+'T'+p.fim);if(fi<=ini)fi.setDate(fi.getDate()+1);return {os_id:os.id,inicio:ini.toISOString(),fim:fi.toISOString(),trabalhos:p.trab||null}})));
@@ -3451,6 +3460,6 @@ async function defineConvite(){
 (async()=>{ if(/type=invite/.test(location.hash)){ try{ await defineConvite() }catch(e){} } arranca() })();
 </script>
 <script src="projeto.js?v=20261214j"></script>
-<script src="interdicoes-pasta.js?v=20261214a"></script>
+<script src="interdicoes-pasta.js?v=20261214c"></script>
 </body>
 </html>

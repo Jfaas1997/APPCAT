@@ -127,7 +127,7 @@ const docGet=k=>idb('docs','readonly',s=>s.get(k));
 const docPut=(k,v)=>idb('docs','readwrite',s=>s.put(v,k));
 const docKeys=()=>idb('docs','readonly',s=>s.getAllKeys());
 const CATDOC={desenhos:'Desenhos',os:'Ordens de serviço',pdt:'Planos diários (PDT)',esq_eletricos:'Esquemas elétricos',esq_sinalizacao:'Esquemas de sinalização',pecas_projeto:'Peças de projeto',preparacao:'Preparação dos trabalhos',documentos:'Outros documentos'};
-const osDoc=n=>{const m=/\bOS\s*[-_ ]*(\d{3,5})|ordem\s+de\s+servi[cç]o\s*n?[oº.]*\s*(\d{3,5})/i.exec(n||'');return m?(m[1]||m[2]):''};
+const osDoc=n=>{n=String(n||'').replace(/^[0-9a-f]{8}__/,'');const w=/^(\d{6})_0*(\d{3,6})(?=[_\s.-]|$)/.exec(n);if(w)return w[2];const m=/\bOS\s*[-_ ]*(\d{3,5})|ordem\s+de\s+servi[cç]o\s*n?[oº.]*\s*(\d{3,5})/i.exec(n);return m?(m[1]||m[2]):''};
 const diaDoc=n=>{n=n||'';let m=/(\d{4})[-_.](\d{2})[-_.](\d{2})/.exec(n);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=/(\d{2})[-_.](\d{2})[-_.](\d{4})/.exec(n);if(m)return m[3]+'-'+m[2]+'-'+m[1];m=/(20\d{2})(\d{2})(\d{2})/.exec(n);return m?m[1]+'-'+m[2]+'-'+m[3]:''};
 const tamTxt=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' kB';
 /* lista de ficheiros da obra: vem do servidor quando há rede e fica guardada para quando não houver */
