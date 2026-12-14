@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261214a';
+const APPV = '20261214b';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -83,7 +83,7 @@ const APPF = { mat: 'materiais', prod: 'producao', med: 'medicao', cons: 'consol
 const TABSEL = t => (t === 'cons' ? 'nav.lado .ni[data-v="%"]' : '#side .tab[data-v="%"]');
 const MOD = {
   pla: { n: 'Planeamento', ic: 'cal', off: 'docs', central: 'docs', g: [['Planeamento', [['pt', 'Plano de trabalhos', 'cal'], ['pdia', 'Plano diário', 'users'], ['pti', 'PTI', 'file'], ['ped', 'Pedidos de interdição', 'send']]], ['Equipas', [['eqesc', 'Escala semanal', 'cal', { app: 'prod', tab: 'pto', pv: 'esc' }], ['eqonde', 'Equipas', 'users', { app: 'prod', tab: 'pto', pv: 'onde' }]]], ['Ordens e planos diários', [['os', 'Ordens de serviço', 'list'], ['pdt', 'PDT', 'clock'], ['odt', "ODT's", 'file']]], ['Esquemas', [['esq_eletricos', 'Esquemas elétricos', 'zap'], ['esq_sinalizacao', 'Esquemas de sinalização', 'sig']]]] },
-  proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças do projeto', 'file'], ['preparacao', 'Preparações', 'list'], ['caderno', 'Caderno de montagem', 'book'], ['documentos', 'Outros documentos', 'pasta']]]] },
+  proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças desenhadas', 'file'], ['pecas_escritas', 'Peças escritas', 'book'], ['preparacao', 'Preparações', 'list'], ['documentos', 'Outros documentos', 'pasta']]]] },
   med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
   rct: { n: 'Medição RCT', ic: 'terra', off: 'rct', app: 'rct', livre: 1, g: [['Obra', [['res', 'Resumo', 'dash'], ['cx', 'Caixas', 'box'], ['exe', 'Execução', 'check'], ['cab', 'Cabos longitudinais', 'cabo'], ['rec', 'Cabo a reclamar', 'rec'], ['mat', 'Materiais', 'grid']]], ['Base de dados', [['mon', 'Base de dados', 'db']]]] },
   mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]]] },

@@ -450,7 +450,7 @@ async function vEsq(){
 
 
 /* ---------- Projeto, preparações e caderno de montagem: índice que o PC mantém em documentos/<obra>/projeto/indice.json ---------- */
-const PTIPO=[['cad','Caderno de montagem'],['prep','Preparações'],['proj','Peças do projeto'],['outros','Outros']];
+const PTIPO=[['cad','Caderno de montagem'],['prep','Preparações'],['proj','Peças desenhadas'],['esc','Peças escritas'],['outros','Outros']];
 async function projIdx(oid){ const ck='pidx:'+oid, vazio={docs:[],esps:[],ordem:[]};
   if(navigator.onLine){ try{ const f=oid+'/projeto/indice.json';
       let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
