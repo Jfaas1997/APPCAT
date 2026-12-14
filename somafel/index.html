@@ -2172,7 +2172,7 @@ function tabelaOS(L,okq){
     +semN.map(f=>'<tr><td><span class="hint">—</span></td><td></td><td></td><td>'+esc(f.nome)+'</td><td class="ac">'+bt(f,0,1)+'<button class="perigo" data-dd="'+esc(f.path)+'">Apagar</button></td></tr>').join('')
     +'</tbody></table>'}
 async function docsObra(o){
-  const el=$('#docs');if(!el)return;{const vz=el.closest('.vz');if(vz)vz.classList.toggle('vzQ',S.vista==='docs'&&DOCCAT==='os')}
+  const el=$('#docs');if(!el)return;{const vz=el.closest('.vz');if(vz)vz.classList.toggle('vzQ',S.vista==='docs'&&(DOCCAT==='os'||DOCCAT==='pdt'||DOCCAT==='odt'))}
   let todos=[],EAS=[];
   try{
     if(DOCCACHE.id===o.id&&DOCCACHE.t&&!DOCCACHE.velho)todos=DOCCACHE.t;
