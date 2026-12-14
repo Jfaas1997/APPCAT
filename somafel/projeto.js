@@ -16,7 +16,7 @@ function pjTipoRel(rel){ const a=String(rel||'').split('/').filter(Boolean), t=s
   if(/prepara/.test(t))return 'prep';
   if(/caderno\s*de\s*montagem/.test(t))return 'cad';
   return 'proj' }
-function pjTitulo(d){ return (d.tipo==='proj'&&/^[A-Z0-9]+(?:[-.][A-Z0-9]+){3,}$/.test(d.cod||'')?d.cod:pjSemOrdem(d.nome.replace(/\.pdf$/i,'').replace(/[\s_-]*rev\.?\s*\w+$/i,'').replace(/[\s_-]+V\s*\d{1,3}$/i,''))).replace(/^.*$/,t=>pjDescomprime(t,'_')).replace(/(\d[A-Z)]?)_(?=\d)/gi,'$1 + ') }
+function pjTitulo(d){ return (d.tipo==='proj'&&/^[A-Z0-9]+(?:[-.][A-Z0-9]+){3,}$/.test(d.cod||'')?d.cod:pjSemOrdem(d.nome.replace(/\.(pdf|dwg)$/i,'').replace(/[\s_-]*rev\.?\s*\w+$/i,'').replace(/[\s_-]+V\s*\d{1,3}$/i,''))).replace(/^.*$/,t=>pjDescomprime(t,'_')).replace(/(\d[A-Z)]?)_(?=\d)/gi,'$1 + ') }
 /* na app só aparece o que está na pasta-espelho (ou o que a app fez e ainda vai gravar lá) */
 const pjVisivel=d=>d.origem==='gerada'||Object.values(PJ_RAIZ).includes(String(d.rel||'').split('/')[0]);
 const pjIdxV=()=>Object.assign({},PJ.idx,{docs:PJ.idx.docs.filter(pjVisivel)});
@@ -113,13 +113,17 @@ async function pjEspsDaPasta(h){ const out=[];
 async function pjVarre(h){ const out=[];
   async function anda(d,rel){ for await (const [n,e] of d.entries()){ if(PJ_SALTA.test(n))continue;
       if(e.kind==='directory')await anda(e,rel?rel+'/'+n:n);
-      else if(/\.pdf$/i.test(n)){ const f=await e.getFile(); out.push({rel,nome:n,fh:e,tam:f.size,mt:f.lastModified}) } } }
+      else if(/\.(pdf|dwg)$/i.test(n)){ const f=await e.getFile(); out.push({rel,nome:n,fh:e,tam:f.size,mt:f.lastModified,ext:/\.dwg$/i.test(n)?'dwg':'pdf'}) } } }
   await anda(h,''); return out }
 async function pjEscreve(h,rel,nome,blob){ let d=h; for(const p of String(rel||'').split('/').filter(Boolean))d=await d.getDirectoryHandle(p,{create:true});
   const fh=await d.getFileHandle(nome,{create:true}), w=await fh.createWritable(); await w.write(blob); await w.close(); return (await fh.getFile()).lastModified }
 
 /* ---------- ficheiros na app ---------- */
-async function pjSube(f,path){ const r=await sb.storage.from('documentos').upload(path,f,{upsert:true,contentType:f.type||'application/pdf'}); if(r.error)throw r.error }
+async function pjSube(f,path){ const r=await sb.storage.from('documentos').upload(path,f,{upsert:true,contentType:/\.dwg$/i.test(path)?'application/acad':(f.type||'application/pdf')}); if(r.error)throw r.error }
+/* DWG: guarda-se ao lado do PDF com o mesmo nome (para descarregar no telemóvel); sem PDF, o DWG fica como documento só para descarregar */
+const pjBase=n=>String(n||'').replace(/\.(pdf|dwg)$/i,'').toLowerCase();
+const pjSoDwg=d=>/\.dwg$/i.test(d.nome||'');
+async function pjDescarrega(path,nome){ try{ const u=await sb.storage.from('documentos').createSignedUrl(path,900,{download:nome}); if(u.error)throw u.error; const a=document.createElement('a'); a.href=u.data.signedUrl; a.download=nome; document.body.appendChild(a); a.click(); a.remove() }catch(e){ aviso(erroTxt(e),true) } }
 async function pjBlob(path){ const r=await sb.storage.from('documentos').download(path); if(r.error)throw r.error; return r.data }
 
 /* ---------- ecrã ---------- */
@@ -184,7 +188,7 @@ async function pjPinta(){
   const lista=vis.length?'<div class="card pjLista" style="padding:0;overflow:auto;flex:1;min-height:0"><table class="ctab"><thead><tr><th>Desenho</th>'+(colP?'<th style="width:170px">Postes</th>':'')+'<th style="width:60px">Rev.</th><th style="width:110px">Atualizado</th><th style="width:120px">Histórico</th></tr></thead><tbody>'
     +grupos.map(g=>(grupos.length>1||g?'<tr><td colspan="'+(colP?5:4)+'" style="background:var(--tbG,#FFF1BF);color:var(--tbGt,#5C4A00);font-size:12.5px;font-weight:600">📁 '+esc(nomeG(g)||'(sem categoria)')+'</td></tr>':'')
       +vis.filter(d=>gDe(d)===g).sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true})).map(d=>{ const V=pjVersoes(ix.docs,d), on=d.id===PJ.sel;
-        return '<tr data-pjs="'+esc(d.id)+'" style="cursor:pointer'+(on?';background:#DCE7FB33;box-shadow:inset 3px 0 0 #F9D115':'')+'"><td style="padding-left:22px"><b>'+esc(tituloD(d)||d.nome)+'</b>'+etq(d,V)+'<div class="hint mono" style="font-size:11.5px">'+esc(d.nome)+(d.pasta===false?' · por gravar na pasta':'')+'</div></td>'
+        return '<tr data-pjs="'+esc(d.id)+'" style="cursor:pointer'+(on?';background:#DCE7FB33;box-shadow:inset 3px 0 0 #F9D115':'')+'"><td style="padding-left:22px"><b>'+esc(tituloD(d)||d.nome)+'</b>'+etq(d,V)+(d.dwg||pjSoDwg(d)?'<span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#EDE7F6;color:#4A2C8A;margin-left:6px">'+(pjSoDwg(d)?'só DWG':'+ DWG')+'</span>':'')+'<div class="hint mono" style="font-size:11.5px">'+esc(d.nome)+(d.pasta===false?' · por gravar na pasta':'')+'</div></td>'
           +(colP?'<td>'+(!porP(d)?'<span class="hint">—</span>':pjGeral(d)?'<span class="hint">toda a obra</span>':esc(d.postes))+'</td>':'')+'<td class="mono"><b>'+esc(d.rev||'—')+'</b></td><td class="hint">'+esc(quando(d))+'</td>'
           +'<td>'+(V.length>1?'<span style="font-size:12px;padding:2px 9px;border-radius:999px;background:#DCE7FB;color:#1E3F7A;font-weight:600">'+(V.length-1)+(V.length===2?' anterior':' anteriores')+'</span>':'<span class="hint">—</span>')+'</td></tr>' }).join('')).join('')+'</tbody></table></div>'
     :'<div class="card" style="flex:none"><p class="hint" style="margin:0">'+(todosT.length?'Nada com esse filtro.':'Ainda não há documentos aqui. Põe os PDF na pasta «00.APP SOMAFEL\\'+PJ_RAIZ[tipo]+(tipo==='des'?'\\<i>categoria</i>':'')+'» desta especialidade.')+'</p></div>';
@@ -223,17 +227,20 @@ async function pjPainel(){
   el.innerHTML='<div class="hint" style="font-size:12px">'+esc(String(v.rel||'').split('/').join(' › ')||espN)+'</div>'
     +'<b style="font-size:17px;line-height:1.3;margin-top:-4px">'+esc(pjTitulo(d)||d.nome)+'</b>'
     +(antiga?'<div style="background:#FDEDE4;color:#9A3412;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center">⚠ <span style="flex:1">Estás a ver a <b>rev. '+esc(v.rev||'—')+'</b>, que já não é a atual (rev. '+esc(V[0].rev||'—')+').</span><button class="sm" id="pjVA">Ver a atual</button></div>':'')
-    +'<div style="background:#6b7280;border-radius:8px;padding:8px"><iframe id="pjPdf" title="'+esc(v.nome)+'" style="width:100%;height:max(320px,calc(100vh - 470px));border:0;border-radius:2px;background:#fff"></iframe></div>'
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="pjGr">Abrir em grande</button>'+(ger&&(d.tipo==='cad'||d.tipo==='prep')?'<button id="pjEd">Postes…</button>':'')+(ger?'<span style="flex:1"></span><button class="sm" id="pjApV" title="Sai da app; na pasta vai para _A APAGAR">Apagar esta versão</button>'+(V.length>1?'<button class="sm" id="pjApT" title="Todas as versões">Apagar o desenho</button>':''):'')+'</div>'
+    +(pjSoDwg(v)?'<div style="background:var(--soft);border-radius:8px;padding:28px 16px;text-align:center"><b style="font-size:15px">Só há o DWG</b><p class="hint" style="margin:6px 0 12px">Ainda não há PDF deste desenho, por isso não se vê aqui. Descarrega e abre num visualizador de DWG (no telemóvel, por exemplo o DWG FastView ou o AutoCAD).</p><button class="pri" id="pjDw2">Descarregar DWG</button></div>':'<div style="background:#6b7280;border-radius:8px;padding:8px"><iframe id="pjPdf" title="'+esc(v.nome)+'" style="width:100%;height:max(320px,calc(100vh - 470px));border:0;border-radius:2px;background:#fff"></iframe></div>')
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap">'+(pjSoDwg(v)?'':'<button id="pjGr">Abrir em grande</button>')+(v.dwg?'<button id="pjDw">Descarregar DWG</button>':'')+(ger&&(d.tipo==='cad'||d.tipo==='prep')?'<button id="pjEd">Postes…</button>':'')+(ger?'<span style="flex:1"></span><button class="sm" id="pjApV" title="Sai da app; na pasta vai para _A APAGAR">Apagar esta versão</button>'+(V.length>1?'<button class="sm" id="pjApT" title="Todas as versões">Apagar o desenho</button>':''):'')+'</div>'
     +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:4px">Histórico de versões</div>'
     +'<div style="border:1px solid var(--rule);border-radius:10px;overflow:hidden">'+V.map((x,k)=>'<button data-pjv="'+esc(x.id)+'" style="font:inherit;color:inherit;display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;'+(k?'border-top:1px solid var(--rule);':'')+'cursor:pointer;text-align:left;background:'+(x===v?'#DCE7FB33':'transparent')+'"><span style="width:10px;height:10px;border-radius:50%;flex:none;'+(k?'border:2px solid var(--muted,#9aa3ad)':'background:#17663A')+'"></span><span style="flex:1;min-width:0"><b class="mono">rev. '+esc(x.rev||'—')+'</b>'+(k?'':' <span style="font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#E3F4EA;color:#17663A">atual</span>')+'<span class="mono hint" style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.nome)+'</span></span><span class="hint" style="font-size:12.5px;white-space:nowrap">'+esc(dt(x))+'</span></button>').join('')+'</div>'
     +'<div class="hint" style="font-size:11.5px;letter-spacing:.06em;text-transform:uppercase">Na pasta</div><div class="mono" style="font-size:12px;background:var(--soft);border-radius:6px;padding:8px 10px;word-break:break-all">09.PRODUÇÃO\\'+esc(espN)+'\\00.PD ATUALIZADAS\\00.APP SOMAFEL\\'+esc(String(v.rel||'').split('/').join('\\'))+'\\'+esc(v.nome)+'</div>';
   el.querySelectorAll('[data-pjv]').forEach(b=>b.onclick=()=>{ PJ.ver=b.dataset.pjv; pjPainel() });
   const va=$('#pjVA'); if(va)va.onclick=()=>{ PJ.ver=null; pjPainel() };
-  $('#pjGr').onclick=()=>abreBib(v.path,v.nome);
+  const gr=$('#pjGr'); if(gr)gr.onclick=()=>abreBib(v.path,v.nome);
+  const dw=$('#pjDw'); if(dw)dw.onclick=()=>pjDescarrega(v.dwg.path,v.dwg.nome);
+  const dw2=$('#pjDw2'); if(dw2)dw2.onclick=()=>pjDescarrega(v.path,v.nome);
   const ed=$('#pjEd'); if(ed)ed.onclick=()=>pjEdita(d);
   const av=$('#pjApV'); if(av)av.onclick=()=>pjApaga([v],'a rev. '+(v.rev||'—')+' de «'+(pjTitulo(d)||d.nome)+'»');
   const at=$('#pjApT'); if(at)at.onclick=()=>pjApaga(V,'«'+(pjTitulo(d)||d.nome)+'» com as '+V.length+' versões');
+  if(pjSoDwg(v))return;
   try{ const u=await sb.storage.from('documentos').createSignedUrl(v.path,900); const f=$('#pjPdf'); if(f&&!u.error&&PJ.sel===d.id)f.src=u.data.signedUrl+'#view=FitH&toolbar=0' }catch(e){} }
 
 /* ---------- apagar: sai da app e, na pasta, vai para 00.APP SOMAFEL\_A APAGAR (no OneDrive nada se apaga) ---------- */
@@ -246,11 +253,11 @@ async function pjApaga(L,txt){
   if(!await confirmar('Apagar '+txt+'?\n\nSai da app. Na pasta do OneDrive '+(L.length===1?'o ficheiro passa':'os ficheiros passam')+' para «00.APP SOMAFEL\\'+PJ_LIXO+'» — lá não se apaga nada.'+(h?'':'\n\nEste computador não tem a pasta ligada: a mudança na pasta faz-se na próxima leitura, num computador com a pasta ligada.'),'Apagar'))return;
   const pend=[], falhas=[];
   for(const d of L){ let feito=false;
-    if(h){ try{ const e=await pjDirEsp(d.esp,false); if(e){ await pjParaLixo(e,d.rel,d.nome); feito=true } }catch(er){ console.warn('apagar na pasta',d.nome,er) } }
-    if(!feito&&d.pasta!==false)pend.push({esp:d.esp,rel:d.rel||'',nome:d.nome}) }
+    if(h){ try{ const e=await pjDirEsp(d.esp,false); if(e){ await pjParaLixo(e,d.rel,d.nome); if(d.dwg)try{ await pjParaLixo(e,d.rel,d.dwg.nome) }catch(x){} feito=true } }catch(er){ console.warn('apagar na pasta',d.nome,er) } }
+    if(!feito&&d.pasta!==false){ pend.push({esp:d.esp,rel:d.rel||'',nome:d.nome}); if(d.dwg)pend.push({esp:d.esp,rel:d.rel||'',nome:d.dwg.nome}) } }
   const ids=new Set(L.map(d=>d.id));
   try{ await pjMuda(ix=>{ ix.docs=ix.docs.filter(d=>!ids.has(d.id)); ix.apagar=(ix.apagar||[]).concat(pend) }) }catch(e){ aviso(erroTxt(e),true); return }
-  try{ await sb.storage.from('documentos').remove(L.map(d=>d.path).filter(p=>/\/projeto\/f\//.test(p||''))) }catch(e){}
+  try{ await sb.storage.from('documentos').remove(L.map(d=>d.path).concat(L.filter(d=>d.dwg).map(d=>d.dwg.path)).filter(p=>/\/projeto\/f\//.test(p||''))) }catch(e){}
   PJ.ver=null; if(ids.has(PJ.sel))PJ.sel=null;
   aviso(L.length===1?'Versão apagada.':L.length+' versões apagadas.'); pjPinta() }
 
@@ -291,7 +298,10 @@ async function pjLeitura(h){
   try{
     diz('A ler a pasta…');
     const E=await pjEspsDaPasta(h), F=[];
-    for(const e of E){ for(const f of await pjVarre(e.h))F.push(Object.assign(f,{esp:e.k,tipo:pjTipoRel(f.rel),eh:e.h})) }
+    const DW=new Map();
+    for(const e of E){ const T=await pjVarre(e.h), temPdf=new Set(T.filter(f=>f.ext==='pdf').map(f=>f.rel.toLowerCase()+'/'+pjBase(f.nome)));
+      for(const f of T){ Object.assign(f,{esp:e.k,tipo:pjTipoRel(f.rel),eh:e.h});
+        if(f.ext==='dwg'&&temPdf.has(f.rel.toLowerCase()+'/'+pjBase(f.nome)))DW.set(e.k+'|'+f.rel.toLowerCase()+'/'+pjBase(f.nome),f); else F.push(f) } }
     const ix0=await pjLe(oid), K=(esp,rel,n)=>esp+'|'+String(rel||'').toLowerCase()+'/'+String(n).toLowerCase();
     if(ix0.apagar.length){ diz('A passar para '+PJ_LIXO+'…'); const feitos=new Set();
       for(const a of ix0.apagar){ const e=E.find(x=>x.k===a.esp); if(!e)continue; try{ await pjParaLixo(e.h,a.rel,a.nome); feitos.add(K(a.esp,a.rel,a.nome)) }catch(er){} }
@@ -303,12 +313,18 @@ async function pjLeitura(h){
     const traz=F.filter(f=>{ const d=porK.get(K(f.esp,f.rel,f.nome)); return !d||(d.pasta&&d.mt&&f.mt>d.mt+2000&&!(d.origem==='gerada'&&!d.pasta)) });
     for(const f of F){ const d=porK.get(K(f.esp,f.rel,f.nome));
       try{
-        if(!d){ n++; diz('A trazer da pasta '+n+' de '+traz.length+'…'); const fl=await f.fh.getFile(), id=pjId(), path=oid+'/projeto/f/'+id+'.pdf', cr=pjCodRev(fl.name), cad=f.tipo==='cad', p=cad?pjPostesDoNome(fl.name):'';
+        if(!d){ n++; diz('A trazer da pasta '+n+' de '+traz.length+'…'); const fl=await f.fh.getFile(), id=pjId(), path=oid+'/projeto/f/'+id+'.'+f.ext, cr=pjCodRev(fl.name), cad=f.tipo==='cad', p=cad?pjPostesDoNome(fl.name):'';
           await pjSube(fl,path); novos.push({id,esp:f.esp,tipo:f.tipo,path,nome:fl.name,rel:f.rel,postes:p,postesL:pjExpande(p,PJ.ordem),cod:cr.cod,rev:cr.rev,tam:fl.size,mt:fl.lastModified,em:new Date().toISOString(),origem:'pasta',pasta:true}) }
         else if((d.origem==='gerada'&&!d.pasta)||d.reescrever){ const b=await pjBlob(d.path), mt=await pjEscreve(f.eh,f.rel,f.nome,b); muda[d.id]={mt,pasta:true,reescrever:false} }
         else if(!d.pasta||!d.mt){ muda[d.id]={mt:f.mt,pasta:true,tipo:f.tipo} }
-        else if(f.mt>d.mt+2000){ n++; diz('A atualizar '+n+' de '+traz.length+'…'); const fl=await f.fh.getFile(), path=/\/projeto\/f\//.test(d.path)?d.path:oid+'/projeto/f/'+d.id+'.pdf'; await pjSube(fl,path); muda[d.id]={path,tam:fl.size,mt:fl.lastModified,em:new Date().toISOString(),pasta:true} }
+        else if(f.mt>d.mt+2000){ n++; diz('A atualizar '+n+' de '+traz.length+'…'); const fl=await f.fh.getFile(), path=/\/projeto\/f\//.test(d.path)?d.path:oid+'/projeto/f/'+d.id+'.'+f.ext; await pjSube(fl,path); muda[d.id]={path,tam:fl.size,mt:fl.lastModified,em:new Date().toISOString(),pasta:true} }
       }catch(e){ falhas++; console.warn('ler pasta',f.nome,e) } }
+    /* DWG ao lado do PDF: sobe quando é novo ou mudou; sai quando sai da pasta */
+    for(const d of ix.docs.concat(novos)){ if(pjSoDwg(d))continue; const w=DW.get(d.esp+'|'+String(d.rel||'').toLowerCase()+'/'+pjBase(d.nome)), m=muda[d.id]||(muda[d.id]={});
+      try{ if(w&&(!d.dwg||w.mt>(d.dwg.mt||0)+2000||w.tam!==d.dwg.tam)){ n++; diz('A trazer o DWG '+w.nome+'…'); const fl=await w.fh.getFile(), path=oid+'/projeto/f/'+d.id+'.dwg'; await pjSube(fl,path); m.dwg={path,nome:w.nome,tam:fl.size,mt:fl.lastModified} }
+        else if(!w&&d.dwg){ m.dwg=null; try{ await sb.storage.from('documentos').remove([d.dwg.path]) }catch(e){} } }catch(er){ falhas++ }
+      if(!Object.keys(m).length)delete muda[d.id] }
+    novos.forEach(d=>{ if(muda[d.id]){ Object.assign(d,muda[d.id]); delete muda[d.id] } });
     /* o que está na app e não na pasta: o que foi feito na app vai para a pasta; o que saiu da pasta sai da app */
     for(const d of ix.docs){ if(naPasta.has(K(d.esp,d.rel,d.nome)))continue; const e=E.find(x=>x.k===d.esp);
       const daNova=d.origem==='gerada'||Object.values(PJ_RAIZ).some(r=>String(d.rel||'').split('/')[0]===r);
@@ -317,7 +333,7 @@ async function pjLeitura(h){
     const novasE=E.filter(e=>{ const x=ix.esps.find(y=>y.k===e.k); return !x||x.pasta!==e.pasta });
     if(novos.length||Object.keys(muda).length||tira.size||novasE.length)
       await pjMuda(x=>{ x.docs=x.docs.filter(d=>!tira.has(d.id)); x.docs.forEach(d=>{ if(muda[d.id])Object.assign(d,muda[d.id]) }); x.docs.push(...novos); novasE.forEach(e=>{ const y=x.esps.find(z=>z.k===e.k); if(y)y.pasta=e.pasta; else x.esps.push({k:e.k,n:e.n,pasta:e.pasta}) }); x.pastaNome=h.name });
-    if(tira.size){ const fica=new Set(ix.docs.filter(d=>!tira.has(d.id)).map(d=>d.path)), P=ix.docs.filter(d=>tira.has(d.id)&&/\/projeto\/f\//.test(d.path||'')&&!fica.has(d.path)).map(d=>d.path);
+    if(tira.size){ const fica=new Set(ix.docs.filter(d=>!tira.has(d.id)).map(d=>d.path)), P=ix.docs.filter(d=>tira.has(d.id)&&/\/projeto\/f\//.test(d.path||'')&&!fica.has(d.path)).map(d=>d.path).concat(ix.docs.filter(d=>tira.has(d.id)&&d.dwg&&d.dwg.path).map(d=>d.dwg.path));
       for(let i=0;i<P.length;i+=100){ try{ await sb.storage.from('documentos').remove(P.slice(i,i+100)) }catch(e){} } }
     PJ.ultima=Date.now(); PJ.ultimaObra=oid;
     const hm=new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});

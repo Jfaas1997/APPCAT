@@ -475,7 +475,7 @@ function projDoPoste(ix,postes){ const K=new Set(); postes.forEach(p=>pChaves(p)
   const L=projVisiveis(ix), liga=L.filter(d=>!pGeral(d)&&(d.postesL&&d.postesL.length?d.postesL:pExpande(d.postes,ix.ordem)).some(p=>pChaves(p).some(k=>K.has(k))));
   return {liga,gerais:L.filter(pGeral)} }
 const projOrd=(a,b)=>String(a.rel||'').localeCompare(String(b.rel||''),'pt',{numeric:true})||String(a.nome).localeCompare(String(b.nome),'pt',{numeric:true});
-function projLinhas(L,tem,extra){ return L.slice().sort(projOrd).map(d=>'<div class="lin" data-pd="'+esc(d.id)+'" style="cursor:pointer"><div class="t"><b>'+esc(d.nome.replace(/\.pdf$/i,''))+'</b><small>'+esc([d.cod&&d.rev?'rev. '+d.rev:'',pGeral(d)?(extra?'toda a obra':''):d.postes,d.rel?d.rel.split('/').pop():'',d.tam?tamTxt(d.tam):''].filter(Boolean).join(' · '))+'</small></div><span class="pill">'+(tem.has(d.path)?'✓ no telemóvel':'Abrir')+'</span></div>').join('') }
+function projLinhas(L,tem,extra){ return L.slice().sort(projOrd).map(d=>{ PDW[d.id]=d; return '<div class="lin" data-pd="'+esc(d.id)+'" style="cursor:pointer"><div class="t"><b>'+esc(d.nome.replace(/\.(pdf|dwg)$/i,''))+'</b><small>'+esc([d.cod&&d.rev?'rev. '+d.rev:'',pGeral(d)?(extra?'toda a obra':''):d.postes,d.rel?d.rel.split('/').pop():'',d.tam?tamTxt(d.tam):''].filter(Boolean).join(' · '))+'</small></div>'+(d.dwg?'<span class="pill" onclick="event.stopPropagation();projDwg(\''+esc(d.id)+'\')" style="margin-right:6px">DWG ↓</span>':'')+'<span class="pill">'+(projSoDwg(d)?'DWG ↓':tem.has(d.path)?'✓ no telemóvel':'Abrir')+'</span></div>' }).join('') }
 function projGrupos(L,tem,extra,plano){ return PTIPO.map(([k,n])=>{ const v=L.filter(d=>(d.tipo||'outros')===k); if(!v.length)return '';
   return plano?'<div style="margin:10px 0 0;font-size:13px;font-weight:600;color:var(--mut,#5a6773)">'+n+'</div>'+projLinhas(v,tem,extra):'<div class="sec">'+n+' <small style="font-weight:400;opacity:.7">'+v.length+'</small></div><div class="card" style="padding:4px 16px">'+projLinhas(v,tem,extra)+'</div>' }).join('') }
 /* guarda no telemóvel os que ainda não estão, para abrir sem rede */
@@ -484,7 +484,10 @@ async function projGuarda(L,bt){ const f=[]; for(const d of L){ const r=await do
   for(const d of f){ try{ if(bt)bt.textContent='A guardar '+(++n)+'/'+f.length+'…'; const u=await sb.storage.from('documentos').createSignedUrl(d.path,600); if(u.error)throw u.error;
       const r=await fetch(u.data.signedUrl); if(!r.ok)throw new Error('Falhou'); await docPut(d.path,{blob:await r.blob(),nome:d.nome,v:d.em||''}) }catch(e){ aviso('Não guardei '+d.nome+': '+erroTxt(e),true) } }
   if(bt){bt.disabled=false;bt.textContent='Guardado no telemóvel'} aviso('Guardados para abrir sem rede.') }
-const projAbre=d=>abreDoc({path:d.path,nome:d.nome,v:d.em||''});
+const projSoDwg=d=>/\.dwg$/i.test(d.nome||''), PDW={};
+async function projDwg(id){ const d=PDW[id]; if(!d)return; const w=projSoDwg(d)?{path:d.path,nome:d.nome}:d.dwg; if(!w)return;
+  try{ const u=await sb.storage.from('documentos').createSignedUrl(w.path,900,{download:w.nome}); if(u.error)throw u.error; const a=document.createElement('a'); a.href=u.data.signedUrl; a.download=w.nome; document.body.appendChild(a); a.click(); a.remove() }catch(e){ alert('Não consegui descarregar o DWG: '+(e.message||e)) } }
+const projAbre=d=>projSoDwg(d)?projDwg(d.id):abreDoc({path:d.path,nome:d.nome,v:d.em||''});
 
 /* Desenhos e projeto: por poste ou por nome; os desenhos antigos (sem índice) continuam por baixo */
 async function vProj(){ const cats=CONV()?['desenhos']:['desenhos','documentos'];
