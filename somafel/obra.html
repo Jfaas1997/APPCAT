@@ -93,12 +93,31 @@ button,input,select,textarea{border-radius:12px}
 :root[data-tema="escuro"] #estado{background:rgba(31,36,44,.7)}
 @media screen and (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .mo{background:rgba(26,31,38,.72);border-color:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.35)}:root:not([data-tema="claro"]) .barra{background:rgba(15,18,22,.72)}:root:not([data-tema="claro"]) #estado{background:rgba(31,36,44,.7)}}
 #m.entra{animation:none}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:16;display:grid;grid-template-columns:repeat(5,1fr);background:var(--sheet);border-top:1px solid var(--rule);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
+#nav button{border:0;background:transparent;min-height:54px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted);border-radius:10px}
+#nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#nav button.on{color:var(--ink);font-weight:700}#nav button.on svg{stroke:var(--ink)}
+body.comNav main{padding-bottom:96px}body.comNav #avisos{bottom:92px}
+.hl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.chip.pchip,.chip.tg{border:1px solid var(--rule);padding:6px 12px;min-height:36px;font-size:14px;background:var(--soft);border-radius:999px}
+.chip.tg.on,.chip.pchip.on{background:var(--brand);border-color:var(--brand);color:#2B3038;font-weight:600}
+button.min.on{background:var(--okbg);color:var(--ok);border-color:transparent;font-weight:600}
+.seg{display:flex;border:1px solid var(--rule);border-radius:12px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0;min-height:46px}.seg button.on{background:var(--ink);color:var(--sheet);font-weight:600}
+.pn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);font-size:13px;font-weight:700;margin-right:4px}.pn.ok{background:var(--okbg);color:var(--ok)}
+.passo label{margin-top:10px}#m .passo:last-of-type{margin-bottom:150px}.pcard{border:1px solid var(--rule);border-radius:12px;padding:10px 12px;margin-top:8px}
+.cotas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.cotas span{background:var(--soft);border-radius:8px;padding:4px 8px;display:flex;flex-direction:column}.cotas small{color:var(--muted);font-size:11px}
+.dsn{min-height:44px;width:52px;padding:0;display:grid;place-items:center;flex:none;background:var(--soft)}
+.fotos button.fth{position:static;width:100%;height:100%;padding:0;border:0;border-radius:10px;background:var(--soft);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden}.fth img{width:100%;height:100%;object-fit:cover}
+.fotos .fpo{position:absolute;left:2px;right:2px;bottom:2px;min-height:0;padding:2px 4px;font-size:12px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;border:0;width:auto}
+.folha{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.folha .fin{background:var(--sheet);width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+
 </style>
 </head>
 <body>
 <div id="topo"><img id="tlogo" src="logo-somafel.png" alt="SOMAFEL" style="height:30px;border-radius:3px;flex:none"><h1 id="tt">Somafel Catenária</h1><button id="btema" aria-label="Mudar tema" title="Tema claro / escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button><button id="bsai" hidden>Sair</button></div>
 <div id="estado" hidden><span class="pt"></span><span id="et"></span><span class="sp"></span><button class="min" id="benv" hidden>Enviar agora</button></div>
 <main id="m"></main>
+<nav id="nav" aria-label="Navegação" hidden><button data-nv="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Hoje</button><button data-nv="partes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>Partes</button><button data-nv="postes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M5 7h14M8 7l-3 4M16 7l3 4"/></svg>Postes</button><button data-nv="obra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></svg>Obra</button><button data-nv="consulta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Consulta</button></nav>
 <div id="avisos" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -208,14 +227,14 @@ async function atualiza(){
         ok(sb.from('os_interdicoes').select('id,obra_id,numero,semana').in('obra_id',ids))]);
       if(os.length)per=await ok(sb.from('os_periodos').select('os_id,inicio,fim,trabalhos').in('os_id',os.map(x=>x.id)).order('inicio'));
     }
-    const partes=CONV()?[]:await ok(sb.from('partes_diarias').select('id,obra_id,data,estado,trabalho,os_id').eq('autor_id',S.eu.id).order('data',{ascending:false}).limit(100));
+    let partes=[]; if(!CONV()){ try{ partes=await ok(sb.from('partes_diarias').select('id,obra_id,data,estado,trabalho,os_id,pd_num,comentario,dados').eq('autor_id',S.eu.id).order('data',{ascending:false}).limit(100)) }catch(e){ partes=await ok(sb.from('partes_diarias').select('id,obra_id,data,estado,trabalho,os_id,comentario').eq('autor_id',S.eu.id).order('data',{ascending:false}).limit(100)) } }
     let tar=[]; if(ids.length&&!CONV()){ try{ const a=new Date(),b=new Date(); a.setDate(a.getDate()-7); b.setDate(b.getDate()+28);
       tar=await ok(sb.from('plano_tarefas').select('id,obra_id,data,turno,equipa_ref,equipa_nome,titulo,rubrica,postes,qt,un,hi,hf,notas,material').in('obra_id',ids).gte('data',diaDe(a)).lte('data',diaDe(b)).order('data').limit(3000)) }catch(e){ tar=(S.dados&&S.dados.tar)||[] } }
     let perm={}; if(!CONV()){ try{ const r=await sb.from('obra_pessoas').select('obra_id,permissoes').eq('pessoa_id',S.eu.id); if(!r.error)(r.data||[]).forEach(x=>perm[x.obra_id]=x.permissoes||[]) }catch(e){} }
     let medF={}; if(!CONV()&&GESTOR()&&ids.length){ try{ const r=await sb.from('dados_apps').select('obra_id,dados->resumo->falta').eq('app','medicao').in('obra_id',ids); if(!r.error)(r.data||[]).forEach(x=>{ if(x.falta)medF[x.obra_id]=x.falta }) }catch(e){} }
     S.dados={obras,est,os,per,partes,tar,perm,medF,em:Date.now()};
     await cachePut('dados',S.dados);
-    if(S.vista==='home'||S.vista==='obra')vai(S.vista,S.obra);
+    if(['home','obra','hoje','partes'].includes(S.vista))vai(S.vista,S.obra);
   }catch(e){console.warn('atualiza',e)}
   pinta();
 }
@@ -228,6 +247,7 @@ function pinta(){
   $('#benv').hidden=!(n&&navigator.onLine&&!S.envio);
 }
 $('#benv').onclick=()=>sincroniza(true);
+document.querySelectorAll('#nav [data-nv]').forEach(b=>b.onclick=()=>{ if(S.obra)vai(b.dataset.nv,S.obra) });
 addEventListener('online',()=>{pinta();sincroniza();atualiza()});
 addEventListener('offline',pinta);
 setInterval(()=>{if(navigator.onLine&&S.eu){sincroniza();}},30000);
@@ -242,7 +262,8 @@ async function enviaItem(it){
     const {error}=await sb.from('execucoes').upsert(it.linhas.map(l=>Object.assign({},l,{fotos:fs})),{onConflict:'id',ignoreDuplicates:true});if(error)throw error;
     await filaDel(it.id);return}
   if(it.passo<1){
-    const {error}=await sb.from('partes_diarias').insert({id:it.id,obra_id:it.obra_id,autor_id:meu,data:it.data,os_id:it.os_id||null,trabalho:it.trabalho||null,estado:'rascunho',hora_registo:it.hora_registo,observacoes:it.observacoes||null});
+    const reg={id:it.id,obra_id:it.obra_id,autor_id:meu,data:it.data,os_id:it.os_id||null,trabalho:it.trabalho||null,estado:'rascunho',hora_registo:it.hora_registo,observacoes:it.observacoes||null}; if(it.dados)reg.dados=it.dados;
+    const {error}=await sb.from('partes_diarias').insert(reg);
     if(error){
       if(error.code==='23505'){const {data}=await sb.from('partes_diarias').select('estado').eq('id',it.id).maybeSingle();if(data&&data.estado!=='rascunho')it.passo=4}
       else throw error;
@@ -276,7 +297,7 @@ async function sincroniza(manual){
   if(n)aviso(n===1?'Parte enviada.':n+' partes enviadas.');
   if(falhou)aviso('Não foi possível enviar tudo: '+erroTxt(falhou)+'. Vou tentar outra vez.',true);
   if(n){await atualiza()}
-  if(S.vista==='home'||S.vista==='obra')vai(S.vista,S.obra);
+  if(['home','obra','hoje','partes'].includes(S.vista))vai(S.vista,S.obra);
 }
 
 /* ---------- ecrãs ---------- */
@@ -286,41 +307,37 @@ function vai(v,obraId){
   const m=$('#m');m.classList.remove('entra');void m.offsetWidth;m.classList.add('entra');
   window.scrollTo(0,0);
   if(['norm','des','pec'].includes(v)&&!['norm','des','pec'].includes(S.vista0||''))S.volta=S.vista0||'home';S.vista0=v;
-  ({home:vHome,obra:vObra,nova:vNova,ints:vInts,os:vOs,plano:vPlano,exec:vExec,esq:vEsq,proj:vProj,norm:vNorm,des:vDes,pec:vPec}[v])();
-  document.querySelectorAll('.barra').forEach(b=>{if(v!=='nova'&&v!=='exec')b.remove()});
-  pinta();
+  document.querySelectorAll('.barra,.folha').forEach(b=>b.remove());
+  ({home:vHome,obra:vObra,nova:vNova,ints:vInts,os:vOs,plano:vPlano,exec:vExec,esq:vEsq,proj:vProj,norm:vNorm,des:vDes,pec:vPec,hoje:vHoje,partes:vPartes,postes:vPostes,poste:vPoste,fotos:vFotos,consulta:vConsulta}[v])();
+  pinta(); navPinta();
 }
 function vHome(){
-  $('#tt').textContent='Obras';
+  $('#tt').textContent='Obras'; $('#tlogo').hidden=false;
   const o=S.dados.obras;
+  if(o.length===1&&!CONV()&&!S.saiuObra){ vai('hoje',o[0].id); return }
   let h='<h2>Olá, '+esc((S.eu.nome||'').split(' ')[0])+'</h2><p class="sub">'+(S.dados.em?'Dados atualizados '+fmtHora(S.dados.em):'Ainda sem dados descarregados')+'</p>';
   if(S.fila.length)h+='<div class="card"><b>'+S.fila.length+' parte(s) por enviar</b><p class="hint" style="margin:4px 0 0">Ficam guardadas neste telemóvel e seguem automaticamente quando houver rede.</p></div>';
   if(!o.length)h+='<div class="card"><p style="margin:0">Ainda não tens obras atribuídas.'+(navigator.onLine?' Fala com o administrador.':' Liga-te à rede para descarregar.')+'</p></div>';
   h+=o.map(x=>'<div class="card obra" data-id="'+x.id+'"><span class="cc">'+esc(x.centro_custo)+'</span><h3>'+esc(x.nome)+'</h3></div>').join('');
   h+='<div class="sec">Consulta</div><div class="mos">'+(CONV()?MENU_FERR.replace(/<button class="mo" data-fe="sim">.*?<\/button>/,''):MENU_FERR)+'</div>';
   $('#m').innerHTML=h;
-  document.querySelectorAll('.obra').forEach(c=>c.onclick=()=>vai('obra',c.dataset.id));
+  document.querySelectorAll('.obra').forEach(c=>c.onclick=()=>vai(CONV()?'obra':'hoje',c.dataset.id));
   ligaFerr();
 }
 function vObra(){
   const ob=S.dados.obras.find(x=>x.id===S.obra);if(!ob){vai('home');return}
-  $('#tt').innerHTML='<span class="cc">'+esc(ob.centro_custo)+'</span> '+esc(ob.nome);$('#tlogo').hidden=true;
+  topoObra(ob.nome);
   const locais=S.fila.filter(f=>f.obra_id===ob.id&&f.tipo!=='exec').map(f=>({id:f.id,data:f.data,trabalho:f.trabalho,estado:'por_enviar',nf:f.fotos.length,local:true}));
   const ids=new Set(locais.map(x=>x.id));
   const remotas=S.dados.partes.filter(p=>p.obra_id===ob.id&&!ids.has(p.id));
   const todas=locais.concat(remotas).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   if(CONV()){
     $('#m').innerHTML='<button class="voltar" id="vv">← Obras</button><div class="mos">'+[['os','Ordens de serviço','Ficheiros da obra'],['esq','Esquemas','Elétricos e sinalização'],['proj','Projeto','Peças e desenhos da obra']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'</div>';
-    $('#vv').onclick=()=>vai('home');document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));return}
-  let h='<button class="voltar" id="vv">← Obras</button>'
-   +'<button class="pri big" id="np">+ Nova parte de hoje</button>'
-   +'<div class="mos"><button class="mo" id="mpt"><b>Partes diárias</b><small>'+todas.length+(todas.length===1?' parte':' partes')+'</small></button>'+(podeReg(ob.id)?'<button class="mo" id="mex"><b>Registar executado</b><small>Por poste e montagem</small></button>':'')+[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','Esquemas e preparações','Elétricos, sinalização, projeto']].map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'<button class="mo" data-vv="proj"><b>Desenhos e projeto</b><small>Por poste: caderno, preparações, projeto</small></button>'+['Certificados'].map(t=>'<div class="mo brev"><b>'+t+'</b><small>em breve</small></div>').join('')+'</div>'
-   +'<div class="sec" id="sPartes">As minhas partes</div>';
-  h+=todas.length?'<div class="card" style="padding:4px 16px">'+todas.map(p=>{const e=ESTADO[p.estado]||[p.estado,''];
-    return '<div class="lin"><div class="t"><b>'+fmtData(p.data)+'</b>'+(p.trabalho?' · trabalho '+esc(p.trabalho):'')+(p.nf?'<small>'+p.nf+' foto'+(p.nf===1?'':'s')+'</small>':'')+'</div><span class="pill '+e[1]+'">'+e[0]+'</span></div>'}).join('')+'</div>'
-    :'<div class="card"><p class="hint" style="margin:0">Ainda não fizeste nenhuma parte nesta obra.</p></div>';
-  $('#m').innerHTML=h;
-  $('#vv').onclick=()=>vai('home');$('#np').onclick=()=>vai('nova',ob.id);if($('#mex'))$('#mex').onclick=()=>{S.execTar=null;vai('exec',ob.id)};$('#mpt').onclick=()=>$('#sPartes').scrollIntoView({behavior:'smooth'});
+    $('#vv').onclick=()=>{S.obra=null;S.saiuObra=true;vai('home')};document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));return}
+  const T=[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','PDT e esquemas','Elétricos e sinalização'],['proj','Documentos','Projeto e preparações'],['fotos','Fotos','Escolhidas no OneDrive']];
+  let h=voltaObras()+'<h2>'+esc(ob.nome)+'</h2><p class="sub">Centro de custo '+esc(ob.centro_custo)+'</p><div class="mos">'+T.map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+(podeReg(ob.id)?'<button class="mo" id="mex"><b>Registar executado</b><small>Por poste e montagem</small></button>':'')+'</div>';
+  $('#m').innerHTML=h; ligaVoltaObras();
+  if($('#mex'))$('#mex').onclick=()=>{S.execTar=null;S.execPoste=null;vai('exec',ob.id)};
   document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));
 }
 async function pintaDocs(obraId){
@@ -412,7 +429,7 @@ function vExec(){
       const lista=f=>{const el=$('#xpl');if(!el)return;const v=ps.filter(p=>!f||p.toUpperCase().includes(f.toUpperCase())).slice(0,80);el.innerHTML=v.map(p=>'<div class="lin" data-xp="'+esc(p)+'" style="cursor:pointer"><div class="t"><b>'+esc(p)+'</b><small>'+[...M.values()].filter(e=>e.p===p).length+' por fazer</small></div><span class="pill">Escolher</span></div>').join('')||'<p class="hint" style="margin:0">Nenhum poste.</p>';
         el.querySelectorAll('[data-xp]').forEach(b=>b.onclick=()=>{S.execPoste=b.dataset.xp;vExec()})};
       lista('');if($('#xps'))$('#xps').oninput=e=>lista(e.target.value);return}
-    const pp=S.execPoste; S.execPoste=null;
+    const pp=S.execPoste; S.execPoste=null; S.posteX=(S.poste===pp);
     t={id:null,titulo:'Poste '+pp,data:hojeISO(),material:{els:[...M.values()].filter(e=>e.p===pp)}};
   }
   const E=t.material.els, postes=[...new Set(E.map(e=>e.p))], R={}, fotos=[];
@@ -423,7 +440,7 @@ function vExec(){
       return '<div class="lin" style="flex-wrap:wrap"><div class="t"><b>'+esc(e.c)+'</b><small>'+esc(e.d||'')+(e.q!==1?' · ×'+e.q:'')+'</small></div><div style="display:flex;gap:4px"><button class="min" data-xk="'+esc(k)+'" data-v="100">Feito</button><button class="min" data-xk="'+esc(k)+'" data-v="p">Parcial</button></div><div data-xs="'+esc(k)+'" class="hint" style="width:100%"></div></div>'}).join('')+'</div>').join('')
     +'<div class="sec">Fotos</div><div class="duas"><button id="xft">📷 Tirar foto</button><button id="xfg">🖼 Galeria</button></div><div class="fotos" id="xfo"></div><input type="file" id="xfc" accept="image/*" capture="environment" hidden><input type="file" id="xfm" accept="image/*" multiple hidden>'
     +'<label>Nota</label><textarea id="xn"></textarea><div class="barra"><div class="in"><button class="pri" id="xg">Guardar e enviar</button></div></div>';
-  $('#vv').onclick=()=>vai(t.id?'plano':'obra',S.obra);
+  const deP=!t.id&&S.posteX; $('#vv').onclick=()=>vai(t.id?'plano':(deP?'poste':'obra'),S.obra);
   const marca=k=>{const el=document.querySelector('[data-xs="'+CSS.escape(k)+'"]');if(el)el.innerHTML=R[k]==null?'':(R[k]>=100?'✓ Feito':'Parcial: '+R[k]+' %')+' <button class="x" data-xl="'+esc(k)+'">×</button>';
     document.querySelectorAll('[data-xl]').forEach(b=>b.onclick=()=>{delete R[b.dataset.xl];marca(b.dataset.xl)})};
   document.querySelectorAll('[data-xk]').forEach(b=>b.onclick=()=>{const k=b.dataset.xk;let v=100;if(b.dataset.v==='p'){const r=prompt('Percentagem feita (1 a 99)','50');if(r==null)return;v=Math.round(parseFloat(String(r).replace(',','.')));if(!(v>0&&v<100)){aviso('Percentagem entre 1 e 99.',true);return}}R[k]=v;marca(k)});
@@ -601,7 +618,7 @@ async function reduz(file){
   }catch(e){return file}
 }
 
-function vNova(){
+function vNovaAntiga(){
   const ob=S.dados.obras.find(x=>x.id===S.obra);if(!ob){vai('home');return}
   $('#tt').textContent='Nova parte · '+ob.centro_custo;
   const osObra=S.dados.os.filter(x=>x.obra_id===ob.id);
@@ -660,6 +677,246 @@ function vNova(){
     vai('obra',ob.id);sincroniza();
   };
 }
+
+/* ===================== App de obra (nova organização): Hoje · Partes · Postes · Obra · Consulta ===================== */
+const NAVV={hoje:'hoje',partes:'partes',postes:'postes',poste:'postes',obra:'obra',ints:'obra',os:'obra',plano:'obra',esq:'obra',proj:'obra',fotos:'obra',exec:'obra',consulta:'consulta',norm:'consulta',des:'consulta',pec:'consulta'};
+function navPinta(){ const n=$('#nav'); if(!n)return; const t=NAVV[S.vista]; const on=!!(S.eu&&S.obra&&t&&!CONV()); n.hidden=!on; document.body.classList.toggle('comNav',on);
+  n.querySelectorAll('[data-nv]').forEach(b=>{ b.classList.toggle('on',b.dataset.nv===t); b.setAttribute('aria-current',b.dataset.nv===t?'page':'false') }) }
+/* dados da obra para o telemóvel (lidos do armazenamento; ficam guardados para usar sem rede) */
+async function appJson(oid,nome){ const ck='app:'+oid+':'+nome;
+  if(navigator.onLine){ try{ const f=oid+'/app/'+nome; let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
+      if(!r.error&&r.data){ const j=JSON.parse(await r.data.text()); await cachePut(ck,j); return j } }catch(e){} }
+  return (await cacheGet(ck))||null }
+async function fotosApp(oid){ const ck='fapp:'+oid;
+  if(navigator.onLine){ try{ const f=oid+'/fotos_app/indice.json'; let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
+      if(!r.error&&r.data){ const j=JSON.parse(await r.data.text()); await cachePut(ck,j.fotos||[]); return j.fotos||[] } }catch(e){} }
+  return (await cacheGet(ck))||[] }
+const APPC={};
+async function appDados(oid,forca){ const c=APPC[oid]; if(c&&!forca&&Date.now()-c.t<120000)return c;
+  const [prod,med,fapp]=await Promise.all([appJson(oid,'producao.json'),appJson(oid,'medicao.json'),fotosApp(oid)]);
+  APPC[oid]={prod,med,fapp,t:Date.now()}; return APPC[oid] }
+const ordPoste=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
+function postesObra(A){ const s=new Set(); ((A.med&&A.med.ordem)||[]).forEach(p=>s.add(p)); if(!s.size)S.dados.est.filter(e=>e.obra_id===S.obra).forEach(e=>s.add(e.codigo)); return [...s] }
+const minhaEq=()=>{ try{ return localStorage.getItem('minhaEquipa:'+S.obra)||'' }catch(e){ return '' } };
+function topoObra(titulo){ const ob=S.dados.obras.find(x=>x.id===S.obra); $('#tlogo').hidden=true; $('#tt').innerHTML=(ob?'<span class="cc">'+esc(ob.centro_custo)+'</span> ':'')+esc(titulo||(ob?ob.nome:'')); return ob }
+const voltaObras=()=>S.dados.obras.length>1?'<button class="voltar" id="vob">← Obras</button>':'';
+function ligaVoltaObras(){ const b=$('#vob'); if(b)b.onclick=()=>{ S.obra=null; vai('home') } }
+
+/* ---------- Hoje ---------- */
+async function vHoje(){
+  const ob=topoObra(); if(!ob){vai('home');return}
+  const h0=hojeISO(), am=(()=>{const x=new Date(h0+'T12:00:00');x.setDate(x.getDate()+1);return diaDe(x)})();
+  $('#m').innerHTML=voltaObras()+'<h2>Hoje, '+esc(diaSem(h0))+' '+fmtData(h0).slice(0,5)+'</h2><p class="sub">'+esc(S.eu.nome||'')+'</p><div id="hj">'+Mov.skel(3)+'</div>'; ligaVoltaObras();
+  const A=await appDados(ob.id), docs=await listaDocs(ob.id); if(S.vista!=='hoje')return;
+  const pers=periodosObra().sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));
+  const hojeP=pers.filter(p=>diaDe(p.inicio)===h0), prox=pers.filter(p=>diaDe(p.inicio)>h0).slice(0,1);
+  const pdt=docs.filter(x=>x.cat==='pdt'&&diaDoc(x.nome)===h0);
+  const meq=minhaEq(), tar=(S.dados.tar||[]).filter(t=>t.obra_id===ob.id&&t.data===h0&&(!meq||t.equipa_ref===meq));
+  const tarAm=(S.dados.tar||[]).filter(t=>t.obra_id===ob.id&&t.data===am&&(!meq||t.equipa_ref===meq));
+  const P=A.prod, esc0=P?(P.escala||[]).filter(e=>e.d===h0):[], nomeMo=id=>{ const m=P&&(P.mo||[]).find(x=>x.id===id); return m?m.nome:'' };
+  const rasc=await cacheGet('rasc:'+ob.id);
+  let h='';
+  if(rasc&&rasc.data)h+='<div class="card" style="border-color:var(--brand)"><b>Parte diária em rascunho</b><p class="hint" style="margin:4px 0 8px">'+fmtData(rasc.data)+' · guardada neste telemóvel, ainda não enviada.</p><button class="pri" id="hjCont" style="width:100%">Continuar a parte</button></div>';
+  h+='<div class="card"><div class="lin" style="border:0;padding-top:0"><div class="t"><span class="hl">Interdição</span></div>'+(hojeP.length?'<span class="pill ok">Hoje</span>':'<span class="pill">Sem interdição hoje</span>')+'</div>';
+  if(hojeP.length)h+=hojeP.map(p=>'<div class="lin"><div class="t"><b class="mono" style="font-size:19px">'+hm(p.inicio)+' → '+hm(p.fim)+'</b><small>OS '+esc(p.os.numero)+(p.trabalhos?' · trabalho '+esc(String(p.trabalhos).replace(/[()]/g,'')):'')+'</small></div></div>').join('');
+  else if(prox.length)h+='<p class="hint" style="margin:6px 0 0">Próxima: '+fmtData(diaDe(prox[0].inicio))+' ('+diaSem(diaDe(prox[0].inicio))+') '+hm(prox[0].inicio)+' → '+hm(prox[0].fim)+' · OS '+esc(prox[0].os.numero)+'</p>';
+  h+='<div class="duas" style="margin-top:10px"><button class="min" id="hjOS">OS e esquemas</button><button class="min" id="hjPDT"'+(pdt.length?'':' disabled')+'>PDT'+(pdt.length?' ('+pdt.length+')':'')+'</button></div></div>';
+  h+='<div class="card"><span class="hl">A minha tarefa</span>'+(tar.length?tar.map(t=>{ const it=(t.material&&t.material.itens)||[], els=(t.material&&t.material.els)||[], ps=[...new Set(els.map(e=>e.p))];
+      return '<div class="lin" style="flex-wrap:wrap"><div class="t"><b style="font-size:17px">'+esc(t.titulo)+'</b><small>'+esc([t.equipa_nome,(t.hi||'')+(t.hf?' → '+t.hf:''),t.postes].filter(x=>String(x||'').trim()).join(' · '))+'</small></div>'
+        +(ps.length?'<div class="chips" style="width:100%">'+ps.slice(0,12).map(p=>'<button class="chip pchip" data-po="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>':'')
+        +(it.length?'<details style="width:100%;margin-top:6px"><summary>O que levar ('+it.length+')</summary>'+it.map(x=>'<div class="lin"><div class="t">'+esc(x.dg||x.cod)+'<small class="mono">'+esc(x.cod)+'</small></div><b class="mono">'+x.q+(x.u&&x.u!=='un'?' '+esc(x.u):'')+'</b></div>').join('')+'</details>':'')+'</div>' }).join('')
+    :'<p class="hint" style="margin:6px 0 0">Sem tarefa marcada para hoje'+(meq?' para a tua equipa':'')+'. <a href="#" id="hjPl">Ver o plano</a></p>')+'</div>';
+  if(esc0.length){ const tn={}; esc0.forEach(e=>{ const n=nomeMo(e.m); if(n)(tn[e.t||'']=tn[e.t||'']||[]).push(n) });
+    h+='<div class="card"><span class="hl">Quem vai (escala)</span>'+Object.keys(tn).map(t=>'<div style="margin-top:6px"><small class="hint">'+esc(t==='noite'?'Noite':t==='dia'?'Dia':'')+'</small><div class="chips">'+tn[t].map(n=>'<span class="chip" style="padding:3px 12px">'+esc(n)+'</span>').join('')+'</div></div>').join('')+'</div>' }
+  h+='<button class="pri big" id="hjNova">Começar a parte diária</button>';
+  if(tarAm.length||pers.some(p=>diaDe(p.inicio)===am))h+='<div class="card"><span class="hl">Amanhã</span>'+tarAm.map(t=>'<div class="lin"><div class="t"><b>'+esc(t.titulo)+'</b><small>'+esc(t.postes||'')+'</small></div></div>').join('')+pers.filter(p=>diaDe(p.inicio)===am).map(p=>'<div class="lin"><div class="t">'+hm(p.inicio)+' → '+hm(p.fim)+'<small>OS '+esc(p.os.numero)+'</small></div></div>').join('')+'</div>';
+  const el=$('#hj'); if(!el)return; el.innerHTML=h;
+  if($('#hjCont'))$('#hjCont').onclick=()=>{ S.novaRasc=true; S.voltaNova='hoje'; vai('nova',ob.id) };
+  $('#hjNova').onclick=()=>{ S.voltaNova='hoje'; S.novaRasc=!!rasc; if(rasc&&rasc.data&&!confirm('Há uma parte em rascunho de '+fmtData(rasc.data)+'. Continuar essa? (Cancelar começa uma nova e apaga o rascunho.)'))S.novaRasc=false; if(!S.novaRasc&&tar.length===1)S.tarPre=tar[0].id; vai('nova',ob.id) };
+  $('#hjOS').onclick=()=>vai('os',ob.id); $('#hjPDT').onclick=()=>{ S.planoDia=h0; vai('plano',ob.id) };
+  if($('#hjPl'))$('#hjPl').onclick=e=>{ e.preventDefault(); vai('plano',ob.id) };
+  el.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{ S.poste=b.dataset.po; vai('poste',ob.id) });
+}
+
+/* ---------- Partes ---------- */
+const EST2={rascunho:['Rascunho',''],por_enviar:['Por enviar','av'],enviada:['Por validar','av'],em_validacao:['Por validar','av'],validada:['Aprovada','ok'],devolvida:['Eliminada','er']};
+async function vPartes(){
+  const ob=topoObra('Partes diárias'); if(!ob){vai('home');return}
+  const rasc=await cacheGet('rasc:'+ob.id);
+  const locais=S.fila.filter(f=>f.obra_id===ob.id&&f.tipo!=='exec').map(f=>({id:f.id,data:f.data,estado:'por_enviar',nf:(f.fotos||[]).length,local:true}));
+  const ids=new Set(locais.map(x=>x.id)), rem=S.dados.partes.filter(p=>p.obra_id===ob.id&&!ids.has(p.id));
+  const L=locais.concat(rem).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  let h='<h2>Partes diárias</h2><p class="sub">Só entram na Produção depois de aprovadas no PC.</p><button class="pri big" id="ptN">+ Nova parte diária</button>';
+  if(rasc&&rasc.data)h+='<div class="card"><div class="lin" style="border:0;padding:0"><div class="t"><b>'+fmtData(rasc.data)+'</b><small>Rascunho neste telemóvel</small></div><button class="min" id="ptR">Continuar</button></div></div>';
+  h+=L.length?'<div class="card" style="padding:4px 16px">'+L.map(p=>{ const e=EST2[p.estado]||[p.estado,''], elim=p.estado==='devolvida'; const nm=p.pd_num||(elim?'':'Sem n.º');
+      return '<div class="lin" style="flex-wrap:wrap"><div class="t"><b class="mono">'+esc(nm||'—')+'</b><small>'+fmtData(p.data)+' · '+diaSem(p.data)+(p.dados&&p.dados.turno?' · '+(p.dados.turno==='dia'?'dia':'noite'):'')+(p.nf?' · '+p.nf+' fotos':'')+'</small></div><span class="pill '+e[1]+'">'+e[0]+(p.estado==='validada'&&p.pd_num?'':'')+'</span>'
+        +(elim&&p.comentario?'<div class="hint" style="width:100%;color:var(--red)">'+esc(String(p.comentario).replace(/^Eliminada:\s*/,'Motivo: '))+'</div>':'')+'</div>' }).join('')+'</div>'
+    :'<div class="card"><p class="hint" style="margin:0">Ainda não fizeste nenhuma parte nesta obra.</p></div>';
+  $('#m').innerHTML=h; $('#ptN').onclick=()=>{ if(rasc&&rasc.data&&!confirm('Há uma parte em rascunho de '+fmtData(rasc.data)+'. Começar uma nova apaga esse rascunho. Continuar?'))return; S.novaRasc=false; S.voltaNova='partes'; vai('nova',ob.id) };
+  if($('#ptR'))$('#ptR').onclick=()=>{ S.novaRasc=true; S.voltaNova='partes'; vai('nova',ob.id) } }
+
+/* ---------- Postes ---------- */
+async function vPostes(){
+  const ob=topoObra('Postes'); if(!ob){vai('home');return}
+  $('#m').innerHTML='<h2>Postes</h2><p class="sub">Toca num poste para ver as consolas, as montagens com os desenhos, a preparação e as fotos.</p><input id="pq" type="search" placeholder="Procurar poste (ex.: 198-27)" autocapitalize="characters" value="'+esc(S.pq||'')+'"><div id="pl" class="card" style="margin-top:10px;padding:4px 16px">'+Mov.skel(3)+'</div>';
+  const A=await appDados(ob.id); if(S.vista!=='postes')return; const ps=postesObra(A), M=(A.med&&A.med.postes)||{};
+  const pinta=()=>{ const f=($('#pq').value||'').trim().toUpperCase(); S.pq=f; const v=ps.filter(p=>!f||String(p).toUpperCase().includes(f)).slice(0,120), el=$('#pl'); if(!el)return;
+    el.innerHTML=v.length?v.map(p=>{ const e=(M[p]&&M[p].els)||[], fal=e.filter(x=>x.f<x.q-1e-9).length, nc=(M[p]&&M[p].cons||[]).length;
+      return '<div class="lin" data-po="'+esc(p)+'" style="cursor:pointer"><div class="t"><b class="mono">'+esc(p)+'</b><small>'+(nc?nc+' consola'+(nc>1?'s':'')+' · ':'')+(e.length?(fal?fal+' por fazer':'tudo feito'):'sem medição')+'</small></div><span class="pill '+(e.length&&!fal?'ok':'')+'">›</span></div>' }).join('')
+      :'<p class="hint" style="margin:10px 0">'+(ps.length?'Nenhum poste com esse nome.':'Ainda não há postes: a Medição da obra tem de ser aberta e guardada no PC.')+'</p>';
+    el.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{ S.poste=b.dataset.po; vai('poste',ob.id) }) };
+  $('#pq').oninput=pinta; pinta() }
+let BIBDES=null; async function desenhoDe(di){ if(!di)return null; if(!BIBDES)BIBDES=await listaBibM('desenhos'); const k=semAc(di).replace(/[^a-z0-9]/g,'');
+  return BIBDES.find(x=>semAc(x.nome).replace(/[^a-z0-9]/g,'').startsWith(k))||BIBDES.find(x=>semAc(x.nome).replace(/[^a-z0-9]/g,'').includes(k))||null }
+async function abreFotoApp(f){ await abreDoc({path:f.path,nome:f.n,v:f.em||''}) }
+async function vPoste(){
+  const ob=topoObra('Poste '+(S.poste||'')); if(!ob||!S.poste){vai('postes',S.obra);return} const p=S.poste;
+  $('#m').innerHTML='<button class="voltar" id="vv">← Postes</button><h2 class="mono">'+esc(p)+'</h2><div id="pf">'+Mov.skel(3)+'</div>'; $('#vv').onclick=()=>vai('postes',ob.id);
+  const [A,ix,tem]=await Promise.all([appDados(ob.id),projIdx(ob.id),docKeys().then(k=>new Set(k))]); if(S.vista!=='poste')return;
+  const R=(A.med&&A.med.postes&&A.med.postes[p])||{els:[],cons:[]}, E=R.els||[];
+  const feito=k=>{ const e=E.find(x=>x.k===k); return e?(e.f>=e.q-1e-9?2:(e.f>0?1:0)):-1 };
+  const est=k=>{ const v=feito(k); return v===2?'<span class="pill ok">Feito</span>':v===1?'<span class="pill av">Parcial</span>':v===0?'<span class="pill">Por fazer</span>':'' };
+  const kM=m=>'M|'+m.di+'|'+m.mo;
+  const linMont=(m,q)=>'<div class="lin"><button class="min dsn" data-di="'+esc(m.di||'')+'" aria-label="Abrir o desenho '+esc(m.di||'')+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg></button><div class="t">'+esc(m.c||m.di)+(q>1?' <b class="mono">× '+q+'</b>':'')+'<small>'+esc(m.d||'')+(m.di?' · desenho '+esc(m.di)+' ›':'')+'</small></div>'+est(kM(m))+'</div>';
+  const nConsMont=new Map(); (R.cons||[]).forEach(c=>(c.ms||[]).forEach(m=>{ const k=kM(m); nConsMont.set(k,(nConsMont.get(k)||0)+(+m.q||1)) }));
+  let h='';
+  const postesEl=E.filter(e=>e.t==='Poste/viga');
+  h+='<div class="sec">① Poste</div><div class="card">'+(postesEl.length?postesEl.map(e=>'<div class="lin"><div class="t"><b>'+esc(e.c)+'</b><small>'+esc(e.d||'')+'</small></div>'+est(e.k)+'</div>').join(''):'<p class="hint" style="margin:0">'+(E.length?'Sem poste na medição.':'Este poste ainda não tem medição.')+'</p>')+'</div>';
+  if((R.cons||[]).length){ const ci=Math.min(S.posteC||0,R.cons.length-1), c=R.cons[ci];
+    h+='<div class="sec">② Consolas</div><div class="chips" style="margin:0 0 8px">'+R.cons.map((x,i)=>'<button class="chip pchip'+(i===ci?' on':'')+'" data-ci="'+i+'">Consola '+(i+1)+'</button>').join('')+'</div>'
+      +'<div class="card"><b>'+(c.mont==='compressao'?'Montagem B — compressão':'Montagem A — tração')+(c.av?' · antivento':'')+'</b>'
+      +'<div class="cotas">'+['H','D','E','F','A','C','B','HFT','k','tt','la'].filter(k=>c[k]!==''&&c[k]!=null).map(k=>'<span><small>'+({k:'K',tt:'TT',la:'L'}[k]||k)+'</small><b class="mono">'+esc(String(c[k]).replace('.',','))+'</b></span>').join('')+'</div>'
+      +'<div class="sec" style="margin-top:12px">Montagens e desenhos</div>'+((c.ms||[]).map(m=>linMont(m,+m.q||1)).join('')||'<p class="hint" style="margin:0">Sem montagens nesta consola.</p>')+'</div>' }
+  const outros=E.filter(e=>e.t!=='Poste/viga'&&!(e.k[0]==='M'&&nConsMont.has(e.k)));
+  if(outros.length)h+='<div class="sec">'+((R.cons||[]).length?'③ Outros equipamentos':'② Montagens')+'</div><div class="card">'+outros.map(e=>e.k[0]==='M'?linMont({di:e.di,mo:e.k.split('|')[2]||'',c:e.c,d:e.d},e.q):'<div class="lin"><div class="t">'+esc(e.c)+(e.q>1?' <b class="mono">× '+e.q+'</b>':'')+'<small>'+esc(e.d||'')+'</small></div>'+est(e.k)+'</div>').join('')+'</div>';
+  const pr=projDoPoste(ix,[p]);
+  h+='<div class="sec">Preparação e projeto deste poste</div>'+(pr.liga.length?projGrupos(pr.liga,tem):'<div class="card"><p class="hint" style="margin:0">Nada ligado só a este poste.</p></div>');
+  const F=(A.fapp||[]).filter(f=>f.poste&&pChaves(p).includes(pNorm(f.poste)));
+  h+='<div class="sec">Fotos deste poste</div>'+(F.length?'<div class="fotos" id="pfo">'+F.map((f,i)=>'<div><button class="fth" data-fi="'+i+'" aria-label="Abrir a foto '+esc(f.n)+'"><span class="hint">'+esc(f.n.replace(/\.[^.]+$/,''))+'</span></button></div>').join('')+'</div>':'<div class="card"><p class="hint" style="margin:0">Sem fotos escolhidas para este poste (pasta 11.MULTIMÉDIA › 02.FOTOS DA APP).</p></div>');
+  if(podeReg(ob.id)&&E.some(e=>e.f<e.q-1e-9))h+='<button class="pri big" id="pfX" style="margin-top:14px">Marcar executado</button>';
+  const el=$('#pf'); if(!el)return; el.innerHTML=h;
+  el.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{ S.posteC=+b.dataset.ci; vPoste() });
+  el.querySelectorAll('.dsn').forEach(b=>b.onclick=async()=>{ const di=b.dataset.di; if(!di)return; const x=await desenhoDe(di); if(!x){ aviso('Não encontrei o desenho '+di+' na base de desenhos.',true); return } await abreDoc(x) });
+  el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{ const d=projVisiveis(ix).find(y=>y.id===b.dataset.pd); if(d){ await projAbre(d) } });
+  el.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>abreFotoApp(F[+b.dataset.fi]));
+  if($('#pfX'))$('#pfX').onclick=()=>{ S.execTar=null; S.execPoste=p; vai('exec',ob.id) };
+  fotosMini(F,'#pfo') }
+/* miniaturas das fotos da app (com rede) */
+async function fotosMini(F,sel){ if(!F.length||!navigator.onLine)return; try{ const r=await sb.storage.from('documentos').createSignedUrls(F.map(f=>f.path),3600);
+  (r.data||[]).forEach((x,i)=>{ const b=document.querySelector(sel+' [data-fi="'+i+'"]'); if(b&&x.signedUrl)b.innerHTML='<img src="'+esc(x.signedUrl)+'" alt="'+esc(F[i].n)+'" loading="lazy">' }) }catch(e){} }
+async function vFotos(){
+  const ob=topoObra('Fotos'); if(!ob){vai('home');return}
+  $('#m').innerHTML=cab('Fotos','As fotos que o escritório escolheu para a app (pasta 11.MULTIMÉDIA › 02.FOTOS DA APP).')+'<div id="fl">'+Mov.skel(2)+'</div>'; $('#vv').onclick=()=>vai('obra',ob.id);
+  const A=await appDados(ob.id,true); if(S.vista!=='fotos')return; const F=(A.fapp||[]).slice().sort((a,b)=>ordPoste(a.n,b.n)), el=$('#fl');
+  el.innerHTML=F.length?'<div class="fotos" id="ffo">'+F.map((f,i)=>'<div><button class="fth" data-fi="'+i+'" aria-label="Abrir '+esc(f.n)+'"><span class="hint">'+esc(f.n.replace(/\.[^.]+$/,''))+'</span></button></div>').join('')+'</div>':'<div class="card"><p class="hint" style="margin:0">Ainda não há fotos escolhidas para esta obra.</p></div>';
+  el.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>abreFotoApp(F[+b.dataset.fi])); fotosMini(F,'#ffo') }
+function vConsulta(){ topoObra('Consulta'); $('#m').innerHTML='<h2>Consulta</h2><p class="sub">Para todas as obras. Abertos uma vez, ficam no telemóvel para usar sem rede.</p><div class="mos">'+(CONV()?MENU_FERR.replace(/<button class="mo" data-fe="sim">.*?<\/button>/,''):MENU_FERR)+'</div>'; S.volta='consulta'; ligaFerr() }
+
+/* ---------- Parte diária (5 passos): fica por validar no PC; o n.º é dado na aprovação ---------- */
+async function vNova(){
+  const ob=topoObra('Parte diária'); if(!ob){vai('home');return}
+  const A=await appDados(ob.id), PR=A.prod||{}, MED=(A.med&&A.med.postes)||{};
+  const tipos=PR.tipos&&PR.tipos.length?PR.tipos:[{id:'cat',nome:'Catenária',prefixo:'CAT'}];
+  const osObra=S.dados.os.filter(x=>x.obra_id===ob.id), perDe=id=>S.dados.per.filter(p=>p.os_id===id);
+  let P=null; const rasc=S.novaRasc?await cacheGet('rasc:'+ob.id):null; S.novaRasc=false;
+  if(rasc&&rasc.data){ P=rasc; P.fotos=(P.fotos||[]).map(f=>Object.assign(f,{url:URL.createObjectURL(f.blob)})) }
+  else { await cachePut('rasc:'+ob.id,null);
+    let ult={}; try{ ult=JSON.parse(localStorage.getItem('ultPD:'+ob.id)||'{}') }catch(e){}
+    P={data:hojeISO(),turno:'noite',tipo:ult.tipo||tipos[0].id,os_id:'',trabalho:'',ti:'',tf:'',pessoas:[],meios:ult.meios||[],trab:[],semRub:[],fotos:[],obs:'',postes:[]};
+    if(S.tarPre){ const t=(S.dados.tar||[]).find(x=>x.id===S.tarPre); if(t){ P.data=t.data; P.turno=t.turno==='dia'||t.turno==='sem'?'dia':'noite';
+        ((t.material&&t.material.els)||[]).forEach(e=>{ if(e.p&&!P.postes.includes(e.p))P.postes.push(e.p) }); pExpande(t.postes,(A.med&&A.med.ordem)||[]).forEach(x=>{ if(!P.postes.includes(x))P.postes.push(x) });
+        P.obs='Tarefa: '+t.titulo+(t.equipa_nome?' · '+t.equipa_nome:'') } }
+    const esc0=(PR.escala||[]).filter(e=>e.d===P.data&&(!e.t||e.t===P.turno)); P.pessoas=[...new Set(esc0.map(e=>e.m))];
+    const o=osObra.find(x=>perDe(x.id).some(p=>diaDe(p.inicio)===P.data)); if(o){ P.os_id=o.id; const pp=perDe(o.id).filter(p=>diaDe(p.inicio)===P.data); if(pp.length===1&&pp[0].trabalhos)P.trabalho=String(pp[0].trabalhos).replace(/[()]/g,'').split(/[,;\s]+/)[0]; if(pp[0]){P.ti=hm(pp[0].inicio);P.tf=hm(pp[0].fim)} } }
+  S.tarPre=null;
+  const moN=id=>{ const m=(PR.mo||[]).find(x=>x.id===id); return m?m.nome:'?' }, eqN=id=>{ const e=(PR.eqp||[]).find(x=>x.id===id); return e?e.nome:'?' };
+  const postes=postesObra(A);
+  const guardaR=async()=>{ try{ await cachePut('rasc:'+ob.id,Object.assign({},P,{fotos:P.fotos.map(f=>({id:f.id,blob:f.blob,poste:f.poste||''}))})) }catch(e){} };
+  let tg=null; const muda=()=>{ clearTimeout(tg); tg=setTimeout(guardaR,600) };
+  const passo=(n,t,sub,inner,ok)=>'<section class="card passo"><div class="lin" style="border:0;padding-top:0"><div class="t"><span class="pn'+(ok?' ok':'')+'">'+n+'</span> <b style="font-size:16px">'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div></div>'+inner+'</section>';
+  const pinta=()=>{
+    const pers=P.os_id?perDe(P.os_id).filter(p=>diaDe(p.inicio)===P.data):[];
+    let h='<button class="voltar" id="vv">← '+(S.voltaNova==='partes'?'Partes':'Hoje')+'</button><h2>Parte diária</h2><p class="sub">Rascunho · sem n.º. Recebe o n.º quando for aprovada no PC.</p>';
+    h+=passo(1,'Interdição',pers.length?'concedido '+pers.map(p=>hm(p.inicio)+' → '+hm(p.fim)).join(', '):'',
+      '<div class="duas"><div><label for="nd">Dia</label><input type="date" id="nd" value="'+esc(P.data)+'"></div><div><label>Turno</label><div class="seg"><button data-tu="noite" class="'+(P.turno==='noite'?'on':'')+'">Noite</button><button data-tu="dia" class="'+(P.turno==='dia'?'on':'')+'">Dia</button></div></div></div>'
+      +(tipos.length>1?'<label for="ntp">Especialidade</label><select id="ntp">'+tipos.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===P.tipo?' selected':'')+'>'+esc(t.nome||t.prefixo)+'</option>').join('')+'</select>':'')
+      +'<label for="nos">OS</label><select id="nos"><option value="">Sem OS</option>'+osObra.slice().sort((a,b)=>String(b.numero).localeCompare(String(a.numero),undefined,{numeric:true})).map(o=>'<option value="'+o.id+'"'+(o.id===P.os_id?' selected':'')+'>OS '+esc(o.numero)+(o.semana?' · semana '+esc(o.semana):'')+'</option>').join('')+'</select>'
+      +'<div class="duas"><div><label for="ntr">N.º do nosso trabalho</label><input id="ntr" inputmode="numeric" value="'+esc(P.trabalho)+'" placeholder="ex.: 3"></div><div></div></div>'
+      +'<div class="duas"><div><label for="nti">Trabalhado de</label><input id="nti" type="time" value="'+esc(P.ti)+'"></div><div><label for="ntf">até</label><input id="ntf" type="time" value="'+esc(P.tf)+'"></div></div>',!!(P.data));
+    const esc0=(PR.escala||[]).filter(e=>e.d===P.data&&(!e.t||e.t===P.turno)).map(e=>e.m), cand=[...new Set(esc0.concat(P.pessoas))];
+    h+=passo(2,'Pessoal e meios',PR.mo?'da escala · toca para tirar ou pôr':'a lista do pessoal aparece depois de a Produção ser aberta no PC',
+      '<div class="chips">'+cand.map(id=>'<button class="chip tg'+(P.pessoas.includes(id)?' on':'')+'" data-pe="'+esc(id)+'">'+esc(moN(id))+'</button>').join('')+'</div>'
+      +((PR.mo||[]).length?'<div class="add" style="margin-top:8px"><select id="npe"><option value="">＋ Outra pessoa…</option>'+(PR.mo||[]).filter(m=>!cand.includes(m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.nome)+(m.cat?' · '+esc(m.cat):'')+'</option>').join('')+'</select></div>':'')
+      +'<label>Meios</label><div class="chips">'+(PR.eqp||[]).map(e=>'<button class="chip tg'+(P.meios.includes(e.id)?' on':'')+'" data-me="'+esc(e.id)+'">'+esc(e.nome)+'</button>').join('')+'</div>',P.pessoas.length>0);
+    let tr='';
+    P.postes.forEach((p,pi)=>{ const R=MED[p], els=((R&&R.els)||[]).filter(e=>e.t!=='Peça avulsa'), mine=P.trab.filter(t=>t.p===p);
+      tr+='<div class="pcard"><div class="lin" style="border:0;padding:0 0 4px"><div class="t"><b class="mono" style="font-size:16px">'+esc(p)+'</b></div><button class="x" data-xp="'+pi+'" aria-label="Tirar o poste '+esc(p)+'">×</button></div>';
+      if(els.length)tr+=els.map(e=>{ const t=mine.find(x=>x.k===e.k), done=e.f>=e.q-1e-9;
+          return '<div class="lin"><div class="t">'+esc(e.c)+(e.q>1?' <b class="mono">× '+e.q+'</b>':'')+'<small>'+(done?'já executado':e.f>0?'parcial na Medição':'por fazer')+'</small></div>'+(t?'<button class="min on" data-tk="'+esc(p+'|'+e.k)+'">'+(t.pct>=100?'✓ Feito':t.pct+' %')+'</button>':'<button class="min" data-tk="'+esc(p+'|'+e.k)+'"'+(done?' disabled':'')+'>Feito</button><button class="min" data-tkp="'+esc(p+'|'+e.k)+'"'+(done?' disabled':'')+'>%</button>')+'</div>' }).join('');
+      else tr+='<p class="hint" style="margin:4px 0">Sem montagens da Medição para este poste.</p>';
+      mine.filter(t=>t.rub).forEach(t=>{ const i=P.trab.indexOf(t); tr+='<div class="lin"><div class="t mono">'+esc(t.rub)+'<small>'+esc(t.rd||'')+'</small></div><b class="mono">'+esc(String(t.qt).replace('.',','))+'</b><button class="x" data-xt="'+i+'" aria-label="Tirar">×</button></div>' });
+      tr+='<button class="min" data-rp="'+pi+'" style="margin-top:6px">＋ Rubrica neste poste</button></div>' });
+    tr+='<div class="add" style="margin-top:8px"><input id="npo" list="npl" placeholder="＋ Poste (ex.: 198-27)" autocapitalize="characters"><button id="npa">+</button></div><datalist id="npl">'+postes.slice(0,2000).map(p=>'<option value="'+esc(p)+'">').join('')+'</datalist>';
+    tr+='<label>Trabalho sem rubrica</label>'+P.semRub.map((x,i)=>'<div class="lin"><div class="t">'+esc(x.d)+(x.q?' <b class="mono">× '+esc(x.q)+'</b>':'')+'</div><button class="x" data-xs="'+i+'">×</button></div>').join('')+'<div class="add"><input id="nsd" placeholder="Descrição"><input id="nsq" inputmode="decimal" placeholder="Qtd" style="width:80px"><button id="nsa">+</button></div>';
+    h+=passo(3,'Trabalhos por poste','marcar a montagem regista o executado; a rubrica vem do contrato',tr,P.trab.length>0||P.semRub.length>0);
+    h+=passo(4,'Fotos',P.fotos.length?P.fotos.length+' foto(s)':'', '<div class="duas"><button id="nft">📷 Tirar foto</button><button id="nfg">🖼 Galeria</button></div><div class="fotos" id="nfo">'+P.fotos.map((f,i)=>'<div><img src="'+f.url+'" alt=""><button data-fx="'+i+'" aria-label="Remover">×</button><select class="fpo" data-fp="'+i+'" aria-label="Poste da foto"><option value="">geral</option>'+P.postes.map(p=>'<option'+(f.poste===p?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select></div>').join('')+'</div><input type="file" id="nfc" accept="image/*" capture="environment" hidden><input type="file" id="nfm" accept="image/*" multiple hidden>',P.fotos.length>0);
+    h+=passo(5,'Observações','', '<textarea id="nob" placeholder="O que aconteceu, o que ficou por fazer…">'+esc(P.obs)+'</textarea>',!!P.obs);
+    h+='<div class="barra"><div class="in"><p class="hint" style="margin:0 0 6px">Não entra direto: é validada no PC pelo encarregado, diretor de obra ou administrador.</p><div class="duas"><button id="ngr">Guardar</button><button class="pri" id="nen">Enviar para validação</button></div></div></div>';
+    const y=window.scrollY; $('#m').innerHTML=h; window.scrollTo(0,y); liga() };
+  const liga=()=>{
+    $('#vv').onclick=async()=>{ await guardaR(); vai(S.voltaNova==='partes'?'partes':'hoje',ob.id) };
+    $('#nd').onchange=e=>{ P.data=e.target.value; muda(); pinta() };
+    document.querySelectorAll('[data-tu]').forEach(b=>b.onclick=()=>{ P.turno=b.dataset.tu; muda(); pinta() });
+    if($('#ntp'))$('#ntp').onchange=e=>{ P.tipo=e.target.value; muda() };
+    $('#nos').onchange=e=>{ P.os_id=e.target.value; const pp=perDe(P.os_id).filter(p=>diaDe(p.inicio)===P.data); if(pp[0]&&!P.ti){P.ti=hm(pp[0].inicio);P.tf=hm(pp[0].fim)} muda(); pinta() };
+    $('#ntr').oninput=e=>{ P.trabalho=e.target.value.trim(); muda() }; $('#nti').onchange=e=>{ P.ti=e.target.value; muda() }; $('#ntf').onchange=e=>{ P.tf=e.target.value; muda() };
+    document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{ const id=b.dataset.pe, i=P.pessoas.indexOf(id); if(i>=0)P.pessoas.splice(i,1); else P.pessoas.push(id); muda(); pinta() });
+    if($('#npe'))$('#npe').onchange=e=>{ if(e.target.value&&!P.pessoas.includes(e.target.value))P.pessoas.push(e.target.value); muda(); pinta() };
+    document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{ const id=b.dataset.me, i=P.meios.indexOf(id); if(i>=0)P.meios.splice(i,1); else P.meios.push(id); muda(); pinta() });
+    const addP=()=>{ const v=$('#npo').value.trim().toUpperCase(); if(!v)return; const real=postes.find(x=>String(x).toUpperCase()===v)||v; if(!P.postes.includes(real))P.postes.push(real); muda(); pinta() };
+    $('#npa').onclick=addP; $('#npo').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); addP() } };
+    document.querySelectorAll('[data-xp]').forEach(b=>b.onclick=()=>{ const p=P.postes[+b.dataset.xp]; if(P.trab.some(t=>t.p===p)&&!confirm('Tirar o poste '+p+' e o que marcaste nele?'))return; P.postes.splice(+b.dataset.xp,1); P.trab=P.trab.filter(t=>t.p!==p); muda(); pinta() });
+    const marca=(pk,pct)=>{ const i=pk.indexOf('|'), p=pk.slice(0,i), k=pk.slice(i+1), e=((MED[p]&&MED[p].els)||[]).find(x=>x.k===k)||{}; const j=P.trab.findIndex(t=>t.p===p&&t.k===k);
+      if(j>=0){ P.trab.splice(j,1) } else P.trab.push({p,k,c:e.c||k,d:e.d||'',q:Math.max(0,(+e.q||1)-(+e.f||0))||1,pct}); muda(); pinta() };
+    document.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>marca(b.dataset.tk,100));
+    document.querySelectorAll('[data-tkp]').forEach(b=>b.onclick=()=>{ const r=prompt('Percentagem feita (1 a 99)','50'); if(r==null)return; const v=Math.round(parseFloat(String(r).replace(',','.'))); if(!(v>0&&v<100)){ aviso('Percentagem entre 1 e 99.',true); return } marca(b.dataset.tkp,v) });
+    document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{ P.trab.splice(+b.dataset.xt,1); muda(); pinta() });
+    document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>escolheRub(P.postes[+b.dataset.rp]));
+    document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>{ P.semRub.splice(+b.dataset.xs,1); muda(); pinta() });
+    $('#nsa').onclick=()=>{ const d=$('#nsd').value.trim(); if(!d)return; P.semRub.push({d,q:$('#nsq').value.trim()}); muda(); pinta() };
+    $('#nob').oninput=e=>{ P.obs=e.target.value; muda() };
+    $('#nft').onclick=()=>$('#nfc').click(); $('#nfg').onclick=()=>$('#nfm').click();
+    const recebe=async fs=>{ for(const f of fs){ const b=await reduz(f); P.fotos.push({id:uid(),blob:b,url:URL.createObjectURL(b),poste:P.postes.length===1?P.postes[0]:''}) } await guardaR(); pinta() };
+    $('#nfc').onchange=async e=>{ await recebe([...e.target.files]); e.target.value='' }; $('#nfm').onchange=async e=>{ await recebe([...e.target.files]); e.target.value='' };
+    document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.fx; URL.revokeObjectURL(P.fotos[i].url); P.fotos.splice(i,1); muda(); pinta() });
+    document.querySelectorAll('[data-fp]').forEach(s=>s.onchange=()=>{ P.fotos[+s.dataset.fp].poste=s.value; muda() });
+    $('#ngr').onclick=async()=>{ await guardaR(); aviso('Guardada neste telemóvel. Envia quando estiver completa.') };
+    $('#nen').onclick=envia };
+  const escolheRub=p=>{ const arts=(PR.art||[]).filter(a=>!P.tipo||a.t===P.tipo||!(PR.art||[]).some(x=>x.t===P.tipo));
+    if(!arts.length){ aviso('A lista de rubricas aparece depois de a Produção ser aberta no PC.',true); return }
+    const w=document.createElement('div'); w.className='folha'; w.innerHTML='<div class="fin"><div class="lin" style="border:0"><div class="t"><b>Rubrica · poste '+esc(p)+'</b></div><button class="x" id="rfX" aria-label="Fechar">×</button></div><input id="rfq" type="search" placeholder="Código ou designação"><div id="rfl" style="max-height:50vh;overflow:auto;margin-top:8px"></div><label for="rfn">Quantidade</label><input id="rfn" inputmode="decimal" value="1"></div>';
+    document.body.appendChild(w); const fecha=()=>w.remove(); w.querySelector('#rfX').onclick=fecha; w.onclick=e=>{ if(e.target===w)fecha() };
+    const lis=()=>{ const q=semAc(w.querySelector('#rfq').value).split(/\s+/).filter(Boolean), v=arts.filter(a=>q.every(t=>semAc(a.c+' '+a.d).includes(t))).slice(0,80);
+      w.querySelector('#rfl').innerHTML=v.map((a,i)=>'<div class="lin" data-ra="'+i+'" style="cursor:pointer"><div class="t"><b class="mono">'+esc(a.c)+'</b><small>'+esc(a.d)+(a.u?' · '+esc(a.u):'')+'</small></div></div>').join('')||'<p class="hint">Nada encontrado.</p>';
+      w.querySelectorAll('[data-ra]').forEach(r=>r.onclick=()=>{ const a=v[+r.dataset.ra], q=parseFloat(String(w.querySelector('#rfn').value).replace(',','.'))||0; if(!(q>0)){ aviso('Indica a quantidade.',true); return }
+        P.trab.push({p,rub:a.c,o:a.o,rd:a.d,qt:q}); fecha(); muda(); pinta() }) };
+    w.querySelector('#rfq').oninput=lis; lis(); setTimeout(()=>w.querySelector('#rfq').focus(),50) };
+  const envia=async()=>{
+    if(!P.data){ aviso('Indica o dia.',true); return }
+    if(!P.trab.length&&!P.semRub.length&&!P.obs.trim()){ aviso('Marca pelo menos um trabalho ou escreve as observações.',true); return }
+    const o=osObra.find(x=>x.id===P.os_id);
+    const dados={v:2,tipo:P.tipo,turno:P.turno,osNum:o?String(o.numero):'',ti:P.ti,tf:P.tf,pessoas:P.pessoas,meios:P.meios,
+      trab:P.trab.map(t=>t.rub?{p:t.p,rub:t.rub,o:t.o||'contrato',qt:t.qt}:{p:t.p,k:t.k,c:t.c,d:t.d,q:t.q,pct:t.pct}),semRub:P.semRub,fotos:Object.fromEntries(P.fotos.map(f=>[f.id,f.poste||'']))};
+    const it={id:uid(),obra_id:ob.id,data:P.data,os_id:P.os_id||null,trabalho:P.trabalho,observacoes:P.obs.trim(),hora_registo:new Date().toISOString(),dados,
+      linhas:P.postes.map(e=>({id:uid(),tipo:'estrutura',estrutura:e})).concat(P.semRub.map(x=>({id:uid(),tipo:'sem_rubrica',descricao:x.d,quantidade:parseFloat(String(x.q).replace(',','.'))||null}))),
+      fotos:P.fotos.map(f=>({id:f.id,blob:f.blob,feita:false})),passo:0,criado:Date.now()};
+    $('#nen').disabled=true;
+    try{ await filaPut(it) }catch(e){ aviso('Não foi possível guardar no telemóvel: '+erroTxt(e),true); $('#nen').disabled=false; return }
+    try{ localStorage.setItem('ultPD:'+ob.id,JSON.stringify({tipo:P.tipo,meios:P.meios})) }catch(e){}
+    await cachePut('rasc:'+ob.id,null); P.fotos.forEach(f=>URL.revokeObjectURL(f.url));
+    S.fila=await filaAll(); aviso(navigator.onLine?'Enviada. Fica por validar no PC.':'Guardada no telemóvel. Segue quando houver rede.'); vai('partes',ob.id); sincroniza() };
+  await guardaR(); pinta() }
+
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 arranca();
 </script>

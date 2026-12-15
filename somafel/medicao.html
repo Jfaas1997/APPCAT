@@ -6415,6 +6415,20 @@ function nmFaltaPostes(){ const out={}, dic={};
       if(L.length)out[p.nome]=L }
   }catch(e){ return {} }
   return {falta:out,pecas:dic} }
+/* resumo por poste para a app de obra (telemóvel): documentos/<obra>/app/medicao.json — consolas, cotas e montagens, com o que já está executado */
+function nmAppPostes(){ const out={}, Em=execMap('');
+  const lb=(di,mo)=>{ const i=desIx.get(di); return i!=null?label(i,mo):di+(mo?'/'+mo:'') };
+  const dg=di=>{ const i=desIx.get(di); return i!=null?DES[i][4]:'' };
+  for(const p of st.postes||[]){ const e=Em.get(p.nome)||new Map(), els=[];
+    for(const [k,q] of elsPoste(p)){ const r=rotEl(k), pt=partes(k); els.push({k,t:r.tipo,c:r.cod,d:r.dg,di:pt[0]==='M'?pt[1]:'',q:+(+q).toFixed(4),f:+(+(e.get(k)||0)).toFixed(4)}) }
+    const cons=(p.consolas||[]).map(c=>({mont:c.mont||'',av:!!c.antivento,H:c.H,D:c.D,E:c.E,F:c.F,A:c.A,C:c.C,B:c.B,HFT:c.HFT,tl:c.tl,tt:c.tt,kl:c.kl,k:c.k,la:c.la,
+      ms:nxMontCons(c).map(m=>({di:m.di,mo:m.mo,c:lb(m.di,m.mo),d:dg(m.di),q:m.qtd,pp:m.papel||''}))}));
+    if(els.length||cons.length)out[p.nome]={els,cons} }
+  return {v:1,em:new Date().toISOString(),ordem:(st.postes||[]).map(p=>p.nome),postes:out} }
+let NM_APPH='';
+async function nmAppGrava(){ try{ if(!NM.ob||!NM.ob.id||NM.livre)return; const j=nmAppPostes(); const t=JSON.stringify(Object.assign({},j,{em:''})); if(t===NM_APPH)return;
+    const r=await sb.storage.from('documentos').upload(NM.ob.id+'/app/medicao.json',new Blob([JSON.stringify(j)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
+    if(!r.error)NM_APPH=t }catch(e){ console.warn('app medicao',e) } }
 function nmResumoMed(){ const ps=st.postes||[], ex=st.exec||[], s=new Set(ex.map(r=>r.p));
   return Object.assign({app:'medicao',postes:ps.length,executados:ps.filter(p=>s.has(p.nome)).length,linhasExec:ex.length,seg:ps.map(p=>s.has(p.nome)?'1':'0').join(''),nomes:ps.map(p=>p.nome)},nmFaltaPostes()) }
 const _guardar=guardar;
@@ -7360,7 +7374,7 @@ async function nmGravaOnline(forca,h){
     if(!q.error&&(!q.data||!q.data.length)){ NM.conflito=true; throw {sp:1} }
   }
   if(q.error)throw q.error;
-  NM.versao=q.data[0].versao; NM.lastMod=NM.versao; LASTHASH=h||estHash(); DIRTY=(estHash()!==LASTHASH); mostraSujo(); NM.guardadoEm=new Date(); NM.erro=''; NM.conflito=false; NM.alterado=false }
+  NM.versao=q.data[0].versao; NM.lastMod=NM.versao; LASTHASH=h||estHash(); DIRTY=(estHash()!==LASTHASH); mostraSujo(); NM.guardadoEm=new Date(); NM.erro=''; NM.conflito=false; NM.alterado=false; setTimeout(nmAppGrava,500) }
 nmAuto=async function(){
   if(!baseOk()||!NM.ob||NM.soLeitura||NM.gravando||NM.conflito||!navigator.onLine)return;
   let h; try{ h=estHash() }catch(e){ return } if(h===LASTHASH)return;
