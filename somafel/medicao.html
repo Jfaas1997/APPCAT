@@ -628,6 +628,14 @@ main.colapsado{grid-template-columns:var(--sw) 34px minmax(0,1fr) 372px}
 .nxG3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}.nxG3 .nxF:first-child{grid-column:1/-1}#nxSect.sect{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}.nxF.nxChk .chk{display:flex!important;flex-direction:row;gap:6px;align-items:center;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500;margin:0}.nxF.nxChk input{width:auto!important}.nxG5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.nxGp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin-top:10px}
 .nxBody .nxG8{grid-template-columns:repeat(4,minmax(0,1fr))}.nxF.nxChk{display:flex;gap:8px;align-items:center;padding-bottom:6px}
 .nxBody .nxF input,.nxBody .nxF select{font-size:14px;padding:6px 8px}
+.nxCv{border:0;background:none;padding:0 2px;font-size:14px;color:var(--muted);cursor:pointer;width:20px}.nxCv:hover{color:var(--ink)}
+.nxSec.nxFech>:not(.nxSh){display:none!important}.nxSec.nxFech .nxSh .ncRes,.nxSec.nxFech .nxSh .nxSw,.nxSec.nxFech .nxSh [data-nximp]{display:none}.sect.nxFech #itens{display:none}#itTit .nxCv{margin-right:4px}
+.nxMl{border:1px solid var(--rule);border-radius:10px;overflow:visible}.nxMt{width:100%;border-collapse:collapse;font-size:13px}.nxMt td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}.nxMt td.mono{white-space:nowrap}.nxMd{color:var(--ink);font-size:12.5px}.nxMd .n{color:var(--muted)}
+.nxPap{font-size:11.5px;padding:2px 4px;border:1px solid var(--rule);border-radius:6px;background:var(--soft);max-width:104px}.nxMt{table-layout:auto}.nxMt td:last-child{width:20px;padding:0 6px 0 0}.nxMt td.num{width:46px}.nxMt .xb{padding:2px 6px}.nxMq{width:46px;text-align:right;padding:3px 5px;border:1px solid var(--rule);border-radius:6px}
+.nxMv{padding:12px;color:var(--muted);font-size:12.5px}.nxMq0{position:relative;padding:8px}.nxMq0 input{width:100%;padding:7px 10px;border:1.5px solid var(--rule);border-radius:8px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px}
+.nxQr{position:absolute;left:8px;right:8px;top:100%;z-index:30;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:280px;overflow:auto}
+.nxQi{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;padding:6px 10px;font-size:12.5px}.nxQi.on,.nxQi:hover{background:var(--hl)}
+html[data-modo=dim] #nx .nxMq0,html[data-modo=dim] #nx [data-nxmdel]{display:none}html[data-modo=dim] #nx .nxPap,html[data-modo=dim] #nx .nxMq{pointer-events:none;opacity:.7}
 .nxDir .nxPs{display:flex;flex-direction:column;gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
 .nxDir .nxP{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:10px;align-items:center;min-height:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:7px 10px}
 .nxDir .nxP:last-child{border-bottom:0}.nxDir .nxP .l{font-size:10.5px}.nxDir .nxP .v{font-size:13.5px;font-family:'IBM Plex Mono',ui-monospace,monospace}.nxDir .nxP .d,.nxDir .nxP .nxM{grid-column:2;justify-self:start}
@@ -3538,7 +3546,8 @@ function rItens(){
   $('#q').disabled=!p; $('#pAct').hidden=!p;
   if(!p){box.innerHTML='<div class="empty"><b>Escolhe uma estrutura à esquerda</b>Ou cria a primeira para começar a medir.</div>';return}
   const cRef=nxRefsConsolas(p), temC=(p.consolas||[]).length>0, tt=$('#itTit');
-  if(tt)tt.innerHTML=temC?'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">todas as montagens que não são das consolas</span>':'Montagens nesta estrutura';
+  if(tt)tt.innerHTML=temC?nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">todas as montagens que não são das consolas</span>':'Montagens nesta estrutura';
+  nxCap3();
   if(!p.itens.length){box.innerHTML='<div class="empty"><b>'+(temC?'Sem outros equipamentos':'Sem montagens nesta estrutura')+'</b>Procura em cima e carrega Enter.</div>';return}
   const ordem=p.itens.map((it,i)=>i).sort((a,b)=>(nxDeConsola(p.itens[a],cRef)?1:0)-(nxDeConsola(p.itens[b],cRef)?1:0));
   box.innerHTML='<table class="grid"><thead><tr><th>Montagem</th><th>Designação</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>'
@@ -6606,9 +6615,7 @@ function ncNovoId(){ return 'k'+Date.now().toString(36)+Math.floor(Math.random()
 function ncCons0(p){ let u=null; if(p&&p.consolas&&p.consolas.length)u=p.consolas[p.consolas.length-1];
   const c={id:ncNovoId(),pecas:{},braco:'I',bracoMan:false,mont:'tracao',montMan:false,antivento:false,
     tubo:'30x38',tuboTir:'19x26',tuboAntib:'24x32',tl:'',tt:'',kl:'',k:'',la:'',H:'',D:'',E:'',F:'',A:'',C:'',B:'',HFT:'',res:null};
-  if(u){ for(const k in u.pecas)c.pecas[k]=u.pecas[k]?{...u.pecas[k]}:null; c.braco=u.braco; c.bracoMan=u.bracoMan; c.mont=u.mont; c.montMan=u.montMan; c.antivento=u.antivento }
-  else c.pecas.brach={di:'EC-381',mo:'X'};
-  ncSync(c); return c }
+  c.extra=[]; ncSync(c); return c }
 /* o que a base IP diz de uma montagem: o tubo é a peça "Tubo de aço AxB" com mais quantidade */
 function ncTuboDe(ref){ if(!ref)return null; const di=desIx.get(ref.di); if(di===undefined)return null; let b=null,q=0;
   for(const l of bomU(di,ref.mo)){ const m=/^Tubo de aço (\d+x\d+)/i.exec(PEC[l.pi][3]||''); if(m&&l.qty>q){ b=m[1]; q=l.qty } } return b }
@@ -6627,6 +6634,8 @@ function ncCaso(p,c){ const d=ncDc(p);
     tubo:c.tubo,tuboTir:c.tuboTir,tuboAntib:c.tuboAntib,auto:false,cg:true,csis:d.csis,cva:d.va,cvb:d.vb,craio:d.raio,clado:d.lado,cxa:'',cxb:'',cvz:d.vento,poste:ncPosteCaso(d)} }
 function ncAcha(pid,cid){ const p=st.postes.find(x=>x.id===pid); const c=p&&(p.consolas||[]).find(i=>i.id===cid); return c?{p,c}:null }
 /* o que ainda falta para o motor poder calcular */
+/* para mostrar: sem raio R e vãos (o utilizador não os quer na mensagem) */
+function ncFaltasV(p,c){ return ncFaltas(p,c).filter(n=>n!=='raio R'&&n!=='vão anterior'&&n!=='vão seguinte') }
 function ncFaltas(p,c){ const d=ncDc(p), f=[];
   [['raio','raio R'],['va','vão anterior'],['vb','vão seguinte'],['I','i']].forEach(([k,n])=>{ if(ncNum(d[k])==null)f.push(n) });
   [['H','H'],['D','D'],['E','E'],['A','A'],['F','F']].forEach(([k,n])=>{ if(ncNum(c[k])==null)f.push(n) });
@@ -6639,12 +6648,12 @@ async function ncRoda(pid,cid){
   try{ r=await ncVerif(ncCaso(a.p,a.c)) }catch(e){ r={estado:'erro',erro:String(e&&e.message||e)} }
   a=ncAcha(pid,cid); if(!a||ncChave(a.p,a.c)!==k)return;
   ncGuarda(a.c,k,r); nxPintaRes(a.p,a.c); ncPontos(); nmMudou() }
-function ncResHtml(p,c){ const r=c.res; if(!r||r.k!==ncChave(p,c)){ const f=ncFaltas(p,c); return f.length?'<span class="ncT fl">falta: '+esc(f.join(', '))+'</span>':'<span class="ncT fl">a verificar…</span>' }
+function ncResHtml(p,c){ const r=c.res; if(!r||r.k!==ncChave(p,c)){ const f=ncFaltasV(p,c); return f.length?'<span class="ncT fl">falta: '+esc(f.join(', '))+'</span>':(document.documentElement.getAttribute('data-modo')==='dim'?'<span class="ncT fl">a verificar…</span>':'<span class="ncT">completa · verifica-se no Dimensionamento</span>') }
   let h; const nok=r.nok||[];
   if(nok.length)h='<span class="ncT nok" title="'+esc(nok.map(x=>x.desc+': '+x.valor+' (limite '+x.lim+')').join('\n'))+'">não ok · '+esc(nok[0].desc)+(nok.length>1?' (+'+(nok.length-1)+')':'')+'</span>';
   else if(r.estado==='ok')h='<span class="ncT ok">ok · '+r.n+' verificações</span>';
   else if(r.estado==='fora')h='<span class="ncT fl" title="A mecânica deste caso ainda não está no Software Consolas">geometria ok · mecânica fora de âmbito</span>';
-  else if(r.estado==='falta'){ const f=ncFaltas(p,c); h='<span class="ncT fl">'+esc(f.length?'falta: '+f.join(', '):(r.erro||'faltam dados'))+'</span>' }
+  else if(r.estado==='falta'){ const f=ncFaltasV(p,c); h='<span class="ncT fl">'+esc(f.length?'falta: '+f.join(', '):(r.erro||'faltam dados'))+'</span>' }
   else h='<span class="ncT fl">'+esc(r.erro||'sem resultado')+'</span>';
   const pj=r.poste; if(pj){ const dd=ncDc(p);
     if(pj.estado==='fora'||pj.estado==='falta'||pj.estado==='erro')h+=' <span class="ncT fl" title="'+esc(pj.erro||'')+'">poste: '+esc(pj.erro||'sem resultado')+'</span>';
@@ -6693,7 +6702,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   const resumo=[d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil):'', d.alt?d.alt+' m':'', d.macico?'maciço '+d.macico:'', d.csis, 'vento '+d.vento, d.lado==='ext'?'exterior':'interior', (d.va||d.vb)?'vãos '+(d.va||'?')+' / '+(d.vb||'?'):''].filter(Boolean).join(' · ');
   const ab=NX.dados[p.id]===true;
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Abre a consola no Software Consolas: se alterares algum valor, ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'');
-  html+='<div class="nxSec"><div class="nxSh"><span class="nxNum">1</span><b>Poste</b><span class="n">'+esc(resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button></div>';
+  html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>Poste</b><span class="n">'+esc(resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button></div>';
   if(ab){ html+='<div class="nxG nxGp">'
     +'<div class="nxF"><label>Zona</label><select data-nxdc="zona">'+ncOpt([['ZT','Terrestre'],['ZM','Marítima']],d.zona)+'</select></div>'
     +'<div class="nxF"><label>Perfil</label><input data-nxdc="perfil" value="'+esc(d.perfil)+'" placeholder="HE300B" autocomplete="off"></div>'
@@ -6708,7 +6717,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     +'</div><div class="nxAc"><button type="button" class="nxGh" data-nxaplica title="Copia a catenária, o vento, o lado e a zona para os postes seguintes">Aplicar catenária, vento, lado e zona aos postes seguintes</button></div>' }
   html+='</div>';
   /* ② consolas */
-  html+='<div class="nxSec"'+(c?' data-nxres="'+c.id+'"':'')+'><div class="nxSh"><span class="nxNum">2</span><b>Consolas</b><span class="nxTabs">'
+  html+='<div class="nxSec'+(NXF[2]?' nxFech':'')+'"'+(c?' data-nxres="'+c.id+'"':'')+'><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b><span class="nxTabs">'
     +L.map((x,i)=>'<button type="button" class="nxTab'+(c&&x.id===c.id?' on':'')+'" data-nxtab="'+x.id+'">Consola '+(i+1)+'</button>').join('')
     +'<button type="button" class="nxTab nxAdd" data-nxnova title="Nova consola">+ Consola</button></span><span class="nxSp"></span>'
     +(c?'<span class="ncRes">'+ncResHtml(p,c)+'</span>':'')
@@ -6723,7 +6732,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     +'<div class="nxSub">Cotas (m) <span class="n">Enter passa ao seguinte · ou cola a linha do caderno</span></div><div class="nxG nxG8">'+['H','D','E','F','A','C','B','HFT'].map(k=>nxIn('data-nxf',[k,k],c[k],0)).join('')+'</div>'
     +'<div class="nxSub">Comprimentos de corte (m) <span class="n">do caderno · TT, K e L comparam-se com o calculado</span></div><div class="nxG nxG5">'
     +nxIn('data-nxf',['tl','TL'],c.tl)+nxIn('data-nxf',['tt','TT'],c.tt)+nxIn('data-nxf',['kl','KL'],c.kl)+nxIn('data-nxf',['k','K'],c.k)+nxIn('data-nxf',['la','L'],c.la)+'</div>'
-    +'</div><div class="nxDir"><div class="nxSub">Montagens desta consola <span class="n">como estão no caderno · entram na medição do poste</span></div><div class="nxPs">'+NC_PECAS.map(s=>nxPecaHtml(p,c,s)).join('')+'</div>'
+    +'</div><div class="nxDir"><div class="nxSub">Montagens desta consola <span class="n">como estão no caderno · entram na medição do poste</span></div>'+nxMontConsHtml(p,c)
     +(falta?'<div class="nxFoot"><span>'+falta+(falta>1?' montagens desta consola ainda não estão':' montagem desta consola ainda não está')+' na medição.</span><button type="button" class="nxGh" data-nxjunta>Adicionar à medição</button></div>':'')
     +'</div></div></div>';
 function nxBomHtml(c){ const m=new Map();
@@ -6733,10 +6742,25 @@ function nxBomHtml(c){ const m=new Map();
   const L=[...m.entries()].sort((a,b)=>String(PEC[a[0]][0]).localeCompare(String(PEC[b[0]][0]),'pt',{numeric:true}));
   return '<details class="nxBom"><summary>Lista de peças desta consola <span class="n">'+L.length+' peças · da base IP</span></summary><table class="nxBt"><thead><tr><th>Código</th><th>SAP</th><th>Designação</th><th>Qtd.</th><th>Vem de</th></tr></thead><tbody>'
    +L.map(([pi,e])=>'<tr><td class="mono">'+esc(PEC[pi][0])+'</td><td class="mono">'+esc(PEC[pi][2]||'')+'</td><td>'+esc(PEC[pi][3]||'')+'</td><td class="n">'+esc(String(Math.round(e.q*1000)/1000).replace('.',','))+' '+esc(e.u||'')+'</td><td>'+esc(e.s.join(', '))+'</td></tr>').join('')+'</tbody></table></details>' }
-  box.innerHTML=html+nxBomHtml(c)+nxEqHtml(p) }
+  box.innerHTML=html+nxEqHtml(p) }
 function nxPintaRes(p,c){ const el=document.querySelector('#nx [data-nxres="'+c.id+'"] .ncRes'); if(el)el.innerHTML=ncResHtml(p,c) }
 /* montagens que as consolas usam: «desenho|montagem» -> {n, quais} */
-function nxRefsConsolas(p){ const m=new Map(); (p&&p.consolas||[]).forEach((c,ix)=>{ for(const s of NC_PECAS){ const r=c.pecas&&c.pecas[s.k]; if(!r)continue; const k=r.di+'|'+r.mo, e=m.get(k)||{n:0,q:[]}; e.n++; if(!e.q.includes(ix+1))e.q.push(ix+1); m.set(k,e) } }); return m }
+function nxRefsConsolas(p){ const m=new Map(); const add=(r,ix,q)=>{ const k=r.di+'|'+r.mo, e=m.get(k)||{n:0,q:[]}; e.n+=q; if(!e.q.includes(ix+1))e.q.push(ix+1); m.set(k,e) };
+  (p&&p.consolas||[]).forEach((c,ix)=>{ for(const s of NC_PECAS){ const r=c.pecas&&c.pecas[s.k]; if(r)add(r,ix,1) } for(const x of c.extra||[])add(x,ix,+x.qtd||1) }); return m }
+/* montagens da consola: as que têm papel no cálculo (c.pecas) e as outras (c.extra) */
+const NXF=(()=>{ try{ return JSON.parse(localStorage.getItem('nxFecha')||'{}') }catch(e){ return {} } })();
+const nxCv=n=>'<button type="button" class="nxCv" data-nxcv="'+n+'" aria-expanded="'+(NXF[n]?'false':'true')+'" title="'+(NXF[n]?'Mostrar':'Minimizar')+'">'+(NXF[n]?'▸':'▾')+'</button>';
+function nxCap3(){ const t=$('#itTit'); if(!t)return; const sc=t.closest('.sect'); if(sc)sc.classList.toggle('nxFech',!!NXF[3]&&t.querySelector('.nxNum')!==null) }
+function nxMontCons(c){ const L=[]; for(const s of NC_PECAS){ const r=c.pecas&&c.pecas[s.k]; if(r)L.push({di:r.di,mo:r.mo,qtd:1,papel:s.k}) } (c.extra||[]).forEach((x,i)=>L.push({di:x.di,mo:x.mo,qtd:+x.qtd||1,papel:'',ix:i})); return L }
+function nxPapelDe(c,code){ const s=NC_PECAS.find(s=>s.des.includes(code)&&!(c.pecas&&c.pecas[s.k])); return s?s.k:'' }
+function nxJuntaMontCons(p,c,code,mo){ if(!c.pecas)c.pecas={}; if(!c.extra)c.extra=[];
+  const k=nxPapelDe(c,code); if(k)c.pecas[k]={di:code,mo}; else { const e=c.extra.find(x=>x.di===code&&x.mo===mo); if(e)e.qtd=(+e.qtd||1)+1; else c.extra.push({di:code,mo,qtd:1}) }
+  ncSync(c); nxAlterou(p,c,true) }
+function nxMontConsHtml(p,c){ const L=nxMontCons(c), op=x=>'<select class="nxPap" data-nxpap="'+(x.papel||('x'+x.ix))+'" title="Papel desta montagem no cálculo da consola"><option value="">— sem papel</option>'+NC_PECAS.map(s=>'<option value="'+s.k+'"'+(x.papel===s.k?' selected':'')+'>'+s.t.toLowerCase()+'</option>').join('')+'</select>';
+  return '<div class="nxMl">'+(L.length?'<table class="nxMt"><tbody>'+L.map(x=>{ const di=desIx.get(x.di), dg=di===undefined?'não existe na base IP':(DES[di][4]||''), t=(x.papel==='cons'||x.papel==='tir'||x.papel==='antib')?ncTuboDe(x):null;
+      return '<tr><td class="mono"><b>'+esc(x.di)+'</b>/'+esc(x.mo)+'</td><td class="nxMd">'+esc(dg)+(t?' <span class="n">· tubo '+esc(t.replace('x','×'))+'</span>':'')+'</td><td>'+op(x)+'</td>'
+        +'<td class="num">'+(x.papel?'1':'<input class="nxMq" data-nxmq="'+x.ix+'" value="'+x.qtd+'" inputmode="numeric" aria-label="Quantidade">')+'</td><td><button type="button" class="xb" data-nxmdel="'+(x.papel||('x'+x.ix))+'" aria-label="Tirar">×</button></td></tr>' }).join('')+'</tbody></table>':'<div class="nxMv">Ainda sem montagens. Procura em baixo, como nas outras montagens.</div>')
+    +'<div class="nxMq0"><input data-nxq placeholder="+ montagem da consola: C-2908 · consola · EC-381/X" autocomplete="off" spellcheck="false" aria-label="Juntar montagem à consola"><div class="nxQr" hidden></div></div></div>' }
 function nxDeConsola(it,ref){ if(!ref.size||!DES[it.di])return ''; const e=ref.get(DES[it.di][0]+'|'+it.mo); return e?(e.q.length>1?'consolas '+e.q.join(', '):'consola '+e.q[0]):'' }
 /* as montagens escolhidas nas consolas entram na medição do poste (nunca se tiram sozinhas) */
 function nxSincMed(p){ if(document.documentElement.getAttribute('data-modo')==='dim')return 0; let n=0;
@@ -6833,6 +6857,26 @@ $('#nx').addEventListener('click',async e=>{ if(e.target.closest('[data-nximp]')
   const tr=t('[data-nxtirar]'); if(tr){ if(!await nmSim('Apagar a consola '+ncIdx(p,c)+' de '+esc(p.nome)+'?','Apagar'))return;
     p.consolas=p.consolas.filter(y=>y!==c); NX.sel[p.id]=null; nxAlterou(p,null,true); rPostes(); return }
   const ab=t('[data-ncabrir]'); if(ab){ ncAbrir(p,c) } });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-nxcv]'); if(!b)return; e.stopPropagation(); const n=b.getAttribute('data-nxcv'); NXF[n]=!NXF[n];
+  try{ localStorage.setItem('nxFecha',JSON.stringify(NXF)) }catch(x){} if(n==='3'){ rItens() } else nxRender() },true);
+/* montagens da consola: procurar e juntar (como nas outras montagens) */
+function nxQres(q){ const nq=norm(q.trim()); if(!nq)return []; return pairList.filter(x=>x.hay.includes(nq)&&x.mo!==''&&x.mo!=='0').slice(0,12) }
+$('#nx').addEventListener('input',e=>{ const q=e.target.closest('input[data-nxq]'); if(!q)return; const box=q.parentNode.querySelector('.nxQr'), L=nxQres(q.value);
+  box.hidden=!L.length; box.innerHTML=L.map((x,i)=>'<button type="button" class="nxQi'+(i?'':' on')+'" data-nxadd="'+esc(DES[x.di][0]+'|'+x.mo)+'"><span class="mono">'+esc(x.code)+'</span><span>'+esc(x.desig||'')+'</span></button>').join('') });
+$('#nx').addEventListener('keydown',e=>{ const q=e.target.closest('input[data-nxq]'); if(!q)return; const box=q.parentNode.querySelector('.nxQr'); const its=[...box.querySelectorAll('.nxQi')]; let i=its.findIndex(x=>x.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!its.length)return; its[i]&&its[i].classList.remove('on'); i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length; its[i].classList.add('on'); its[i].scrollIntoView({block:'nearest'}); return }
+  if(e.key==='Escape'){ q.value=''; box.hidden=true; return }
+  if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); const b=its[i>=0?i:0]; if(b)b.click() } },true);
+$('#nx').addEventListener('click',e=>{ const a=e.target.closest('[data-nxadd]'); if(!a)return; e.stopPropagation(); const p=poste(), c=p&&nxSel(p); if(!c)return;
+  const [code,mo]=a.getAttribute('data-nxadd').split('|'); nxJuntaMontCons(p,c,code,mo); setTimeout(()=>{ const n=document.querySelector('#nx input[data-nxq]'); if(n)n.focus() },30) },true);
+$('#nx').addEventListener('click',e=>{ const d=e.target.closest('[data-nxmdel]'); if(!d)return; e.stopPropagation(); const p=poste(), c=p&&nxSel(p); if(!c)return; const k=d.getAttribute('data-nxmdel');
+  if(k[0]==='x')c.extra.splice(+k.slice(1),1); else c.pecas[k]=null; ncSync(c); nxAlterou(p,c,true) },true);
+$('#nx').addEventListener('change',e=>{ const p=poste(), c=p&&nxSel(p); if(!c)return;
+  const s=e.target.closest('[data-nxpap]'); if(s){ e.stopPropagation(); const de=s.getAttribute('data-nxpap'), para=s.value; if(!c.extra)c.extra=[]; let x;
+    if(de[0]==='x'){ x=c.extra.splice(+de.slice(1),1)[0] } else { x=c.pecas[de]; c.pecas[de]=null }
+    if(!x)return; if(para){ const old=c.pecas[para]; c.pecas[para]={di:x.di,mo:x.mo}; if(old)c.extra.push({di:old.di,mo:old.mo,qtd:1}) } else c.extra.push({di:x.di,mo:x.mo,qtd:+x.qtd||1});
+    ncSync(c); nxAlterou(p,c,true); return }
+  const q=e.target.closest('[data-nxmq]'); if(q){ e.stopPropagation(); const x=c.extra[+q.getAttribute('data-nxmq')]; if(x){ x.qtd=Math.max(1,parseInt(q.value,10)||1); nxAlterou(p,c,true) } } },true);
 $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
   const f=e.target.closest('[data-nxf]'); if(f){ const c=nxSel(p); if(!c)return; const k=f.getAttribute('data-nxf');
     c[k]=(f.type==='checkbox')?f.checked:ncStr(f.value);
