@@ -1043,8 +1043,6 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
     <div class="stat"><b id="sApr">0%</b><span>aproveitamento</span></div>
   </div>
   <div class="tools">
-    <select id="fCliGlobal" title="Cliente: as partes diárias são numeradas por cliente e especialidade" hidden></select>
-    <select id="fTipoGlobal" title="Especialidade em edição"></select>
     <button id="bNovaPD" class="pri">Nova parte diária</button>
     <button id="bUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↶</button><button id="bRedo" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>↷</button>
     <span id="gst" role="status" aria-live="polite"></span>
@@ -1079,6 +1077,8 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
   <!-- PARTES DIÁRIAS -->
   <div class="view" id="vPd">
     <div class="bar" id="pdBar">
+      <select id="fTipoGlobal" title="Que partes diárias mostrar: de uma especialidade ou de todas"></select>
+      <select id="fCliGlobal" title="Cliente: as partes diárias são numeradas por cliente e especialidade" hidden></select>
       <input id="fPd" class="grow" placeholder="Filtrar por nº, data, artigo ou PK…">
       <select id="fPdMes"><option value="">Todos os meses</option></select>
       <select id="fPdEst"><option value="">Todas</option><option value="inc">Só incompletas</option></select>
@@ -1385,7 +1385,9 @@ function frentesAbertas(tipo){
 }
 function hm2days(iso){ if(!iso)return 0; var d=new Date(iso+'T00:00:00'); return Math.floor(d.getTime()/86400000) }
 
-var vista='res', pdAberta=null, flt={pd:'',pdMes:'',pdEst:'',int:'',intAno:'',intEst:'',map:'',mapMes:'',mapQue:'',art:'',tipo:'cat',origem:'',cli:''};
+var vista='res', pdAberta=null, flt={pd:'',pdMes:'',pdEst:'',int:'',intAno:'',intEst:'',map:'',mapMes:'',mapQue:'',art:'',tipo:'cat',pdTipo:'',origem:'',cli:''};
+/* flt.tipo = especialidade por omissão para o que se cria; flt.pdTipo = filtro das Partes diárias ('' = todas) */
+function pdTipoVer(p){ if(!p)return; flt.tipo=p.tipo||'cat'; if(flt.pdTipo&&flt.pdTipo!==flt.tipo)flt.pdTipo='' }
 var rubricaAberta=null; /* {cod,origem} da rubrica com a ficha (popup) aberta */
 var loteAberto=false; /* mostra/esconde a caixa de preenchimento em lote, no separador Ponto */
 var ptoMesAtual=''; /* AAAA-MM em exibição na grelha do Ponto; preenchido no arranque */
@@ -1627,8 +1629,9 @@ function render(){
   if(selC){ selC.hidden=csO.length<2; selC.innerHTML=csO.map(function(c){ return '<option>'+esc(c)+'</option>' }).join(''); selC.value=cliAtual() }
   var selT=$('#fTipoGlobal');
   if(selT){
-    selT.innerHTML=ST.tipos.map(function(t){return '<option value="'+esc(t.id)+'" title="'+esc(t.nome)+'">'+esc(t.prefixo||t.nome)+'</option>'}).join('');
-    selT.value=flt.tipo; var tA=tipoAtual(); selT.title='Especialidade: '+(tA?tA.nome:'');
+    if(flt.pdTipo&&!ST.tipos.some(function(t){return t.id===flt.pdTipo}))flt.pdTipo='';
+    selT.innerHTML='<option value="">Todas as especialidades</option>'+ST.tipos.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.nome||t.prefixo)+(t.prefixo&&t.nome&&t.prefixo!==t.nome?' ('+esc(t.prefixo)+')':'')+'</option>'}).join('');
+    selT.value=flt.pdTipo; selT.hidden=ST.tipos.length<2||!!pdAberta;
   }
   if(!ST.adicionais)ST.adicionais=[];
   garanteIds(ST.adicionais);
@@ -2062,7 +2065,7 @@ function renderRes(){
     if(e.target.id==='rvLimpa'){ rv.tipo=''; rv.orig=''; renderRes(); return }
     var ir=e.target.closest('[data-ir]'); if(ir){ if(ir.dataset.pvv)prevVis=ir.dataset.pvv; if(ir.dataset.auto)autSel=ir.dataset.auto; if(ir.dataset.orig)autOrig=ir.dataset.orig; vista=ir.dataset.ir; pdAberta=null; render(); return }
     var tr=e.target.closest('[data-abre]'); if(tr){
-      var pAlvo=porId(ST.pd,tr.dataset.abre); if(pAlvo)flt.tipo=pAlvo.tipo||'cat';
+      var pAlvo=porId(ST.pd,tr.dataset.abre); pdTipoVer(pAlvo);
       vista='pd'; abrePD(tr.dataset.abre); render(); return;
     }
     if(e.target.id==='bTipoAdd'){
@@ -2071,7 +2074,7 @@ function renderRes(){
       pfE=(pfE.trim()||nmE.trim().slice(0,3)).toUpperCase();
       if((ST.tipos||[]).some(function(t){ return String(t.prefixo).toUpperCase()===pfE })){ toast('Já há uma especialidade com o prefixo «'+pfE+'».'); return }
       var novoId='t'+uid();
-      ST.tipos.push({id:novoId,nome:nmE.trim(),prefixo:pfE}); flt.tipo=novoId; render(); toast('Especialidade «'+nmE.trim()+'» criada: as partes diárias começam em «'+pfE+' - 1».',4000); return;
+      ST.tipos.push({id:novoId,nome:nmE.trim(),prefixo:pfE}); flt.tipo=novoId; flt.pdTipo=novoId; render(); toast('Especialidade «'+nmE.trim()+'» criada: as partes diárias começam em «'+pfE+' - 1».',4000); return;
     }
     var bd=e.target.closest('[data-tidel]'); if(bd){ ST.tipos.splice(+bd.dataset.tidel,1); renderRes(); return }
     var ba=e.target.closest('[data-abreobra]'); if(ba){
@@ -2116,7 +2119,7 @@ function renderPd(){
   rows=rows.filter(function(p){ return !p.fat });
   rows=rows.filter(function(p){
     if(pdAuto(p))return false;
-    if((p.tipo||'cat')!==flt.tipo)return false;
+    if(flt.pdTipo&&(p.tipo||'cat')!==flt.pdTipo)return false;
     if(mc&&pdCli(p)!==cliF)return false;
     if(flt.pdMes&&autoDe(p.data)!==flt.pdMes)return false;
     if(flt.pdEst==='inc'&&!pdFalta(p).length)return false;
@@ -2231,7 +2234,22 @@ function pdDoDia(tipoId,data,cli){
   ST.pd.push(p); return p;
 }
 function dataOrigemPonto(pdData,turno){ return turno==='noite'?addD(pdData,-1):pdData }
-function novaPD(base){
+/* com «Todas as especialidades», pergunta de que especialidade é a parte nova */
+function escolheTipoPD(btn,cb){
+  var tps=ST.tipos||[];
+  if(flt.pdTipo||tps.length<2){ cb(flt.pdTipo||(tipoAtual()||{}).id||'cat'); return }
+  var old=document.getElementById('tpMenu'); if(old)old.remove();
+  var r=btn.getBoundingClientRect(), m=document.createElement('div');
+  m.id='tpMenu'; m.className='nmenu'; m.style.position='fixed'; m.style.top=Math.round(r.bottom)+'px'; m.style.left=Math.round(Math.max(8,Math.min(r.left,innerWidth-280)))+'px'; m.style.right='auto';
+  m.innerHTML='<small>Parte diária nova de que especialidade?</small>'+tps.map(function(t){ return '<button data-tpn="'+esc(t.id)+'">'+esc(t.nome||t.prefixo)+(t.prefixo?' <span class="hint">('+esc(t.prefixo)+' - n.º)</span>':'')+'</button>' }).join('');
+  document.body.appendChild(m);
+  var fecha=function(ev){ if(ev&&m.contains(ev.target))return; m.remove(); document.removeEventListener('mousedown',fecha,true) };
+  setTimeout(function(){ document.addEventListener('mousedown',fecha,true) },0);
+  m.addEventListener('click',function(ev){ var b=ev.target.closest('[data-tpn]'); if(!b)return; fecha(); cb(b.dataset.tpn) });
+}
+function ultimaPD(tipoId){ var l=ST.pd.filter(function(x){return !x.fat&&!pdAuto(x)&&(x.tipo||'cat')===tipoId}); return l.slice(-1)[0]||ST.pd.filter(function(x){return !x.fat}).slice(-1)[0]||null }
+function novaPD(base,tipoSel){
+  if(tipoSel)flt.tipo=tipoSel;
   var tipoId=flt.tipo, tp=tipoAtual(), pref=tp?tp.prefixo:'CAT', cli=cliAtual();
   var n=0; ST.pd.forEach(function(p){ if(!pdDoGrupo(p,tipoId,cli))return; var m=String(p.num||'').match(/(\d+)\s*$/); if(m)n=Math.max(n,+m[1]) });
   var p={id:uid(),tipo:tipoId,cli:cli,num:pref+' - '+(n+1),data:hoje(),turno:'noite',ficha:'',dae:'',obs:'',
@@ -2797,7 +2815,6 @@ function renderInt(){
   var f=lower(flt.int);
   var rows=ST.int.slice().sort(function(a,b){return (b.data||'').localeCompare(a.data||'')});
   rows=rows.filter(function(i){
-    if((i.tipo||'cat')!==flt.tipo)return false;
     if(flt.intAno&&String(i.data||'').slice(0,4)!==flt.intAno)return false;
     var h=horasInt(i);
     if(flt.intEst==='ok'&&!(h.conc>0&&h.trab>=h.conc-1e-9))return false;
@@ -4708,7 +4725,7 @@ function renderRubricaModal(){
     if(e.target.id==='rmFechar'){ rubricaAberta=null; render(); return }
     if(e.target.id==='rmNovoB'){ rmNovo=!rmNovo; renderRubricaModal(); if(rmNovo){ var np=$('#rmPk'); if(np){ np.scrollIntoView({block:'center'}); np.focus() } } return }
     if(e.target.id==='rmPdX'){ rmSel=null; renderRubricaModal(); return }
-    if(e.target.id==='rmPdAbre'&&rmSel){ var pdA=porId(ST.pd,rmSel.pd); rubricaAberta=null; rmSel=null; if(pdA){ flt.tipo=pdA.tipo||'cat'; vista='pd'; abrePD(pdA.id) } render(); return }
+    if(e.target.id==='rmPdAbre'&&rmSel){ var pdA=porId(ST.pd,rmSel.pd); rubricaAberta=null; rmSel=null; if(pdA){ pdTipoVer(pdA); vista='pd'; abrePD(pdA.id) } render(); return }
     var au=e.target.closest('[data-rmauto]'); if(au){ e.preventDefault(); var ka=au.dataset.rmauto; rmAutoF=rmAutoF===ka?'':ka; if(rmAutoF)rmGrp[rmAutoF]=true; renderRubricaModal(); return }
     var gr=e.target.closest('[data-rmgrp]'); if(gr){ var kg=gr.dataset.rmgrp; rmGrp[kg]=gr.getAttribute('aria-expanded')!=='true'; renderRubricaModal(); return }
     var sl=e.target.closest('[data-rmsel]'); if(sl&&!e.target.closest('button,input,a')){ var ps=sl.dataset.rmsel.split('|'); rmSel=(rmSel&&rmSel.pd===ps[0]&&rmSel.ix===+ps[1])?null:{pd:ps[0],ix:+ps[1]}; renderRubricaModal(); return }
@@ -4819,10 +4836,10 @@ function capCabecalhos(cod,M,vistos,cols){
 function quadroOrigens(){
   var origens=[{id:'contrato',nome:origemNome('contrato')}].concat((ST.adicionais||[]).map(function(x){return {id:x.id,nome:x.nome}}));
   var mc=autoCorrente(), T={v:0,e:0,m:0};
-  var h='<div class="box" style="margin:10px 12px"><div class="bh">Contrato e adicionais · '+esc(tipoNome(flt.tipo))+'<span class="sp"></span><span class="ts">auto '+esc(mesNome(mc))+'</span></div><div class="bb">'+
+  var h='<div class="box" style="margin:10px 12px"><div class="bh">Contrato e adicionais<span class="sp"></span><span class="ts">auto '+esc(mesNome(mc))+'</span></div><div class="bb">'+
     '<table><thead><tr><th>Origem</th><th class="num">Valor</th><th class="num">Executado</th><th class="num">%</th><th class="num">Neste auto</th></tr></thead><tbody>';
   origens.forEach(function(o){
-    var v=totContrato(flt.tipo,o.id), e=totalAcum(flt.tipo,o.id), ex=execArt(mc,flt.tipo,o.id), m=0;
+    var v=totContrato('',o.id), e=totalAcum('',o.id), ex=execArt(mc,'',o.id), m=0;
     Object.keys(ex).forEach(function(k){ m+=ex[k].val });
     if(!v&&!e&&!m&&o.id!=='contrato')return;
     T.v+=v; T.e+=e; T.m+=m;
@@ -4835,7 +4852,6 @@ function mapPorPoste(rows){
   var chaves={}; rows.forEach(function(a){ chaves[chaveRub(a.cod,a.origem)]=a });
   var postes={}, cel={}, cols={};
   ST.pd.forEach(function(p){
-    if(tipoRub(p.tipo||'cat')!==flt.tipo)return;
     (p.lin||[]).forEach(function(l){
       if((l.estado||'fechada')!=='fechada'||!l.cod)return;
       var k=chaveRub(l.cod,l.origem); if(!chaves[k])return;
@@ -4865,9 +4881,8 @@ function renderMap(){
   var bmr=$('#bMapRet'); if(bmr){ bmr.classList.toggle('on',!!mapRet); bmr.style.display=podeArt()?'':'none'; if(!podeArt())mapRet=null }
   $$('#mapModos [data-mm]').forEach(function(b){ b.classList.toggle('on',b.dataset.mm===mapModo) });
   var f=lower(flt.map);
-  var acu=acumArt(flt.tipo,flt.origem||''), doMes=flt.mapMes?execArt(flt.mapMes,flt.tipo,flt.origem||''):null;
+  var acu=acumArt('',flt.origem||''), doMes=flt.mapMes?execArt(flt.mapMes,'',flt.origem||''):null;
   var rows=ST.art.filter(function(a){
-    if((a.tipo||'cat')!==flt.tipo)return false;
     if(flt.origem&&(a.origem||'contrato')!==flt.origem)return false;
     var k=chaveRub(a.cod,a.origem);
     var e=acu[k]?acu[k].qt:0;
@@ -5715,7 +5730,7 @@ function renderSr(){
   $('#ftSr').innerHTML='<b>'+rows.length+'</b>'+(rows.length!==total?' de '+total:'')+' trabalhos sem rubrica';
   bind('#srBox','click',function(e){
     var tr=e.target.closest('[data-abre]'); if(!tr)return;
-    var pa=porId(ST.pd,tr.dataset.abre); if(pa)flt.tipo=pa.tipo||'cat';
+    var pa=porId(ST.pd,tr.dataset.abre); pdTipoVer(pa);
     vista='pd'; abrePD(tr.dataset.abre); render();
   });
 }
@@ -6030,14 +6045,14 @@ function prevMeses(){
   var out=[]; for(var a=ini;a<=fim&&out.length<72;a=mesProx(a))out.push(a);
   return out;
 }
-function prevFiltro(r){ return (r.tipo||'cat')===flt.tipo&&(!flt.origem||(r.origem||'contrato')===flt.origem) }
+function prevFiltro(r){ return !flt.origem||(r.origem||'contrato')===flt.origem }
 function prevKey(r){ return (r.tipo||'cat')+'|'+chaveRub(r.cod,r.origem) }
 function prevPu(r){ var b=look(r.cod,r.origem); return b?num(b.pu):0 }
 function prevDados(){
   var meses=prevMeses(), real={}, hj=autoDe(hoje());
   meses.forEach(function(a){
     var o={}; if(a<=hj)autoLinhas(a).forEach(function(r){
-      if((r.tipo||'cat')!==flt.tipo||(flt.origem&&r.origem!==flt.origem)||(!r.est&&!r.adj))return;
+      if((flt.origem&&r.origem!==flt.origem)||(!r.est&&!r.adj))return;
       o[(r.tipo||'cat')+'|'+chaveRub(r.cod,r.origem)]={tipo:r.tipo,cod:r.cod,origem:r.origem,des:r.des,un:r.un,pu:r.pu,fat:r.fat,val:r.val};
     });
     real[a]=o;
@@ -6137,14 +6152,14 @@ function renderPla(){
        '<td class="num">'+(tem?eur(x.r):'—')+'</td><td class="num">'+(tem?devHtml(x.r,x.base):'')+'</td><td class="num">'+(tem?devPct(x.r,x.base):'')+'</td>'+
        '<td class="num">'+eur(x.abase)+'</td><td class="num">'+(tem?eur(x.ar):'—')+'</td><td class="num">'+(tem?devHtml(x.ar,x.abase):'')+'</td></tr>';
   });
-  h+='</tbody></table><div class="hint" style="margin-top:6px">O desvio é contra a previsão '+base+(orig&&D.orig.length?' (muda no botão abaixo)':'')+'. Meses futuros só têm previsão. «Auto a faturar» inclui todas as rubricas, mesmo as que não estão na previsão, e já tem os ajustes (cortes) descontados. Mostra só '+(flt.origem?esc(origemNome(flt.origem)):'todas as origens')+' do tipo «'+esc(tipoNome(flt.tipo))+'».</div>';
+  h+='</tbody></table><div class="hint" style="margin-top:6px">O desvio é contra a previsão '+base+(orig&&D.orig.length?' (muda no botão abaixo)':'')+'. Meses futuros só têm previsão. «Auto a faturar» inclui todas as rubricas, mesmo as que não estão na previsão, e já tem os ajustes (cortes) descontados. Mostra só '+(flt.origem?esc(origemNome(flt.origem)):'todas as origens')+'.</div>';
   h+='<div class="dash" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plb">Por mês (€)</div>'+prevSvg(S,'bar',D.usaOrig)+'</div><div><div class="plb">Acumulado (€)</div>'+prevSvg(S,'ac',D.usaOrig)+'</div></div>'+
      '<div class="hint" style="margin-top:6px"><span style="color:var(--brand)">■</span> previsto · <span style="color:var(--ok)">■</span> auto a faturar'+(orig&&D.orig.length?' · <span style="color:var(--muted)">- -</span> previsão original':'')+'</div>';
   }
 
   if(prevVis==='ed'){
     var usadas={}; rows.forEach(function(r){ usadas[prevKey(r)]=1 });
-    var disp=ST.art.filter(function(a){ return a.cod&&(a.tipo||'cat')===flt.tipo&&(!flt.origem||(a.origem||'contrato')===flt.origem)&&!usadas[(a.tipo||'cat')+'|'+chaveRub(a.cod,a.origem)] }).sort(function(x,y){return naturalCmp(x.cod,y.cod)});
+    var disp=ST.art.filter(function(a){ return a.cod&&(!flt.origem||(a.origem||'contrato')===flt.origem)&&!usadas[(a.tipo||'cat')+'|'+chaveRub(a.cod,a.origem)] }).sort(function(x,y){return naturalCmp(x.cod,y.cod)});
     h+='<div class="fields" style="align-items:end;margin-bottom:10px"><select id="prevAdd" style="max-width:460px"><option value="">+ Acrescentar rubrica à previsão…</option>'+disp.map(function(a){ return '<option value="'+esc(a.cod+'|'+(a.origem||'contrato'))+'">'+esc(a.cod)+' — '+esc(a.des)+((a.origem||'contrato')==='contrato'?'':' ('+esc(origemNome(a.origem))+')')+'</option>' }).join('')+'</select>'+
        '<button id="bPrevProd" title="Acrescenta as rubricas que já têm produção em algum auto e ainda não estão na previsão">Acrescentar as que já têm produção</button><button id="bPrevMais">+ mês</button></div>';
     h+='<div class="prvW"><table class="prv"><thead><tr><th class="rb">Rubrica</th><th class="num">Contrato</th><th class="num">Previsto</th>'+S.map(function(x){ return '<th class="num'+(x.curso?' cur':'')+'" title="'+esc(autoLabel(x.a))+'">'+esc(prevLbl(x.a))+'</th>' }).join('')+'<th></th></tr></thead><tbody>';
@@ -6461,7 +6476,6 @@ function debounce(fn,ms){ var t; return function(){ var a=arguments,s=this; clea
 function renderArt(){
   var f=lower(flt.art);
   var rows=ST.art.map(function(a,i){return {a:a,i:i}}).filter(function(r){
-    if((r.a.tipo||'cat')!==flt.tipo)return false;
     if(flt.origem&&(r.a.origem||'contrato')!==flt.origem)return false;
     return !f||lower(r.a.cod+' '+r.a.des).indexOf(f)>=0;
   });
@@ -6473,20 +6487,22 @@ function renderArt(){
       (o.id!=='contrato'&&(o.tc||(o.resp!=null&&num(o.resp)<100))?'<span class="on2">'+(o.tc?esc(tcTxt(o.tc)):'')+(o.resp!=null&&num(o.resp)<100?(o.tc?' · ':'')+'resp. '+num(o.resp)+' %':'')+'</span>':'')+
       (o.id!=='contrato'?'<span class="oa"><button type="button" data-otc="'+esc(o.id)+'" title="N.º do TC e responsabilidade deste adicional (aplica às suas rubricas)">TC</button><button type="button" data-oren="'+esc(o.id)+'" title="Mudar o nome">✎</button><button type="button" data-odel="'+esc(o.id)+'" title="Apagar este adicional">×</button></span>':'')+'</div>';
   }).join('')+'</div>';
-  var h='<table><thead><tr><th style="width:175px">N.º Art.º</th><th>Designação</th><th class="w1" style="width:60px">Un.</th><th style="width:150px">Origem</th>'+
+  var TPM=(ST.tipos||[]).length>1, NC=TPM?14:13;
+  var h='<table><thead><tr><th style="width:175px">N.º Art.º</th><th>Designação</th><th class="w1" style="width:60px">Un.</th><th style="width:150px">Origem</th>'+(TPM?'<th style="width:130px" title="Especialidade a que a rubrica pertence (define de onde vêm as rubricas de cada parte diária)">Especialidade</th>':'')+
     '<th class="w1" style="width:80px" title="N.º do trabalho complementar (TC) associado">TC</th><th class="num w1" style="width:70px" title="Responsabilidade: com 50 % só conta metade do valor">Resp. %</th>'+
     '<th class="num w1">Quantidade</th><th class="num w1" title="Preço do mapa do cliente">Preço unit.</th><th class="num w1" title="Quantidade × preço × responsabilidade">Total</th>'+
     '<th class="num w1" title="Quantidade já faturada antes de começar a usar esta app (saldo inicial)">Acum. anterior</th><th style="width:150px" title="Taxas de execução: a rubrica fatura-se por fases. Escreve por exemplo «Material rececionado 40; Montagem 60»">Taxas de execução</th><th class="w1"></th><th class="w1"></th></tr></thead><tbody>';
-  if(!rows.length)h+='<tr><td colspan="13"><div class="empty">Sem artigos'+(flt.origem?' nesta origem':'')+'. Usa <b>Importar mapa…</b> (Excel com N.º Art.º, Designação, Un., Qtd. e P.U.; o botão <b>Modelo do mapa</b> dá um exemplo) ou acrescenta linhas com <b>+ Artigo</b>.</div></td></tr>';
+  if(!rows.length)h+='<tr><td colspan="'+NC+'"><div class="empty">Sem artigos'+(flt.origem?' nesta origem':'')+'. Usa <b>Importar mapa…</b> (Excel com N.º Art.º, Designação, Un., Qtd. e P.U.; o botão <b>Modelo do mapa</b> dá um exemplo) ou acrescenta linhas com <b>+ Artigo</b>.</div></td></tr>';
   var T=0, nArt=0, CM=capMapa(), CV={};
   rows.forEach(function(r){
     var a=r.a,t=num(a.qt)*num(a.pu); T+=t;
     if(++nArt>LIMV.art)return;
-    h+=capCabecalhos(a.cod,CM,CV,13);
+    h+=capCabecalhos(a.cod,CM,CV,NC);
     h+='<tr><td><input data-a="'+r.i+'" data-k="cod" value="'+esc(a.cod||'')+'" class="mono"></td>'+
        '<td><input data-a="'+r.i+'" data-k="des" value="'+esc(a.des||'')+'"></td>'+
        '<td><input data-a="'+r.i+'" data-k="un" value="'+esc(a.un||'')+'" class="mono"></td>'+
        '<td><select data-a="'+r.i+'" data-k="origem">'+opOrigemSel.replace('value="'+esc(a.origem||'contrato')+'"','value="'+esc(a.origem||'contrato')+'" selected')+'</select></td>'+
+       (TPM?'<td><select data-a="'+r.i+'" data-k="tipo">'+ST.tipos.map(function(t){ return '<option value="'+esc(t.id)+'"'+((a.tipo||'cat')===t.id?' selected':'')+'>'+esc(t.nome||t.prefixo)+'</option>' }).join('')+'</select></td>':'')+
        '<td><input data-a="'+r.i+'" data-k="tc" value="'+esc(a.tc||'')+'" class="mono" placeholder="—" title="N.º do TC associado"></td>'+
        '<td class="num"><input class="num'+(respDe(a)<100?' respB':'')+'" data-a="'+r.i+'" data-k="resp" value="'+esc(respDe(a))+'" title="Responsabilidade (%)"></td>'+
        '<td class="num"><input class="num" data-a="'+r.i+'" data-k="qt" value="'+esc(a.qt==null?'':a.qt)+'"></td>'+
@@ -6497,7 +6513,7 @@ function renderArt(){
        '<td class="w1"><button data-adupl="'+r.i+'" title="Duplicar esta rubrica para outra origem (ex.: criar a mesma peça como Adicional)">⧉</button></td>'+
        '<td class="w1"><button class="x" data-adel="'+r.i+'">×</button></td></tr>';
   });
-  h+=maisLinhasHtml('art',rows.length-LIMV.art,13);
+  h+=maisLinhasHtml('art',rows.length-LIMV.art,NC);
   h+='</tbody></table>';
   var ro=!podeArt();
   $('#artBox').innerHTML=(ro?'<div class="artRO">🔒 Só o <b>Diretor de Obra</b> ou o <b>administrador</b> podem alterar os artigos do contrato (rubricas, quantidades, preços, TC e responsabilidade). Aqui só podes consultar.</div>':'')+oh+h;
@@ -6639,11 +6655,11 @@ function bind(sel,ev,fn){
 }
 $$('.tab').forEach(function(t){ t.addEventListener('click',function(){ vista=t.dataset.v; if(vista!=='pd')pdAberta=null; render() }) });
 $('#obraNome').addEventListener('change',function(){ ST.nome=this.value });
-$('#fTipoGlobal').addEventListener('change',function(){ flt.tipo=this.value; pdAberta=null; render() });
+$('#fTipoGlobal').addEventListener('change',function(){ flt.pdTipo=this.value; if(this.value)flt.tipo=this.value; pdAberta=null; render() });
 $('#fCliGlobal').addEventListener('change',function(){ flt.cli=this.value; pdAberta=null; render() });
-$('#bNovaPD').addEventListener('click',function(){ novaPD(ST.pd.filter(function(x){return !x.fat}).slice(-1)[0]||null) });
+$('#bNovaPD').addEventListener('click',function(){ escolheTipoPD(this,function(t){ novaPD(ultimaPD(t),t) }) });
 $('#bPdVoltar').addEventListener('click',function(){ pdAberta=null; render() });
-$('#bPdDup').addEventListener('click',function(){ var p=porId(ST.pd,pdAberta); if(p)novaPD(p) });
+$('#bPdDup').addEventListener('click',function(){ var p=porId(ST.pd,pdAberta); if(p)novaPD(p,p.tipo||'cat') });
 $('#bPdImp').addEventListener('click',function(){ imprimeEBloqueia(porId(ST.pd,pdAberta)) });
 $('#bPdGuarda').addEventListener('click',function(){ guardaPD(porId(ST.pd,pdAberta)) });
 /* ---------- Qualidade: registos de controlo (fichas IMPOS da pasta da Qualidade) gerados pelas rubricas da parte diária ----------
@@ -7013,7 +7029,7 @@ async function qsaVerAnexo(p,cod){ var R=p.qsa&&p.qsa[cod]; if(!R||!R.anexo)retu
 function abrePedidoRegisto(){ var q; try{ q=JSON.parse(localStorage.getItem('somafel:abreRegisto')||'null') }catch(e){} if(!q||!NM.pronto||!NM.ob||q.obra!==NM.ob.id||Date.now()-q.t>120000)return;
   try{ localStorage.removeItem('somafel:abreRegisto') }catch(e){}
   var p=porId(ST.pd,q.pd); if(!p||!p.qsa||!p.qsa[q.c]||!QSA_M[q.c]){ toast('Não encontrei esse registo nesta obra.'); return }
-  flt.tipo=p.tipo||'cat'; vista='pd'; abrePD(p.id); render(); qsaAbre(q.c) }
+  pdTipoVer(p); vista='pd'; abrePD(p.id); render(); qsaAbre(q.c) }
 window.addEventListener('storage',function(e){ if(e.key==='somafel:abreRegisto'&&e.newValue)setTimeout(abrePedidoRegisto,300) });
 function qsaAbre(cod){ qsaAberto=cod; qsaPD=pdAberta; qsaDesbl=false;
   if(QSA_M[cod]&&QSA_M[cod].rip&&!QSA_TPL.lab[cod]){ QSA_TPL.labP=1; qsaLabels(cod).then(function(){ QSA_TPL.labP=null; if(qsaAberto===cod){ renderPDedit(); qsaPrevAtualiza() } },function(){ QSA_TPL.labP=null; if(qsaAberto===cod)renderPDedit() }) } var a=$('#pdPrev'); if(a&&a.hidden){ a.hidden=false; document.body.classList.add('comPrev') } qsaCarregaLista().then(function(){ if(qsaAberto)renderPDedit() },function(){}); render(); pdPrevAtualiza(); var sc=$('#pdWrap')&&$('#pdWrap').closest('.scroll'); if(sc)sc.scrollTop=0 }
@@ -7134,7 +7150,7 @@ $('#bIntNova').addEventListener('click',function(){
   ST.int.unshift(mvNovo({id:uid(),tipo:flt.tipo,data:hoje(),de:'',ate:'',via:'',os:'',ptI:'',ptF:'',cI:'',cF:'',tI:'',tF:'',motivo:''})); render() });
 $('#bIntSem').addEventListener('click',function(){
   var d=prompt('Primeiro dia da semana a criar (AAAA-MM-DD):',hoje()); if(!d)return;
-  d=dstr(d); var mod=ST.int.filter(function(i){return (i.tipo||'cat')===flt.tipo})[0]||{};
+  d=dstr(d); var mod=ST.int[0]||{};
   for(var k=0;k<7;k++){
     ST.int.push({id:uid(),tipo:flt.tipo,data:addD(d,k),de:mod.de||'',ate:mod.ate||'',via:mod.via||'',os:'',
       ptI:mod.ptI||'',ptF:mod.ptF||'',cI:'',cF:'',tI:'',tF:'',motivo:''});
@@ -7297,7 +7313,7 @@ function pdModeloHtml(p){
 /* imprimir várias partes diárias de uma vez (uma por folha); as que ainda não estão bloqueadas ficam bloqueadas, como na impressão de uma */
 var PIV=null;
 function pivLista(){ var cliF=cliAtual(), mc=multiCli();
-  return ST.pd.filter(function(p){ return !p.fat&&!pdAuto(p)&&(p.tipo||'cat')===flt.tipo&&(!mc||pdCli(p)===cliF) })
+  return ST.pd.filter(function(p){ return !p.fat&&!pdAuto(p)&&(!flt.pdTipo||(p.tipo||'cat')===flt.pdTipo)&&(!mc||pdCli(p)===cliF) })
     .sort(function(a,b){ return (b.data||'').localeCompare(a.data||'')||naturalCmp(String(b.num||''),String(a.num||'')) }) }
 function pivAbre(){ var l=pivLista(); if(!l.length){ toast('Não há partes diárias para imprimir.'); return }
   var ate=l[0].data||hoje(); PIV={sel:{},de:ate,ate:ate,t:{pd:1}}; $('#pdImpV').hidden=false; pivPinta() }
@@ -8388,8 +8404,8 @@ function cmdLista(q){
   q=lower(q||''); var out=[];
   $$('#side .tab').forEach(function(t){ var v=t.dataset.v; out.push({k:'Ir para',t:t.textContent.trim(),f:function(){ vista=v; pdAberta=null; render() }}) });
   if(q){
-    ST.art.forEach(function(a){ if(!a.cod)return; out.push({k:'Rubrica',t:a.cod+' — '+(a.des||'')+((a.origem||'contrato')==='contrato'?'':' ('+origemNome(a.origem)+')'),f:function(){ flt.tipo=a.tipo||'cat'; vista='map'; rubricaAberta={cod:a.cod,origem:a.origem||'contrato'}; render() }}) });
-    ST.pd.forEach(function(p){ out.push({k:'Parte diária',t:(p.num||'')+' · '+ptbr(p.data)+' · '+tipoNome(p.tipo),f:function(){ flt.tipo=p.tipo||'cat'; vista='pd'; abrePD(p.id); render() }}) });
+    ST.art.forEach(function(a){ if(!a.cod)return; out.push({k:'Rubrica',t:a.cod+' — '+(a.des||'')+((a.origem||'contrato')==='contrato'?'':' ('+origemNome(a.origem)+')'),f:function(){ vista='map'; rubricaAberta={cod:a.cod,origem:a.origem||'contrato'}; render() }}) });
+    ST.pd.forEach(function(p){ out.push({k:'Parte diária',t:(p.num||'')+' · '+ptbr(p.data)+' · '+tipoNome(p.tipo),f:function(){ pdTipoVer(p); vista='pd'; abrePD(p.id); render() }}) });
     ST.mo.forEach(function(m){ out.push({k:'Pessoal',t:((m.nome||'')+' '+(m.cat||'')).trim(),f:function(){ vista='rec'; render() }}) });
     ST.eqp.forEach(function(e){ out.push({k:'Equipamento',t:e.nome||'',f:function(){ vista='rec'; render() }}) });
   }
@@ -8692,7 +8708,7 @@ function pcalFiltra(){
   var cliF=cliAtual(), mc=multiCli();
   return ST.pd.filter(function(p){
     if(pdAuto(p)||p.fat)return false;
-    if((p.tipo||'cat')!==flt.tipo)return false;
+    if(flt.pdTipo&&(p.tipo||'cat')!==flt.pdTipo)return false;
     if(mc&&pdCli(p)!==cliF)return false;
     if(flt.pdEst==='inc'&&!pdFalta(p).length)return false;
     if(!f)return true;
@@ -8710,7 +8726,7 @@ function pcalRender(){
   var porDia={}; rows.forEach(function(p){ (porDia[p.data]=porDia[p.data]||[]).push(p) });
   Object.keys(porDia).forEach(function(k){ porDia[k].sort(function(a,b){ return (a.turno===b.turno)?0:(a.turno==='dia'?-1:1) }) });
   var usadas={}; ST.pd.forEach(function(p){ (p.ints||[]).forEach(function(id){ usadas[id]=1 }) });
-  var intDia={}; ST.int.forEach(function(i){ if((i.tipo||'cat')===flt.tipo&&!usadas[i.id]&&(dur(i.cI,i.cF)||i.os))(intDia[i.data]=intDia[i.data]||[]).push(i) });
+  var intDia={}; ST.int.forEach(function(i){ if((!flt.pdTipo||(i.tipo||'cat')===flt.pdTipo)&&!usadas[i.id]&&(dur(i.cI,i.cF)||i.os))(intDia[i.data]=intDia[i.data]||[]).push(i) });
   var doMes=rows.filter(function(p){ return mes(p.data)===PCAL.mes }), nd=0, nn=0, ni=0, vm=0;
   doMes.forEach(function(p){ if(p.turno==='dia')nd++; else nn++; if(pdFalta(p).length)ni++; vm+=valorPD(p) });
   var semOs=0; Object.keys(intDia).forEach(function(k){ if(mes(k)===PCAL.mes)semOs+=intDia[k].length });
@@ -8730,7 +8746,7 @@ function pcalRender(){
         (os.length?'<span class="pcChip semOs" title="Interdição concedida sem parte diária">'+(os[0].os?'OS '+esc(os[0].os):'interdição')+' · sem parte</span>':'')+'</div>' } }
   h+='</div><div class="pcLeg"><span><i class="dia"></i>Diurno</span><span><i class="noite"></i>Noturno</span><span><i class="inc"></i>Incompleta</span><span class="pcRes">Semanas ISO · segunda a domingo</span></div></div></div>';
   /* painel do dia */
-  var sp=porDia[PCAL.sel]||[], sd=ST.int.filter(function(i){ return i.data===PCAL.sel&&(i.tipo||'cat')===flt.tipo });
+  var sp=porDia[PCAL.sel]||[], sd=ST.int.filter(function(i){ return i.data===PCAL.sel&&(!flt.pdTipo||(i.tipo||'cat')===flt.pdTipo) });
   h+='<aside class="pcSide"><div class="pcSideBox"><div class="pcEy">Dia selecionado</div><h3>'+esc(diaSem(PCAL.sel))+', '+esc(ptbr(PCAL.sel))+'</h3>'+
     (sp.length?sp.map(function(p){ var fal=pdFalta(p), des=(p.lin||[]).map(function(l){ return l.des||(look(l.cod,l.origem)||{}).des||l.cod||'' }).filter(Boolean);
       return '<button class="pcCard" data-pcabre="'+esc(p.id)+'"><strong>'+esc(p.num||'—')+' · '+(p.turno==='dia'?'Dia':'Noite')+(p.bloq?' 🔒':'')+'</strong><span>'+esc(des.slice(0,2).join(' · ').slice(0,100)||'Sem trabalhos preenchidos')+'</span><span class="pcMeta"><em class="'+(fal.length?'w':'o')+'">'+(fal.length?'falta '+esc(fal.join(', ')):'completa')+'</em><em>'+des.length+' trabalho'+(des.length===1?'':'s')+'</em><em>'+eur(valorPD(p))+' €</em></span></button>' }).join(''):'<div class="pcVazio">Ainda não há partes diárias neste dia.</div>')+
@@ -8741,8 +8757,10 @@ function pcalRender(){
   $('#nPd').textContent=doMes.length+' neste mês';
   $('#ftPd').innerHTML='<b class="mono">'+doMes.length+'</b> partes em '+esc(mesNome(PCAL.mes))+' · valor <b class="mono">'+eur(vm)+' €</b>'+(ni?' · <span class="chip warn">'+ni+' incompletas</span>':'')+(semOs?' · <span class="chip bad">'+semOs+' interdições sem parte</span>':'');
 }
-function pcalNova(d,turno){
-  novaPD(ST.pd.filter(function(x){return !x.fat}).slice(-1)[0]||null); var p=ST.pd[ST.pd.length-1]; p.data=d; p.turno=turno; p.ints=[];
+function pcalNova(d,turno,btn,tipo){
+  if(!tipo&&btn&&!flt.pdTipo&&(ST.tipos||[]).length>1){ escolheTipoPD(btn,function(t){ pcalNova(d,turno,null,t) }); return }
+  var tSel=tipo||flt.pdTipo||flt.tipo;
+  novaPD(ultimaPD(tSel),tSel); var p=ST.pd[ST.pd.length-1]; p.data=d; p.turno=turno; p.ints=[];
   ST.int.forEach(function(i){ if(i.data===p.data&&(i.tipo||'cat')===p.tipo&&(dur(i.cI,i.cF)||i.os))p.ints.push(i.id) }); render() }
 var _renderPd=renderPd;
 renderPd=function(){
@@ -8754,7 +8772,7 @@ $('#pdVis').addEventListener('click',function(e){ var b=e.target.closest('[data-
 $('#pdLista').addEventListener('click',function(e){
   if(PCAL.vis!=='c'||pdAberta)return;
   var a=e.target.closest('[data-pcabre]'); if(a){ e.stopPropagation(); abrePD(a.dataset.pcabre); renderPd(); return }
-  var n=e.target.closest('[data-pcnova]'); if(n){ e.stopPropagation(); pcalNova(PCAL.sel,n.dataset.pcnova); return }
+  var n=e.target.closest('[data-pcnova]'); if(n){ e.stopPropagation(); pcalNova(PCAL.sel,n.dataset.pcnova,n); return }
   var mm=e.target.closest('[data-pcm]'); if(mm){ var k=+mm.dataset.pcm; PCAL.mes=k===0?mes(hoje()):(k<0?mesAnt(PCAL.mes):mesProx(PCAL.mes)); if(k===0)PCAL.sel=hoje(); else PCAL.sel=null; pcalRender(); return }
   var d=e.target.closest('[data-pcdia]'); if(d){ PCAL.sel=d.dataset.pcdia; if(mes(PCAL.sel)!==PCAL.mes)PCAL.mes=mes(PCAL.sel); pcalRender() } },true);
 $('#pdLista').addEventListener('change',function(e){ if(e.target.id==='pcMes'&&e.target.value){ PCAL.mes=e.target.value; PCAL.sel=null; pcalRender() } },true);
