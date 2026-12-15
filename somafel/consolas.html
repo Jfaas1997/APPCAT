@@ -587,6 +587,7 @@ window.addEventListener('message',function(ev){ var m=ev.data; if(!m||typeof m!=
   if(m.cmd==='pasta'&&m.handle){ document.documentElement.setAttribute('data-central','1'); usaPasta(m.handle,true); return; }
   if(m.cmd==='obra'&&m.obra){ defineObra(m.obra); return; }
   if(!m.de) return;
+  if(m.de==='medicao'&&m.tipo==='versaoSomafel'){ var fe=$('if-estr'); if(fe&&ev.source===fe.contentWindow) versaoSomafel(m.folhas||[]); return; }
   if(m.tipo==='pronta'){ prontas[m.de]=true; temaApp(m.de); if(m.de==='consola') modoApp(MODOAPP); }
   else if(m.tipo==='modo'&&m.de==='consola'){ MODOAPP=m.modo; if(VISTA==='consola'||VISTA==='poste'){ VISTA=m.modo==='poste'?'poste':'consola'; marcaNav(VISTA); var fx2=document.querySelector('#v-consola .faixa'); if(fx2) fx2.hidden=(VISTA==='poste'); } }
   else if(m.tipo==='folhas'&&pend[m.reqId]){ pend[m.reqId](m.folhas||[]); delete pend[m.reqId]; } });
@@ -605,7 +606,7 @@ function modoApp(m){ MODOAPP=m; var f=$('if-consola'); if(prontas.consola&&f&&f.
 function carregaEstr(){ var f=document.getElementById('if-estr'); if(!f||f.dataset.ok) return;
   var id=new URLSearchParams(location.search).get('obra');
   if(!id){ f.srcdoc='<body style="font:15px system-ui;padding:32px;color:#444">Abra esta app a partir da obra, na Somafel Catenária, para ver as estruturas da obra.</body>'; return; }
-  f.src='medicao.html?modo=dim&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
+  f.src='medicao.html?modo=dim&v=20261215b&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
 function vai(v){ var vv=(v==='poste')?'consola':v; VISTA=v; marcaNav(v);
   document.querySelectorAll('.vista').forEach(function(s){ s.classList.toggle('on',s.id==='v-'+vv); });
   if(vv==='consola') modoApp(v==='poste'?'poste':'consola');
@@ -976,6 +977,15 @@ function desenhaCaderno(){ setTimeout(function(){ try{ cadDica(); }catch(e){} },
   $('mesa').querySelectorAll('.notas').forEach(function(d){ d.addEventListener('input',function(){ var f=D.folhas.filter(function(x){return x.id===d.getAttribute('data-f');})[0]; if(f){ f.nota=d.innerText.replace(/\n$/,''); muda('nota-'+f.id); } }); });
 }
 $('b-print').addEventListener('click',function(){ window.print(); });
+/* Versão Somafel: folha calculada no Dimensionamento com valores diferentes dos das Medições.
+   Entra no caderno marcada como Somafel (revisão +1 se já existir) e vai logo para Projeto › Preparações. */
+async function versaoSomafel(fs){ if(!fs.length) return; var antes=VISTA;
+  fs.forEach(function(f){ f.id=uid(); f.criada=hoje(); f.nota=''; f.somafel=!!f.somafel; f.prep=true; f.contrato=D.contratoAtivo!=='*'?D.contratoAtivo:'';
+    f.titulo=String(f.titulo||'Consola').replace(/ — versão Somafel$/i,'')+(f.somafel?' — versão Somafel':'');
+    var i=-1; for(var k=0;k<D.folhas.length;k++){ var o=D.folhas[k]; if(o.prep&&!!o.somafel===f.somafel&&o.caso&&f.caso&&o.caso.id&&o.caso.id===f.caso.id){ i=k; break; } }
+    if(i>=0){ var o2=D.folhas[i]; f.id=o2.id; f.nota=o2.nota||''; f.rev=(o2.rev||1)+1; D.folhas[i]=f; } else { f.rev=1; D.folhas.push(f); } });
+  muda('somafel'); toast(fs.length===1?'«'+fs[0].titulo+'» no caderno. A enviar para as Preparações…':fs.length+' folhas no caderno. A enviar para as Preparações…');
+  await enviaProjeto(); if(antes&&antes!==VISTA) vai(antes); }
 /* Enviar para o Projeto: um PDF por folha (ligado à estrutura) em documentos/<obra>/projeto/, no índice que o telemóvel lê */
 function cadHash(f){ var t=JSON.stringify(f,function(k,v){ return k==='nota'?undefined:v; }), h=0; for(var i=0;i<t.length;i++){ h=(h*31+t.charCodeAt(i))|0; } return String(h); }
 function cadMudadas(){ var H=(D.meta&&D.meta.projHash)||{}; return D.folhas.filter(function(f){ return f.estrutura&&H[f.id]!==cadHash(f); }).length; }
@@ -1005,7 +1015,7 @@ async function enviaProjeto(){
         var w=210,hh=cv.height*w/cv.width; if(hh>297){ w=w*297/hh; hh=297; } if(j) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',(210-w)/2,0,w,hh); }
       var blob=pdf.output('blob'), id='cad_'+f.id, path=ON.obraId+'/projeto/f/'+id+'.pdf';
       var u=await sb.storage.from('documentos').upload(path,blob,{upsert:true,contentType:'application/pdf'}); if(u.error) throw u.error;
-      var nome=(String(f.estrutura).trim()+' - '+(f.titulo||'folha')).replace(/[\\\/:*?"<>|]+/g,'-')+'.pdf', e=String(f.estrutura).trim();
+      var nome=(String(f.estrutura).trim()+' - '+(f.titulo||'folha')+(f.prep?'_rev'+(f.rev||1):'')).replace(/[\\\/:*?"<>|]+/g,'-')+'.pdf', e=String(f.estrutura).trim();
       idx.docs=idx.docs.filter(function(d){ return d.id!==id; });
       idx.docs.push({id:id,esp:'cat',tipo:'prep',path:path,nome:nome,rel:'Preparações/Dimensionamento CAT',postes:e,postesL:[e],cod:'',rev:'',tam:blob.size,em:new Date().toISOString(),origem:'gerada',pasta:false,hash:cadHash(f)});
       H[f.id]=cadHash(f); feitas++; }
