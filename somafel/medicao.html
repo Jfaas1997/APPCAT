@@ -875,13 +875,10 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     <button id="bRedo" title="Refazer (Ctrl+Shift+Z)" disabled>↷</button>
     <span class="sep"></span><button id="bObra" aria-haspopup="true" aria-expanded="false" title="Obra, pasta e cópias">Obra ▾</button><button id="bAjuda" title="Ajuda" aria-label="Ajuda">?</button>
     <div class="nmenu" id="nmenu" hidden>
-      <button data-n="trocar">Trocar de obra</button>
-      <button data-n="central">Somafel Catenária</button>
       <button data-n="passa" id="nPassa" hidden>Passar para uma obra…</button>
       <button data-n="contratos">Contratos da obra…</button>
       <button data-n="cadMont" id="nCadMont">Importar cadernos de montagem…</button>
       <button data-n="verifTodas" id="nVerifTodas">Verificar todas as consolas</button>
-      <button data-n="copias">Restaurar uma cópia…</button>
       <button data-n="excel">Descarregar Excel</button>
       <button data-n="altProp" id="nAltProp" hidden>Importar base desta obra…</button>
       <small id="nInfo"></small>
@@ -6672,11 +6669,11 @@ function nxPecaHtml(p,c,s){ const r=c.pecas[s.k]; let sub='';
 function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const p=poste();
   if(!p||st.postes.length===0){ sec.style.display=''; box.innerHTML='<div class="nxBar"><b>Consolas</b><span class="n">Importa o caderno de montagem para criar os postes com as consolas.</span><span class="nxSp"></span><button type="button" data-nximp>Importar cadernos…</button></div>'; return } sec.style.display='';
   const L=p.consolas||[], on=p.verif!==false&&(p.verif===true||L.length>0);
-  if(!on){ box.innerHTML='<div class="nxBar"><b>Consolas</b><span class="n">Modo simples: só a medição das montagens.</span><span class="nxSp"></span><button type="button" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" data-nxon>Verificar consolas deste poste</button></div>'; return }
+  if(!on){ box.innerHTML='<div class="nxBar"><b>Consolas</b><span class="n">'+(document.documentElement.getAttribute('data-modo')==='dim'?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>＋ Pôr consolas neste poste</button></div>'; return }
   const c=nxSel(p), d=ncDc(p), h=p.dc?null:ncDcHerda(p);
   const dimL=document.documentElement.getAttribute('data-modo')==='dim';
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Para calcular com outros valores, abre a consola no Software Consolas e altera: ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'')+'<div class="nxBar"><b>Consolas</b>'
-    +'<span class="nxSw"><button type="button" data-nxoff>Simples</button><button type="button" class="on">Com verificação</button></span><span class="nxSp"></span>'
+    +'<span class="nxSw"><button type="button" data-nxoff title="Volta a medir só as montagens (as consolas ficam guardadas)">Sem consolas</button><button type="button" class="on">Com consolas</button></span><span class="nxSp"></span>'
     +'<button type="button" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><span class="nxTabs">'+L.map((x,i)=>'<button type="button" class="nxTab'+(c&&x.id===c.id?' on':'')+'" data-nxtab="'+x.id+'">Consola '+(i+1)+'</button>').join('')+'<button type="button" class="nxTab" data-nxnova title="Nova consola">＋</button></span></div>';
   /* dados do poste e da linha */
   const resumo=[d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil):'', d.alt?d.alt+' m':'', d.macico?'maciço '+d.macico:'', d.csis, 'vento '+d.vento, d.lado==='ext'?'exterior':'interior', (d.va||d.vb)?'vãos '+(d.va||'?')+' / '+(d.vb||'?'):''].filter(Boolean).join(' · ');
@@ -6719,7 +6716,7 @@ function nxBomHtml(c){ const m=new Map();
 function nxPintaRes(p,c){ const el=document.querySelector('#nx [data-nxres="'+c.id+'"] .ncRes'); if(el)el.innerHTML=ncResHtml(p,c) }
 /* montagens que as consolas usam: «desenho|montagem» -> {n, quais} */
 function nxRefsConsolas(p){ const m=new Map(); (p&&p.consolas||[]).forEach((c,ix)=>{ for(const s of NC_PECAS){ const r=c.pecas&&c.pecas[s.k]; if(!r)continue; const k=r.di+'|'+r.mo, e=m.get(k)||{n:0,q:[]}; e.n++; if(!e.q.includes(ix+1))e.q.push(ix+1); m.set(k,e) } }); return m }
-function nxDeConsola(it,ref){ const e=ref.get(DES[it.di][0]+'|'+it.mo); return e?(e.q.length>1?'consolas '+e.q.join(', '):'consola '+e.q[0]):'' }
+function nxDeConsola(it,ref){ if(!ref.size||!DES[it.di])return ''; const e=ref.get(DES[it.di][0]+'|'+it.mo); return e?(e.q.length>1?'consolas '+e.q.join(', '):'consola '+e.q[0]):'' }
 /* as montagens escolhidas nas consolas entram na medição do poste (nunca se tiram sozinhas) */
 function nxSincMed(p){ if(document.documentElement.getAttribute('data-modo')==='dim')return 0; let n=0;
   for(const [k,e] of nxRefsConsolas(p)){ const [dc,mo]=k.split('|'), di=desIx.get(dc); if(di===undefined)continue;
@@ -7116,7 +7113,8 @@ async function cadImportarUI(){
   const esc2=await nmModal({titulo:'Caderno lido',corpo,botoes:[{t:'Cancelar',v:null},{t:'Importar os marcados',v:c=>({sel:[...c.querySelectorAll('[data-cdi]:checked')].map(x=>+x.dataset.cdi),criar:c.querySelector('#cdCria').checked,subst:c.querySelector('#cdSub').checked}),p:true}],cancela:null});
   if(!esc2)return; const sel=esc2.sel.map(i=>plano[i]); if(!sel.length){ toast('Nada marcado.'); return }
   const o=cadAplicaPlano(sel,esc2);
-  nxAlterou(poste()||st.postes[0],null,true); if(o.novos){ garante(); apply() }
+  let sinc=0; for(const q of sel){ const pp=q.existe||st.postes.find(x=>x.nome===q.nome); if(pp)sinc+=nxSincMed(pp) }
+  nxAlterou(poste()||st.postes[0],null,true); if(o.novos||sinc){ garante(); apply() }
   toast('Importados '+o.np+' poste'+(o.np===1?'':'s')+' com '+o.nc+' consola'+(o.nc===1?'':'s')+(o.novos?' ('+o.novos+' novo'+(o.novos>1?'s':'')+')':'')+'.'); nxRender() }
 
 
@@ -7657,7 +7655,7 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  /* ========== Medição: importar cadernos de montagem (só montagens e postes/vigas) ========== */
  async function cadMontUI(){
   if(NM.soLeitura){toast('Não tem permissão para alterar esta app.');return}
-  const r=await nmModal({titulo:'Importar cadernos de montagem',corpo:'<p class="cdP">Escolhe os PDFs do <b>caderno de montagem</b> (um por poste ou pórtico, vários de uma vez). Retiro de cada um os <b>postes ou vigas</b> e as <b>montagens</b> (consolas, tirantes, pêndulos, equipamento…). As cotas e a verificação ficam para o Dimensionamento. Só leio; nada é alterado antes de confirmares.</p>'
+  const r=await nmModal({titulo:'Importar cadernos de montagem',corpo:'<p class="cdP">Escolhe os PDFs do <b>caderno de montagem</b> (um por poste ou pórtico, vários de uma vez). Retiro de cada um os <b>postes ou vigas</b>, as <b>consolas</b> (com as cotas e os comprimentos de corte) e as <b>montagens</b> (as das consolas e os outros equipamentos). A verificação fica para o Dimensionamento. Só leio; nada é alterado antes de confirmares.</p>'
    +'<div class="nxF"><label>PDFs do caderno</label><input type="file" id="cdPdf" accept=".pdf,application/pdf" multiple></div>',
    botoes:[{t:'Cancelar',v:null},{t:'Ler',v:c=>[...c.querySelector('#cdPdf').files],p:true}],cancela:null});
   if(!r)return; if(!r.length){toast('Não escolheste nenhum PDF.');return}
@@ -7689,9 +7687,11 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
    p.itens=p.itens||[];p.estr=p.estr||[];
    for(const it of x.m.lista){const di=desIx.get(it.di);if(di===undefined)continue;
     const e=p.itens.find(y=>y.di===di&&y.mo===it.mo);if(e)continue;p.itens.push({di,mo:it.mo,qtd:it.qtd});nm++}
-   if(x.e&&!p.estr.length)p.estr.push(x.e);np++}
+   if(x.e&&!p.estr.length)p.estr.push(x.e);x.q.existe=p;np++}
+  /* as consolas do caderno (cotas, comprimentos de corte, dados do poste) ficam também na medição */
+  const oc=cadAplicaPlano(o.sel.map(i=>L[i].q).filter(q=>q.existe&&q.consolas.length),{criar:false,subst:false});
   registaHistorico();atualizaBotoesUndo();nmMudou();garante();apply();
-  toast('Importadas '+np+' estrutura'+(np===1?'':'s')+' com '+nm+' montagem'+(nm===1?'':'ns')+(novos?' ('+novos+' nova'+(novos>1?'s':'')+')':'')+'.',5000)}
+  toast('Importadas '+np+' estrutura'+(np===1?'':'s')+' com '+nm+' montagem'+(nm===1?'':'ns')+' e '+oc.nc+' consola'+(oc.nc===1?'':'s')+(novos?' ('+novos+' nova'+(novos>1?'s':'')+')':'')+'.',5000)}
  window.cadMontUI=cadMontUI;
  const nm=$('#nmenu');
  if(nm&&!DIM)nm.addEventListener('click',e=>{if(e.target.closest('button[data-n="cadMont"]'))cadMontUI()});
