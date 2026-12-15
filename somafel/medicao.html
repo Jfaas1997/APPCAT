@@ -797,7 +797,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 /* ===== modos (v36): Medição vs Dimensionamento ===== */
 html:not([data-modo=dim]) #nxSect,html:not([data-modo=dim]) #nVerifTodas{display:none!important}
 html[data-modo=dim] #nCadMont{display:none}
-main.vres{grid-template-columns:var(--sw) minmax(0,1fr)!important}main.vres>#painelEstruturas,main.vres>section.pane:nth-of-type(3){display:none}main.vres #ttPoste,main.vres #pAct{display:none!important}
+main.vlan{grid-template-columns:var(--sw) minmax(0,1fr) 372px!important}main.vlan>#painelEstruturas{display:none!important}main.vres{grid-template-columns:var(--sw) minmax(0,1fr)!important}main.vres>#painelEstruturas,main.vres>section.pane:nth-of-type(3){display:none}main.vres #ttPoste,main.vres #pAct{display:none!important}
 #vResumo{background:var(--paper)}.rsFal .rsFb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.rsFal .xtw{max-height:260px;overflow:auto;background:var(--sheet);border-radius:8px}.rsMq .q.f{outline:2px solid var(--gw);outline-offset:1px}#resBox{padding:18px 22px 40px}html[data-modo=dim] #side [data-v=res]{display:none}
 html[data-modo=dim] #side [data-v=grelha],html[data-modo=dim] #side [data-v=lanco],html[data-modo=dim] #side [data-v=pend],html[data-modo=dim] #side [data-v=base],html[data-modo=dim] #side [data-v=exec],html[data-modo=dim] #side .sgrp{display:none}
 html[data-modo=dim] main{grid-template-columns:var(--sw) 236px minmax(0,1fr)}
@@ -4056,6 +4056,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   vista=b.dataset.v;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelector('main').classList.toggle('vres',vista==='res');
+  document.querySelector('main').classList.toggle('vlan',vista==='lanco'); /* nos lanços a lista de estruturas não faz falta */
   $('#vResumo').style.display=vista==='res'?'':'none';
   $('#vLista').style.display=vista==='lista'?'':'none';
   $('#vGrelha').style.display=vista==='grelha'?'flex':'none';

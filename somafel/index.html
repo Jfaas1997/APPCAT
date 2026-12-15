@@ -208,7 +208,7 @@ button.sm{padding:4px 10px;font-size:12.5px}
 .crow .cn{font-size:13px;line-height:1.3;overflow:hidden}.crow .cn small{display:block;color:var(--muted);font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow .cx{font-family:var(--mono);font-size:10px;text-align:center;border-radius:4px;padding:2px 0;background:var(--soft);color:var(--muted)}
 .crow .cx.ok{background:var(--okbg);color:var(--ok)}.crow .cx.dwf{background:var(--amberbg);color:var(--amber)}.crow .cx.falta{background:var(--redbg);color:var(--red)}
-[data-cp].crow{grid-template-columns:86px 74px minmax(0,1fr)}
+[data-cp].crow{grid-template-columns:86px 74px minmax(0,1fr)}[data-cs].crow{grid-template-columns:128px 30px minmax(0,1fr)}[data-cs].crow .cc{font-size:12px}
 .cvaz{margin:auto;text-align:center;color:var(--muted);max-width:360px}.cvaz b{color:var(--ink);font-size:15px}
 .dh{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.dk{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .dh h2{font-size:24px;margin:2px 0}.dn{font-size:15px}.dm{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}.dm b{color:var(--ink);font-weight:500}
@@ -483,7 +483,7 @@ function casca(){tiraSplash0();
    +'<button class="tab" data-v="visao">'+ico('dash')+'<span>Visão geral</span></button>'
    +'<button class="tab" data-v="mat">'+ico('box')+'<span>Materiais</span></button>'
    +'<button class="tab" data-v="prod">'+ico('fact')+'<span>Produção</span></button>'
-   +(ger?'<button class="tab" data-v="docs">'+ico('norma')+'<span>Interdições</span></button><button class="tab" data-v="proj">'+ico('book')+'<span>Projeto</span></button><button class="tab" data-v="linha">'+ico('linha')+'<span>Linha</span></button>':'')+'</div>'
+   +(ger?'<button class="tab" data-v="docs">'+ico('norma')+'<span>Interdições</span></button><button class="tab" data-v="proj">'+ico('book')+'<span>Projeto</span></button>':'')+'</div>'
    +(ger?'<div class="sgrp">Aplicações</div><button class="tab" data-v="med">'+ico('ruler')+'<span>Medições CAT</span></button><button class="tab" data-v="rct">'+ico('box')+'<span>Medição RCT</span></button><button class="tab" data-v="cons">'+ico('calc')+'<span>Dimensionamento CAT</span></button>'
      +'<button class="tab" data-v="normas">'+ico('norma')+'<span>Normas</span></button><button class="tab" data-v="desenhos">'+ico('book')+'<span>Catálogo e desenhos</span></button><button class="tab" data-v="esq">'+ico('norma')+'<span>Esquemas</span></button>':'')
    +(ger?'<div class="sgrp">Administração</div><button class="tab" data-v="pessoal">'+IC.pessoas+'<span>Pessoal</span><b id="sPessN" hidden></b></button><button class="tab" data-v="forn">'+IC.pessoas+'<span>Fornecedores</span></button><button class="tab" data-v="equip">'+IC.def+'<span>Equipamentos</span></button><button class="tab" data-v="pessoas">'+IC.pessoas+'<span>Utilizadores</span></button>'+(admin()?'<button class="tab" data-v="def">'+IC.def+'<span>Definições</span></button>':''):'')
@@ -518,7 +518,6 @@ const LV_CICLO=[
   {t:'Medir',v:'med',txt:'Na Medição CAT juntas as estruturas e as montagens. O Dimensionamento CAT verifica consolas, postes e pórticos.',tour:'medir'},
   {t:'Materiais',v:'mat',txt:'Nos Materiais fazes os comparativos, as notas de encomenda e registas as guias. O stock acompanha o que entra e sai.',tour:null},
   {t:'Executar',v:'prod',txt:'Cada noite: parte diária na Produção (ou no telemóvel), com as rubricas executadas, o pessoal, o equipamento e as horas da interdição.',tour:'parte'},
-  {t:'Acompanhar',v:'linha',txt:'A Visão geral mostra o executado, a faturação e os custos. A Linha mostra a obra por PK e vai-se construindo com os PDT e as partes.',tour:'linha'},
   {t:'Faturar',v:'prod',txt:'Na Produção, em Autos, revês o auto do mês e o justificativo e envias.',tour:null}];
 const LV_TAREFAS=[
   {c:'Obra',t:'Criar uma obra nova',p:['Abre «Obras» na barra lateral.','Carrega em «+ Nova obra» no cabeçalho.','Escreve o centro de custo e o nome e confirma.'],tour:'obra'},
@@ -533,7 +532,6 @@ const LV_TAREFAS=[
   {c:'Produção',t:'Criar as interdições a partir das OS',p:['Na «Produção», separador «Interdições».','«Importar das OS»: cria uma interdição por período, com as horas previstas e concedidas e os limites do PDT.','Depois preenches as horas trabalhadas.'],tour:'interd'},
   {c:'Telemóvel',t:'Fazer a parte no telemóvel',p:['Na App de Obra, escolhe a obra e «+ Nova parte de hoje».','Escolhe a OS, as estruturas trabalhadas, o material avulso, os trabalhos sem rubrica e tira fotos.','«Guardar e enviar». Sem rede, fica no telemóvel e segue sozinha.'],tour:null},
   {c:'Telemóvel',t:'Validar as partes do telemóvel',p:['Na Visão geral da obra, em «Partes diárias», abre a parte.','«Validar e marcar na Medição» (marca as estruturas como executadas) ou «Só validar». Também podes devolver com um comentário.'],tour:'validar'},
-  {c:'Acompanhar',t:'Ver a obra ao longo da linha',p:['Abre «Linha» na obra.','Escolhe o dia do PDT; liga e desliga camadas.','«Ver a obra a crescer» mostra o executado parte a parte.'],tour:'linha'},
   {c:'Empresa',t:'Pessoal e certificados',p:['Em «Pessoal», «+ Nova pessoa» ou «Importar documentação».','Em cada pessoa juntas os certificados com a validade e o ficheiro.','Os cartões no topo avisam dos caducados e a caducar.'],tour:'pessoal'},
   {c:'Empresa',t:'Equipamentos e ensaios',p:['Em «Equipamentos», «+ Equipamento» ou «Importar fichas».','Regista o último ensaio e a validade; o estado avisa quando está a vencer.'],tour:'equip'},
   {c:'Empresa',t:'Cópia de segurança de tudo',p:['Em «Definições», «Exportar tudo para uma pasta…».','Descarrega as tabelas (Excel e JSON), as fotos e os documentos. Convém fazer de vez em quando.'],tour:'copia'}];
@@ -753,6 +751,43 @@ function catDetPec(){
   else h+='<div class="dsec">Usada em <span>'+us.length+' montage'+(us.length===1?'m':'ns')+'</span></div>'+(us.length?'<table class="ctab"><thead><tr><th>Montagem</th><th>Designação do desenho</th><th class="n">Qtd.</th><th>Un.</th></tr></thead><tbody>'+us.map(j=>{const r=B.m[j];return '<tr><td><button class="lk mono" data-ir="'+r[0]+'" data-irm="'+esc(r[1])+'">'+esc(catLabel(r[0],r[1]))+'</button></td><td>'+esc(B.d[r[0]][4])+'</td><td class="n">'+esc(String(r[5]).replace('.',','))+'</td><td>'+esc(r[6]||'')+'</td></tr>'}).join('')+'</tbody></table>':'<p class="hint">Não aparece em nenhuma montagem da base.</p>');
   return h}
 
+/* ---------- Rubricas SGR (Sistema Geral de Rubricas Ferrovia, IP) no catálogo: sgr.js, ficheiro _org/<org>/base_dados/SGR_Ferrovia.json ---------- */
+async function catSgrCarrega(forca){CAT.sgr={a:true};sgrRender();try{const d=await SGR.dados(forca);CAT.sgr=d&&!d.vazio?d:{sem:true}}catch(e){CAT.sgr={erro:erroTxt(e)}}if(S.vista==='sgr')sgrRender()}
+/* SGR na Biblioteca: ecrã próprio, com a mesma lista e ficha */
+function vSgr(){S.vista='sgr';titulo('SGR · Sistema Geral de Rubricas');$('#hSub').textContent='Infraestruturas de Portugal · independente da obra';const pg=$('#pg');pg.classList.remove('semPad');pg.classList.add('bib');
+  if(!CAT.sgr||CAT.sgr.erro)catSgrCarrega();else sgrRender()}
+function sgrRender(){const pg=$('#pg');if(!pg||S.vista!=='sgr')return;const q=cNorm((CAT.q||'').trim());
+  const h='<div class="cat"><div class="cgrid"><section class="clist"><div class="cfilt"><input id="cQ" type="search" placeholder="Procurar código ou designação da rubrica…" value="'+esc(CAT.q||'')+'" autocomplete="off">'
+    +'<select id="cCap"><option value="">Todos os capítulos</option>'+Object.entries((CAT.sgr&&CAT.sgr.cap)||{}).map(([k,v])=>'<option value="'+k+'"'+(CAT.capS===k?' selected':'')+'>'+k+' · '+esc(v)+'</option>').join('')+'</select><label class="chk"><input type="checkbox" id="cSoU"'+(CAT.soU?' checked':'')+'> só rubricas com unidade</label>'
+    +'<button id="cCsv" class="sm">Exportar</button></div>'+catSgrLista(q)+'</section><section class="cdet" id="cDet">'+catSgrDet()+'</section></div></div>';
+  const sc=$('#cRows')?$('#cRows').scrollTop:0;pg.innerHTML=h;if($('#cRows'))$('#cRows').scrollTop=sc;
+  pg.onclick=e=>{if(S.vista!=='sgr')return;const t=e.target;let x;
+    if((x=t.closest('[data-cs]'))){CAT.selS=x.getAttribute('data-cs');pg.querySelectorAll('.crow.on').forEach(r=>r.classList.remove('on'));x.classList.add('on');const d=$('#cDet');d.innerHTML=catSgrDet();d.scrollTop=0;return}
+    if(t.closest('#cSgrUp')){catSgrUp();return}
+    if(t.closest('#cCsv')){catSgrCsv();return}};
+  const qi=$('#cQ');let tm=null;qi.oninput=e=>{CAT.q=e.target.value;clearTimeout(tm);tm=setTimeout(()=>{const p=e.target.selectionStart;sgrRender();const n=$('#cQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},250)};
+  $('#cCap').onchange=e=>{CAT.capS=e.target.value;sgrRender()};$('#cSoU').onchange=e=>{CAT.soU=e.target.checked;sgrRender()}}
+function catSgrLista(q){
+  const G=CAT.sgr;
+  if(!G||G.a)return '<div class="ccount">A carregar o SGR…</div>';
+  if(G.erro)return '<div class="ccount" style="color:var(--red)">'+esc(G.erro)+'</div>';
+  if(G.sem)return '<div class="ccount">Ainda não há SGR carregado.'+(admin()?' <button class="sm pri" id="cSgrUp">Carregar SGR…</button>':' Pede ao administrador para o carregar.')+'</div>';
+  const L=G.r.filter(x=>(!CAT.capS||x[0].slice(0,4)===CAT.capS)&&(!CAT.soU||x[2])&&(!q||cNorm(x[0]+' '+x[1]+' '+x[0].replace(/^F\./,'F-')).indexOf(q)>=0));
+  const niv=c=>c.split('.').length-2;
+  return '<div class="ccount">'+L.length+' de '+G.r.length+' rubricas'+(admin()?' · <button class="sm" id="cSgrUp" style="padding:1px 8px">Substituir…</button>':'')+'</div><div class="crows" id="cRows">'
+    +L.slice(0,800).map(x=>{const n=niv(x[0]);return n<=1&&!x[2]?'<button class="cfam" data-cs="'+esc(x[0])+'" style="width:100%;text-align:left;border:0;cursor:pointer'+(CAT.selS===x[0]?';background:var(--soft)':'')+'"><b class="mono">'+esc(x[0])+'</b> · '+esc(x[1])+'</button>'
+      :'<button class="crow'+(CAT.selS===x[0]?' on':'')+'" data-cs="'+esc(x[0])+'"><span class="cc mono" style="padding-left:'+Math.max(0,n-2)*3+'px">'+esc(x[0])+'</span><span class="cv">'+esc(x[2]||'')+'</span><span class="cn"'+(x[2]?'':' style="font-weight:600"')+'>'+esc(x[1]||'—')+(G.dic[x[0]]?'<small>tem dicionário</small>':'')+'</span></button>'}).join('')
+    +(L.length>800?'<div class="ccount">mostradas 800 — afina a procura ou escolhe um capítulo</div>':'')+(L.length?'':'<div class="ccount">Nenhuma rubrica corresponde.</div>')+'</div>'}
+function catSgrDet(){
+  const G=CAT.sgr;if(!G||!G.r)return '<div class="cvaz"><b>Rubricas SGR</b><p>O Sistema Geral de Rubricas Ferrovia da IP: código, designação, unidade e prazo de garantia. Na Catenária (F.07) tem também o texto do dicionário de rubricas: o que está incluído no preço e o critério de medição.</p></div>';
+  if(!CAT.selS)return '<div class="cvaz"><b>Rubricas SGR</b><p>'+esc(G.v||'')+'</p><p>Escolhe uma rubrica na lista. Nas rubricas dos contratos e da Produção aparece um pequeno «i» junto ao código: abre esta mesma ficha.</p></div>';
+  return '<div style="padding:4px 2px">'+SGR.ficha(SGR.info(CAT.selS))+'</div>'}
+function catSgrCsv(){const G=CAT.sgr;if(!G||!G.r)return;const rows=[['Rubrica','Designação','Unidade','Prazo de garantia (anos)','Dicionário']].concat(G.r.map(x=>[x[0],x[1],x[2],x[3],G.dic[x[0]]?'sim':'']));
+  const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='SGR_Ferrovia.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function catSgrUp(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.r)||!j.r.length)throw new Error('Este ficheiro não é o SGR (falta a lista de rubricas).');
+    const o=S.eu.organizacao_id,up=await sb.storage.from('documentos').upload(SGR.caminho(o),new Blob([JSON.stringify(j)],{type:'application/json'}),{upsert:true,contentType:'application/json'});if(up.error)throw up.error;
+    SGR.limpa();aviso('SGR carregado: '+j.r.length+' rubricas.');catSgrCarrega(true)}catch(e){aviso(erroTxt(e),true)}};i.click()}
 /* ---------- Montagens RCT no catálogo: Montagens_RCT.xlsx + Montagens_RCT_desenhos.json + Desenhos_RCT.json (pasta base_rct) ---------- */
 async function catRctCarrega(){
   CAT.rct={a:true};catRender();
@@ -908,10 +943,11 @@ function catRender(){
   const adm=admin()?'<button class="sm" id="cDes">Carregar desenhos…</button><button class="sm" id="cDesP">Carregar pasta…</button>':'';
   if(!B){pg.innerHTML='<div class="cat"><div class="hint" style="padding:14px 16px;margin:0 0 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--soft)"><b>Sem base de dados.</b> A base IP (Base_de_dados_catenaria.xlsx) é carregada uma vez pelo administrador, e a Medição usa a mesma.<br><br>'+(admin()?'Carregue-a em <b>Definições › Bases de dados</b>. ':'')+'</div><div class="cbar"><div class="cpasta">'+adm.replace(/<button class="sm" id="cBase">.*?<\/button>/,'')+'</div></div></div>';ligaCat();return}
   let h='<div class="cat"><div class="cbar"><div class="ctabs" role="tablist"><button data-ct="des" class="'+(CAT.tab==='des'?'on':'')+'">Índice de desenhos <span>'+B.d.length+'</span></button><button data-ct="pec" class="'+(CAT.tab==='pec'?'on':'')+'">Catálogo de peças <span>'+B.p.length+'</span></button><button data-ct="rct" class="'+(CAT.tab==='rct'?'on':'')+'">Montagens RCT'+(CAT.rct&&CAT.rct.m?' <span>'+CAT.rct.m.length+'</span>':'')+'</button><button data-ct="som" class="'+(CAT.tab==='som'?'on':'')+'">Desenhos Somafel'+(SOM.d?' <span>'+SOM.d.length+'</span>':'')+'</button></div>'
-   +'<button id="cCsv" class="sm">'+(CAT.tab==='des'?'Exportar o índice':CAT.tab==='rct'?'Exportar montagens RCT':'Exportar o catálogo')+'</button><div class="cpasta"><span class="cdot ok"></span>'+CAT.n+' ficheiros no servidor '+adm+'</div></div>';
+   +'<button id="cCsv" class="sm">'+(CAT.tab==='des'?'Exportar o índice':CAT.tab==='rct'?'Exportar montagens RCT':CAT.tab==='sgr'?'Exportar o SGR':'Exportar o catálogo')+'</button><div class="cpasta"><span class="cdot ok"></span>'+CAT.n+' ficheiros no servidor '+adm+'</div></div>';
   if(CAT.tab==='som'){h=h.replace(/<button id="cCsv"[^>]*>[^<]*<\/button>/,'').replace(/<div class="cpasta">[\s\S]*?<\/div>/,'');h+=SOM.d?somGrid():'<div class="ccount">A abrir os desenhos Somafel…</div>';const sc0=$('#cDet')?$('#cDet').scrollTop:0;pg.innerHTML=h;ligaCat();somLiga();if($('#cDet'))$('#cDet').scrollTop=sc0;if(!SOM.d)somAbre();return}
-  h+='<div class="cgrid"><section class="clist"><div class="cfilt"><input id="cQ" type="search" placeholder="'+(CAT.tab==='des'?'Procurar código, designação ou nº de documento…':CAT.tab==='rct'?'Procurar montagem, material ou desenho…':'Procurar código, SAP, designação ou desenho…')+'" value="'+esc(CAT.q)+'" autocomplete="off">';
+  h+='<div class="cgrid"><section class="clist"><div class="cfilt"><input id="cQ" type="search" placeholder="'+(CAT.tab==='des'?'Procurar código, designação ou nº de documento…':CAT.tab==='rct'?'Procurar montagem, material ou desenho…':CAT.tab==='sgr'?'Procurar código ou designação da rubrica…':'Procurar código, SAP, designação ou desenho…')+'" value="'+esc(CAT.q)+'" autocomplete="off">';
   if(CAT.tab==='des')h+='<label class="chk"><input type="checkbox" id="cSoVer"'+(CAT.soVer?' checked':'')+'> só os que têm ficheiro</label>';
+  else if(CAT.tab==='sgr')h+='<select id="cCap"><option value="">Todos os capítulos</option>'+Object.entries((CAT.sgr&&CAT.sgr.cap)||{}).map(([k,v])=>'<option value="'+k+'"'+(CAT.capS===k?' selected':'')+'>'+k+' · '+esc(v)+'</option>').join('')+'</select><label class="chk"><input type="checkbox" id="cSoU"'+(CAT.soU?' checked':'')+'> só rubricas com unidade</label>';
   else if(CAT.tab==='pec')h+='<select id="cFam"><option value="">Todas as famílias</option>'+Object.keys(CAT_FAM).map(k=>'<option value="'+k+'"'+(CAT.fam===k?' selected':'')+'>'+k+' · '+CAT_FAM[k]+'</option>').join('')+'</select>';
   h+='</div>';
   if(CAT.tab==='des'){
@@ -920,6 +956,7 @@ function catRender(){
       return '<button class="crow'+(CAT.sel===i?' on':'')+'" data-cd="'+i+'"><span class="cc mono">'+esc(r[0])+'</span><span class="cv">'+esc(r[2]||'')+'</span><span class="cn">'+esc(r[4]||'—')+'<small class="mono">'+esc(r[1])+(r[5]?' · '+esc(String(r[5]).slice(0,10)):'')+'</small></span><span class="cx '+(t.f?(t.ver?'ok':'dwf'):'falta')+'" title="'+(t.f?esc(t.f.nome):'Sem ficheiro no servidor')+'">'+(t.f?t.ext.toUpperCase():'falta')+'</span></button>'}).join('')
       +(L.length>600?'<div class="ccount">mostrados 600 — afine a procura</div>':'')+(L.length?'':'<div class="ccount">Nenhum desenho corresponde.</div>')+'</div>';
   }else if(CAT.tab==='rct'){ h+=catRctLista(q);
+  }else if(CAT.tab==='sgr'){ h+=catSgrLista(q);
   }else{
     const P=B.p.map((r,i)=>i).filter(i=>{const r=B.p[i];if(CAT.fam&&String(r[0]).slice(0,2)!==CAT.fam)return false;return !q||cNorm(r[0]+' '+r[1]+' '+r[2]+' '+r[3]+' '+r[5]).indexOf(q)>=0});
     P.sort((x,y)=>String(B.p[x][0]).localeCompare(String(B.p[y][0]),'pt',{numeric:true}));
@@ -929,17 +966,19 @@ function catRender(){
     h+='<div class="ccount">'+P.length+' de '+B.p.length+' peças, por família</div><div class="crows" id="cRows">'+corpo
       +(P.length>2000?'<div class="ccount">mostradas 2000 — afine a procura ou escolha uma família</div>':'')+(P.length?'':'<div class="ccount">Nenhuma peça corresponde.</div>')+'</div>';
   }
-  h+='</section><section class="cdet" id="cDet">'+(CAT.tab==='des'?catDetDes():CAT.tab==='rct'?catRctDet():catDetPec())+'</section></div><p class="hint cfoot">Base: '+esc(CAT.nome)+'. A edição da base faz-se na Medição › Base de dados. '+B.p.length+' peças · '+B.d.length+' desenhos · '+B.m.length+' linhas de montagem.</p></div>';
+  h+='</section><section class="cdet" id="cDet">'+(CAT.tab==='des'?catDetDes():CAT.tab==='rct'?catRctDet():CAT.tab==='sgr'?catSgrDet():catDetPec())+'</section></div><p class="hint cfoot">Base: '+esc(CAT.nome)+'. A edição da base faz-se na Medição › Base de dados. '+B.p.length+' peças · '+B.d.length+' desenhos · '+B.m.length+' linhas de montagem.</p></div>';
   const sc=$('#cRows')?$('#cRows').scrollTop:0;pg.innerHTML=h;if($('#cRows'))$('#cRows').scrollTop=sc;ligaCat();
   catPos()}
 function catPos(){const di=CAT.tab==='des'?CAT.sel:CAT.prevDi;if(di!=null&&$('#cPrev'))catMostra($('#cPrev'),di,false);if(CAT.tab==='pec')catManual()}
 function catSel(x){const rows=$('#cRows');if(rows)rows.querySelectorAll('.crow.on').forEach(r=>r.classList.remove('on'));x.classList.add('on');
-  const ds=$('#cDet');ds.innerHTML=CAT.tab==='des'?catDetDes():CAT.tab==='rct'?catRctDet():catDetPec();ds.scrollTop=0;catPos()}
+  const ds=$('#cDet');ds.innerHTML=(CAT.tab==='des'?catDetDes():CAT.tab==='rct'?catRctDet():CAT.tab==='sgr'?catSgrDet():catDetPec());ds.scrollTop=0;catPos()}
 function ligaCat(){
   const pg=$('#pg');
   pg.onclick=e=>{if(S.vista!=='desenhos')return;const t=e.target;let x;
     if(CAT.tab==='som'&&!t.closest('[data-ct]')&&somClick(t))return;
-    if((x=t.closest('[data-ct]'))){CAT.tab=x.getAttribute('data-ct');CAT.q='';catRender();if(CAT.tab==='rct'&&!CAT.rct)catRctCarrega();return}
+    if((x=t.closest('[data-ct]'))){CAT.tab=x.getAttribute('data-ct');CAT.q='';catRender();if(CAT.tab==='rct'&&!CAT.rct)catRctCarrega();if(CAT.tab==='sgr'&&!CAT.sgr)catSgrCarrega();return}
+    if((x=t.closest('[data-cs]'))){CAT.selS=x.getAttribute('data-cs');catSel(x);return}
+    if(t.closest('#cSgrUp')){catSgrUp();return}
     if((x=t.closest('[data-cr]'))){CAT.selR=x.getAttribute('data-cr');catSel(x);return}
     if((x=t.closest('[data-cd]'))){CAT.sel=+x.getAttribute('data-cd');CAT.vMont=null;catSel(x);return}
     if((x=t.closest('[data-cp]'))){CAT.selP=+x.getAttribute('data-cp');catSel(x);return}
@@ -949,13 +988,15 @@ function ligaCat(){
     if((x=t.closest('[data-ip]'))){CAT.tab='pec';CAT.selP=+x.getAttribute('data-ip');CAT.q='';CAT.fam='';catRender();const r2=$('.crow.on');if(r2)r2.scrollIntoView({block:'center'});return}
     if(t.closest('#cGrande')){catGrande(CAT.sel);return}
     if(t.closest('#cAbre')){const f=catTipo(CAT.sel).f;if(f)urlBib(f.path).then(u=>window.open(u,'_blank'));return}
-    if(t.closest('#cCsv')){if(CAT.tab==='rct')catRctCsv();else catCsv();return}
+    if(t.closest('#cCsv')){if(CAT.tab==='rct')catRctCsv();else if(CAT.tab==='sgr')catSgrCsv();else catCsv();return}
     if(t.closest('#cBase')){cargaBase();return}
     if(t.closest('#cDes')){cargaDes(false);return}
     if(t.closest('#cDesP')){cargaDes(true);return}};
   const qi=$('#cQ');if(qi){let tm=null;qi.oninput=e=>{CAT.q=e.target.value;clearTimeout(tm);tm=setTimeout(()=>{const p=e.target.selectionStart;catRender();const n=$('#cQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},250)}}
   const sv=$('#cSoVer');if(sv)sv.onchange=()=>{CAT.soVer=sv.checked;catRender()};
-  const fm=$('#cFam');if(fm)fm.onchange=()=>{CAT.fam=fm.value;catRender()}}
+  const fm=$('#cFam');if(fm)fm.onchange=()=>{CAT.fam=fm.value;catRender()};
+  const cp=$('#cCap');if(cp)cp.onchange=()=>{CAT.capS=cp.value;catRender()};
+  const su=$('#cSoU');if(su)su.onchange=()=>{CAT.soU=su.checked;catRender()}}
 async function vBib(tipo){
   const B=BIB[tipo];S.vista=tipo;titulo(B[0]);$('#hSub').textContent='Independente da obra';const pg=$('#pg');pg.classList.add('bib');pg.innerHTML='<div class="vazio"><p>A abrir…</p></div>';
   let L=[];try{L=await listaBib(B[1])}catch(e){pg.classList.remove('bib');pg.innerHTML='<div class="vz"><div class="msg e">'+esc(erroTxt(e))+'</div></div>';return}
@@ -1007,7 +1048,7 @@ window.addEventListener('message',async e=>{if(e.origin!==location.origin||!e.da
     m.sort((a,b)=>revDe(b.nome)-revDe(a.nome));abreBib(m[0].path,m[0].nome)}catch(er){aviso(erroTxt(er),true)}}});
 const LIVRE=['med','cons','rct'];
 const OBRAV=['visao','docs','proj','qsa','linha','mat','prod','med','cons','rct'],APPV={mat:'materiais',prod:'producao',med:'medicao',cons:'consolas',rct:'rct'},APPNOME={mat:'Materiais',prod:'Produção',med:'Medição',cons:'Dimensionamento CAT',rct:'Medição RCT'};
-const MODS=[['mat','Materiais'],['prod','Produção'],['docs','Interdições'],['proj','Projeto'],['linha','Linha'],['med','Medições CAT'],['rct','Medição RCT'],['cons','Dimensionamento CAT']];
+const MODS=[['mat','Materiais'],['prod','Produção'],['docs','Interdições'],['proj','Projeto'],['med','Medições CAT'],['rct','Medição RCT'],['cons','Dimensionamento CAT']];
 const PRODV=[['res','Resumo'],['pd','Partes diárias'],['int','Interdições'],['rec','MO e EQ'],['pto','Ponto'],['map','Mapa de produção'],['art','Artigos do contrato'],['pla','Plano'],['sr','Sem rubrica'],['aut','Autos'],['ana','Análise'],['mat','Materiais'],['amb','Resíduos']];
 /* funcionalidades desligadas numa obra (obras.modulos = {off:[…], prodOff:[…]}) */
 function modOff(v,o){o=o||S.obra;return !!(o&&o.modulos&&(o.modulos.off||[]).includes(v))}
@@ -1029,7 +1070,8 @@ async function vai(v,obraId){
   if(CASCA&&APPV[v]){parent.postMessage({tipo:'casca-app',v,obra:obraId||(S.obra&&S.obra.id)||null},location.origin);return}
   if(obraId&&(!S.obra||S.obra.id!==obraId)){try{S.obra=await ok(sb.from('obras').select('*').eq('id',obraId).single());largaApps(obraId)}catch(e){aviso(erroTxt(e),true);return}}
   if(OBRAV.includes(v)&&!S.obra&&!LIVRE.includes(v))v='obras';
-  if((v==='docs'||v==='proj'||v==='qsa'||v==='linha')&&!gestor())v='visao';
+  if(v==='linha')v='visao'; /* o separador Linha foi retirado */
+  if((v==='docs'||v==='proj'||v==='qsa')&&!gestor())v='visao';
   if(S.obra&&MODS.some(x=>x[0]===v)&&modOff(v)){aviso('Esta funcionalidade está desligada nesta obra (Visão geral › Funcionalidades).');v='visao'}
   if(v==='obras'&&S.obra){largaApps(null);S.obra=null}
   S.vista=v;S.fk=null;
@@ -1039,7 +1081,7 @@ async function vai(v,obraId){
   const pg=$('#pg');pg.classList.remove('semPad','bib');pg.scrollTop=0;pg.classList.remove('entra');if(!app)setTimeout(()=>mvVarre(pg),0);
   $('#hSave').hidden=true;$('#hSub').textContent='';$('#bNova').hidden=!(v==='obras'&&pode('obras'));
   rSide();
-  ({obras:vObras,visao:()=>vObra(S.obra.id),docs:vDocs,proj:vProj,qsa:vQsa,linha:vLinha,pessoal:vPessoal,forn:vForn,equip:vEquip,pessoas:vPessoas,def:vDef,desenhos:()=>vCat(),normas:()=>vBib('normas'),esq:vEsquemas,livro:vLivro}[v]||(()=>vApp(S.obra||{id:'livre'},v)))();
+  ({obras:vObras,visao:()=>vObra(S.obra.id),docs:vDocs,proj:vProj,qsa:vQsa,linha:vLinha,pessoal:vPessoal,forn:vForn,equip:vEquip,pessoas:vPessoas,def:vDef,desenhos:()=>vCat(),normas:()=>vBib('normas'),esq:vEsquemas,sgr:vSgr,livro:vLivro}[v]||(()=>vApp(S.obra||{id:'livre'},v)))();
   posiciona();
   if(CASCA)try{parent.postMessage({tipo:'casca-vista',v,obra:S.obra?S.obra.id:null},location.origin)}catch(e){}
   if(!CASCA&&S.obra&&gestor()&&!app&&S.obra.id!=='livre'){const oid=S.obra.id;clearTimeout(window.__pw);window.__pw=setTimeout(()=>{if(S.obra&&S.obra.id===oid&&!APPV[S.vista]){frameApp(S.obra,'med');setTimeout(()=>{if(S.obra&&S.obra.id===oid)frameApp(S.obra,'rct')},2500)}},700)}
@@ -2178,7 +2220,7 @@ function tabelaOS(L,okq){
   linhas.sort((a,b)=>semK(b.x).localeCompare(semK(a.x))||(+b.x.numero||0)-(+a.x.numero||0)).forEach(r=>{const k=semK(r.x);(grupos.get(k)||grupos.set(k,[]).get(k)).push(r)});
   const semTit=k=>{if(k==='~')return 'Sem semana';const m=k.match(/^(\d{4})\D*(\d{1,2})$/);return m?'Semana '+(+m[2])+' <span style="font-weight:400;opacity:.75">· '+m[1]+'</span>':'Semana '+esc(k)};
   const linhaOS=({x,fs})=>'<tr><td><b>'+esc(x.numero)+'</b></td><td>'+esc(x.semana||'—')+'</td><td>'+per(x)+'</td><td>'+(fs.length?fs.map(f=>esc(f.nome)).join('<br>'):'<span class="hint">sem ficheiro</span>')+'</td>'
-      +'<td class="ac">'+fs.map((f,i)=>bt(f,i,fs.length)).join('')+'<button data-pdt="'+x.id+'">Criar PDT</button><button data-op="'+x.id+'">Períodos</button><button class="perigo" data-od="'+x.id+'">Apagar</button></td></tr>';
+      +'<td class="ac">'+fs.map((f,i)=>bt(f,i,fs.length)).join('')+'<button data-pdt="'+x.id+'">Criar PDT</button>'+(PDTS.length?'<button data-pdc="'+x.id+'" title="Novo PDT desta OS com a informação de outro PDT">PDT por cópia…</button>':'')+'<button data-op="'+x.id+'">Períodos</button><button class="perigo" data-od="'+x.id+'">Apagar</button></td></tr>';
   return '<table><thead><tr><th>OS</th><th>Semana</th><th>Períodos</th><th>Ficheiro</th><th></th></tr></thead><tbody>'
     +[...grupos.entries()].map(([k,rs])=>'<tr class="semOS"><td colspan="5" style="background:var(--ink);color:var(--sheet);font-weight:700;padding:7px 12px">'+semTit(k)+' <span style="font-weight:400;opacity:.75">· '+rs.length+' OS · '+rs.reduce((t,r)=>t+(r.x.os_periodos||[]).length,0)+' períodos</span></td></tr>'+rs.map(linhaOS).join('')).join('')
     +(porLer.length?'<tr class="semOS"><td colspan="5" style="background:#FFF1BF;color:#5C4A00;font-weight:700;padding:7px 12px">OS por ler <span style="font-weight:400">· '+porLer.length+' PDF com n.º de OS que ainda não está criada</span> <button class="sm pri" id="loTodas" style="margin-left:8px">Ler todas</button></td></tr>':'')
@@ -2247,6 +2289,7 @@ async function docsObra(o){
   el.querySelectorAll('[data-eat]').forEach(b=>b.onclick=async()=>{try{await ok(sb.from('obra_esquemas').delete().eq('obra_id',o.id).eq('esquema_id',b.dataset.eat));refaz()}catch(e){aviso(erroTxt(e),true)}});
   el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>periodosOS(OSLISTA.find(x=>x.id===b.dataset.op),refaz));
   el.querySelectorAll('[data-pdt]').forEach(b=>b.onclick=()=>criaPDT(o,OSLISTA.find(x=>x.id===b.dataset.pdt),refaz));
+  el.querySelectorAll('[data-pdc]').forEach(b=>b.onclick=()=>pdtCopiaDe(o,OSLISTA.find(x=>x.id===b.dataset.pdc),refaz));
   pdtLiga(el,o,refaz);if(DOCCAT==='pti'||DOCCAT==='ped')piLiga(el,o,refaz);if(DOCCAT==='pt')ptLiga(el,o,refaz);if(DOCCAT==='pdia')ptDiarioLiga(el,o);
   el.querySelectorAll('[data-od]').forEach(b=>b.onclick=async()=>{const x=OSLISTA.find(y=>y.id===b.dataset.od);
     if(!await confirmar('Apagar a OS '+x.numero+' e os seus períodos? O ficheiro da OS não é apagado.','Apagar'))return;
@@ -2900,14 +2943,25 @@ async function pdtEdita(o,r,fim){const os=OSLISTA.find(x=>String(x.numero)===Str
 function pdtTabela(){
   if(!PDTS.length)return '<p class="hint" style="margin:14px">Ainda não há PDT criados. Em «Ordens de serviço» usa «Criar PDT» na OS.</p>';
   return '<table><thead><tr><th>Dia</th><th>OS</th><th>PDT</th><th></th></tr></thead><tbody>'+PDTS.map(r=>'<tr><td>'+esc(r.dados.dia.k)+'</td><td class="mono">'+esc(r.numero_os)+'</td><td>'+esc(pdtNome(r))+'<br><span class="hint">'+esc((r.dados.dia.p||[]).join(' e '))+'</span></td>'
-    +'<td class="ac"><button data-pv="'+r.id+'">Ver</button><button data-pw="'+r.id+'">Exportar</button><button class="perigo" data-px="'+r.id+'">Apagar</button></td></tr>').join('')+'</tbody></table>'}
+    +'<td class="ac"><button data-pv="'+r.id+'">Ver</button><button data-pc="'+r.id+'" title="Faz um PDT novo para outra OS com esta informação">Copiar para OS…</button><button data-pw="'+r.id+'">Exportar</button><button class="perigo" data-px="'+r.id+'">Apagar</button></td></tr>').join('')+'</tbody></table>'}
 function pdtLiga(el,o,fim){
   const R=b=>PDTS.find(x=>x.id===b.dataset[Object.keys(b.dataset)[0]]);
   el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>pdtVer(o,R(b),fim));
   el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>pdtEdita(o,R(b),fim));
+  el.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>pdtCopiaPara(o,R(b),fim));
   el.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const r=R(b);pdtExportaDlg(()=>pdtNome(r),()=>pdtBuf(r),()=>pdtAnexosPng(r.dados.annex,r.numero_os,r.dados.dia.k,6000))});
   el.querySelectorAll('[data-px]').forEach(b=>b.onclick=async()=>{const r=R(b);if(!await confirmar('Apagar o '+pdtNome(r)+'?','Apagar'))return;try{await ok(sb.from('pdts').delete().eq('id',r.id));aviso('PDT apagado.');fim&&fim()}catch(e){aviso(erroTxt(e),true)}})}
-async function criaPDT(o,os,fim,ed){
+/* PDT por cópia: a OS e os dias vêm da OS escolhida; o resto vem do PDT escolhido */
+const pdtOSOp=()=>OSLISTA.slice().sort((a,b)=>+b.numero-+a.numero).map(x=>{const n=diasOS(x).length;return {v:x.id,t:'OS '+x.numero+(x.semana?' · semana '+x.semana:'')+' · '+n+' dia'+(n===1?'':'s')}});
+async function pdtCopiaPara(o,r,fim){
+  if(!OSLISTA.length){aviso('Ainda não há OS nesta obra.',true);return}
+  const v=await formulario('Copiar '+pdtNome(r),[{tipo:'aviso',texto:'Escolhe a OS do novo PDT. Os dias vêm dessa OS; tudo o resto (frentes, limites, aparelhos, terras, pessoal, máquinas, SCPVI, contactos e esquemas anexos) vem deste PDT. Podes alterar antes de criar.'},{id:'os',tipo:'select',rotulo:'OS',opcoes:pdtOSOp()}],'Continuar');
+  if(!v)return;const os=OSLISTA.find(x=>x.id===v.os);if(os)criaPDT(o,os,fim,null,r)}
+async function pdtCopiaDe(o,os,fim){
+  if(!PDTS.length){aviso('Ainda não há PDT para copiar.',true);return}
+  const v=await formulario('PDT por cópia · OS '+os.numero,[{tipo:'aviso',texto:'Escolhe o PDT a copiar. Os dias vêm da OS '+os.numero+'; tudo o resto vem do PDT escolhido. Podes alterar antes de criar.'},{id:'r',tipo:'select',rotulo:'Copiar de',opcoes:PDTS.map(r=>({v:r.id,t:pdtNome(r)+' · '+(r.dados.dia.p||[]).join(' e ')}))}],'Continuar');
+  if(!v)return;const r=PDTS.find(x=>x.id===v.r);if(r)criaPDT(o,os,fim,null,r)}
+async function criaPDT(o,os,fim,ed,cp){
   const w=janela((ed?'Editar PDT · ':'PDT · ')+'OS '+os.numero,true);w.corpo.innerHTML='<p class="hint">A preparar…</p>';
   let mod,base,oc=null,esqs=[];
   try{
@@ -2916,7 +2970,7 @@ async function criaPDT(o,os,fim,ed){
       if(!admin()){w.corpo.innerHTML='<p class="msg e">Falta carregar o modelo do PDT. Pede a um administrador.</p>';return}
       w.corpo.innerHTML='<p>Falta o modelo do PDT (o teu «PDT MODELO.docx»). Carrega-o uma vez: fica guardado só na tua organização.</p><p><input type="file" id="pdMod" accept=".docx"></p>';
       $('#pdMod',w.corpo).onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await sb.storage.from('documentos').upload(PDTMOD(),f,{upsert:true,contentType:f.type||'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
-        if(r.error){aviso(erroTxt(r.error),true);return}w.fecha();aviso('Modelo guardado.');criaPDT(o,os,fim,ed)};return}
+        if(r.error){aviso(erroTxt(r.error),true);return}w.fecha();aviso('Modelo guardado.');criaPDT(o,os,fim,ed,cp)};return}
     base=await pdtBaseGet(o.id);
     if(!ed){esqs=await pdtSinais(o.id);
       const f=(DOCCACHE.t||[]).find(x=>x.cat==='os'&&x.os===String(os.numero)&&/\.pdf$/i.test(x.nome));
@@ -2924,6 +2978,7 @@ async function criaPDT(o,os,fim,ed){
   }catch(e){w.corpo.innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
   let F,aviso0='';
   if(ed)F=Object.assign({},ed.dados.F);
+  else if(cp)F=JSON.parse(JSON.stringify(cp.dados.F));
   else{
     oc=oc||(aviso0='<p class="msg e">Não encontrei o PDF desta OS nos documentos: preenche à mão o que falta.</p>',{tipo:'',interdicao:'',corte:'',aparelhos:[],postes:[],protTrans:'',agentes:[],chefe:[]});
     const lim=[['','','','',''],['','','','','']],it=oc.interdicao||'';
@@ -2934,7 +2989,7 @@ async function criaPDT(o,os,fim,ed){
     const X=pdtOSTrab(oc,nt);
     F={trab:nt,ent:X.ent,ms1:oc.interdicao,ms2:oc.corte,lim,ap:(oc.aparelhos||[]).join('\n'),po:'',pt:oc.protTrans,
       fr:base.frentes||'',te:base.terra||'',pe:base.pessoal||'',ma:base.maquinas||X.ma,sc:base.scpvi||'',co:base.coord||'',ct:X.ct}}
-  const dias=ed?[ed.dados.dia]:diasOS(os);w.fecha();pdtEditor(o,os,fim,ed,F,dias,mod,ed?null:Object.assign(oc||{},{baseMa:!!base.maquinas}))}
+  const dias=ed?[ed.dados.dia]:diasOS(os);w.fecha();pdtEditor(o,os,fim,ed,F,dias,mod,ed?null:Object.assign(oc||{},{baseMa:!!base.maquinas}),cp)}
 /* o que muda com o trabalho escolhido: entidade executante, chefe dos trabalhos nos contactos e meios ferroviários */
 function pdtOSTrab(oc,n){
   oc=oc||{};const ch=(oc.chefe||[]).filter(c=>!n||String(c.Trb)===String(n)),tr=(oc.trabalhos||[]).find(t=>String(t.n)===String(n));
@@ -2952,7 +3007,7 @@ const PDTCOLS={
   sc:[['Nº',1],['Localização',4],['Resp. colocação',3],['Resp. retirada',3]]};
 const PDTMAX={lim:12,ap:24,fr:6,te:8,pe:8,ma:8,sc:8};
 const pdtLinhas=(txt)=>pdtCampos(txt);
-function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
+function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
   const G={};
   const zip=(a,b)=>{const A=String(a||'').split('\n'),B=String(b||'').split('\n'),n=Math.max(A.length,B.length),r=[];for(let i=0;i<n;i++)r.push([(A[i]||'').trim(),(B[i]||'').trim()]);return r.filter(x=>x[0]||x[1])};
   G.ap=zip(F.ap,F.po);['fr','te','pe','ma','sc'].forEach(k=>G[k]=pdtLinhas(F[k]).map(r=>{const n=PDTCOLS[k].length;while(r.length<n)r.push('');return r.slice(0,n)}));
@@ -2969,7 +3024,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
    +'#pdtEd textarea{font-size:13px}#pdtEd .tb{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule);background:var(--sheet);flex-wrap:wrap}#pdtEd .tb b{font-size:14px}#pdtEd .sp{flex:1}'
    +'#pdtEd .cs{display:grid;grid-template-columns:minmax(400px,46%) 1fr;flex:1;min-height:0}#pdtEd .cf{overflow:auto;padding:12px 14px}#pdtEd .cw{display:flex;flex-direction:column;min-height:0;min-width:0}#pdtEd .cp{overflow:auto;background:#6b6f76;position:relative;flex:1;min-height:0}'
    +'@media(max-width:900px){#pdtEd .cs{grid-template-columns:1fr}#pdtEd .cs[data-m="f"] .cw,#pdtEd .cs[data-m="p"] .cf{display:none}}</style>'
-   +'<div class="tb"><b>'+(ed?'Editar PDT':'Novo PDT')+' · OS '+esc(os.numero)+'</b><span id="pdSt" class="hint"></span><span class="sp"></span>'
+   +'<div class="tb"><b>'+(ed?'Editar PDT':'Novo PDT')+' · OS '+esc(os.numero)+(cp?' <span class="hint" style="font-weight:400">(cópia de '+esc(pdtNome(cp))+')</span>':'')+'</b><span id="pdSt" class="hint"></span><span class="sp"></span>'
    +'<span id="pdTabs" style="display:inline-flex;gap:4px"><button class="sm pri" data-tab="pdt">PDT</button><button class="sm" data-tab="os">OS</button><button class="sm" data-tab="sin">Sinalização</button><button class="sm" data-tab="ele">Elétrico</button><button class="sm" data-tab="cert">Certificados</button></span>'
    +'<button id="pdMob" class="sm" style="display:none">Pré-visualizar</button><button class="sm" id="pdZm">−</button><button class="sm" id="pdZf">Ajustar</button><button class="sm" id="pdZp">+</button><button class="sm" id="pdAmp" title="Esconde o formulário e mostra só o PDT">Só PDT</button><button class="sm" id="pdP1">Pág. 1</button><button class="sm" id="pdP2">Pág. 2</button>'
    +'<button id="pdExp">Exportar</button><button class="pri" id="pdOk">'+(ed?'Guardar':'Criar PDT')+'</button><button id="pdX">Fechar</button></div>'
@@ -3092,7 +3147,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc){
 
   /* marcador do esquema elétrico (anexo do PDT) */
   const axNovo=()=>({path:'',nome:'',page:1,marks:[],on:true,cfg:pdtCfg({})});
-  const AXS=(()=>{const tem=r=>pdtAxs(r.dados.annex).length;const src=ed?ed.dados.annex:((PDTS.find(r=>String(r.numero_os)===String(os.numero)&&tem(r))||{dados:{}}).dados.annex);
+  const AXS=(()=>{const tem=r=>pdtAxs(r.dados.annex).length;const src=ed?ed.dados.annex:cp?cp.dados.annex:((PDTS.find(r=>String(r.numero_os)===String(os.numero)&&tem(r))||{dados:{}}).dados.annex);
     const L=JSON.parse(JSON.stringify(pdtAxs(src)));L.forEach(a=>{a.cfg=pdtCfg(a.cfg);if(a.on===undefined)a.on=true});return L.length?L:[axNovo()]})();
   let axi=0,AX=AXS[0];
   const axSave=()=>{const L=AXS.filter(a=>a.path&&a.on).map(a=>({path:a.path,nome:a.nome,page:a.page||1,marks:a.marks,cfg:a.cfg,on:true}));return L.length?L:null};
@@ -3475,6 +3530,7 @@ async function defineConvite(){
 (async()=>{ if(/type=invite/.test(location.hash)){ try{ await defineConvite() }catch(e){} } arranca() })();
 </script>
 <script src="projeto.js?v=20261214j"></script>
+<script src="sgr.js?v=20261214a"></script>
 <script src="interdicoes-pasta.js?v=20261214c"></script>
 </body>
 </html>

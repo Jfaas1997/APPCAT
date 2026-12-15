@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261214m';
+const APPV = '20261215a';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -55,6 +55,7 @@ const PAPEL = { administrador: 'Administrador', diretor: 'Diretor de obra', enca
 
 /* ---------- ícones (traço) ---------- */
 const I = {
+  sgr: '<rect x="1.5" y="5" width="21" height="14" rx="2.5"/><text x="12" y="15.3" text-anchor="middle" font-size="7.6" font-weight="700" stroke="none" fill="currentColor" font-family="system-ui,sans-serif" letter-spacing=".2">SGR</text>',
   dash: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', home: 'M3 11l9-8 9 8M5 10v10h14V10',
   cal: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', fact: 'M3 21V10l6 4V10l6 4V4h6v17z',
@@ -76,7 +77,7 @@ const I = {
   moon: 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z', chev: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', down: 'M6 9l6 6 6-6',
   x: 'M6 6l12 12M18 6L6 18', cart: 'M3 4h2l2.4 11h11.2L21 7H6.2M9 20.5a1 1 0 100-2 1 1 0 000 2zM18 20.5a1 1 0 100-2 1 1 0 000 2z', pin: 'M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z', menu: 'M3 6h18M3 12h18M3 18h18', sair: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', ext: 'M14 3h7v7M21 3l-9 9M19 14v6H4V5h6'
 };
-const ico = (k, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (I[k] || I.list) + '"/></svg>';
+const ico = (k, c) => { const d = I[k] || I.list; return '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (d[0] === '<' ? d : '<path d="' + d + '"/>') + '</svg>' };
 
 /* ---------- mapa da aplicação ---------- */
 const APPF = { mat: 'materiais', prod: 'producao', med: 'medicao', cons: 'consolas', rct: 'rct' };
@@ -91,7 +92,7 @@ const MOD = {
   prod: { n: 'Produção', ic: 'fact', off: 'prod', app: 'prod', g: [['Obra', [['res', 'Resumo', 'dash'], ['pd', 'Partes diárias', 'file'], ['int', 'Interdições', 'clock']]], ['Equipa', [['rec', 'MO e EQ', 'users'], ['pto', 'Ponto', 'cal']]], ['Produção', [['map', 'Mapa de produção', 'grid'], ['art', 'Artigos do contrato', 'list'], ['pla', 'Plano', 'linha'], ['sr', 'Sem rubrica', 'flag']]], ['Faturação', [['aut', 'Autos', 'rec'], ['ana', 'Análise', 'bars'], ['mat', 'Materiais', 'box']]], ['Ambiente', [['amb', 'Resíduos', 'leaf']]]] },
   cons: { n: 'Dimensionamento CAT', ic: 'calc', off: 'cons', app: 'cons', livre: 1, g: [['Cálculo', [['obra', 'Obra', 'home'], ['estr', 'Estruturas da obra', 'poste'], ['consola', 'Consolas', 'calc'], ['poste', 'Postes', 'poste'], ['portico', 'Pórticos', 'portico'], ['rigido', 'Pórticos rígidos', 'portico'], ['caderno', 'Caderno', 'book']]]] }
 };
-const BIB = [['normas', 'Normas', 'Normas IP e especificações técnicas', 'file'], ['desenhos', 'Catálogo e desenhos', 'Peças, montagens e desenhos tipo', 'grid'], ['esq', 'Esquemas', 'Esquemas elétricos e de sinalização', 'linha'], ['livro', 'Livro de instruções', 'Como usar a aplicação', 'book']];
+const BIB = [['normas', 'Normas', 'Normas IP e especificações técnicas', 'file'], ['desenhos', 'Catálogo e desenhos', 'Peças, montagens e desenhos tipo', 'grid'], ['esq', 'Esquemas', 'Esquemas elétricos e de sinalização', 'linha'], ['sgr', 'SGR', 'Rubricas da IP e dicionário (Catenária)', 'sgr'], ['livro', 'Livro de instruções', 'Como usar a aplicação', 'book']];
 
 /* ---------- estado ---------- */
 const S = { eu: null, obras: [], obra: null, mod: null, livre: false, sel: null, av: {}, nAv: 0 };
@@ -107,11 +108,11 @@ function menuObra(o) {
   if (ger() && m('pla')) obra.push({ k: 'pla', n: 'Planeamento', ic: 'cal', mod: 'pla' });
   if (m('prod')) obra.push({ k: 'prod', n: MOD.prod.n, ic: MOD.prod.ic, mod: 'prod' });
   if (m('cmp')) obra.push({ k: 'cmp', n: MOD.cmp.n, ic: MOD.cmp.ic, mod: 'cmp' });
+  if (m('mat')) obra.push({ k: 'mat', n: MOD.mat.n, ic: MOD.mat.ic, mod: 'mat' });
   if (ger()) obra.push({ k: 'qsa', n: 'Qualidade, Seg. e Amb.', ic: 'check', a: { c: 'qsa' } });
   if (ger() && m('proj')) obra.push({ k: 'proj', n: 'Projeto', ic: 'pasta', mod: 'proj' });
-  if (ger() && !off('linha', o)) obra.push({ k: 'linha', n: 'Linha', ic: 'linha', a: { c: 'linha' } });
-  const apps = ['med', 'rct', 'mat', 'cons'].filter(k => m(k) && (ger() || !['med', 'rct', 'cons'].includes(k))).map(k => ({ k, n: MOD[k].n, ic: MOD[k].ic, mod: k }));
-  return [['Obra', obra], ['Aplicações', apps]];
+  const apps = ['med', 'rct', 'cons'].filter(k => m(k) && ger()).map(k => ({ k, n: MOD[k].n, ic: MOD[k].ic, mod: k }));
+  return [['Obra', obra]].concat(apps.length ? [['Aplicações', apps]] : []);
 }
 function menuOrg() {
   const g = [['Geral', [{ k: 'obras', n: 'Todas as obras', ic: 'obras', a: { c: 'obras' } }]]];
