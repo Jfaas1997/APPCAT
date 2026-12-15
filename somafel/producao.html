@@ -1263,7 +1263,7 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 <div id="pdImpV" class="modalOverlay" hidden><div class="modalBox" id="pdImpVBox" style="max-width:760px"></div></div>
 <div id="qsaSel" class="modalOverlay" hidden><div class="modalBox" id="qsaSelBox" style="max-width:860px"></div></div>
 <div id="selModal" class="modalOverlay" hidden><div class="modalBox" id="selModalBox"></div></div>
-<div id="rubSel" class="modalOverlay" hidden><div class="modalBox" id="rubSelBox" style="max-width:900px"></div></div>
+<div id="rubSel" class="modalOverlay" hidden><div class="modalBox" id="rubSelBox" style="max-width:min(1500px,96vw);width:96vw;height:90vh;max-height:90vh;display:flex;flex-direction:column"></div></div>
 <div id="rubricaModal" class="modalOverlay" hidden><div class="modalBox rmBig" id="rubricaModalBox"></div></div>
 
 <script src="xlsx.full.min.js"></script>
@@ -2617,12 +2617,12 @@ function rubItens(p){
 function rubListaHtml(p){
   var it=rubItens(p);
   if(!it.length)return '<div class="empty">'+(ST.art.length?'Nenhuma rubrica com este filtro.':'Ainda não há rubricas do contrato. Importa o mapa de quantidades em «Artigos».')+'</div>';
-  var h='<table><thead><tr><th style="width:110px">N.º Art.º</th><th>Designação</th><th style="width:170px">Origem</th><th class="w1">Un.</th><th class="num">Contrato</th><th class="num">Executado</th><th class="num">Saldo</th></tr></thead><tbody>';
+  var h='<table class="rubT" style="table-layout:fixed;width:100%"><colgroup><col style="width:130px"><col><col style="width:150px"><col style="width:56px"><col style="width:90px"><col style="width:90px"><col style="width:90px"></colgroup><thead><tr><th>N.º Art.º</th><th>Designação</th><th>Origem</th><th>Un.</th><th class="num">Contrato</th><th class="num">Executado</th><th class="num">Saldo</th></tr></thead><tbody>';
   var CM=capMapa(), CV={};
   it.slice(0,300).forEach(function(r){
     var a=r.a;
     h+=capCabecalhos(a.cod,CM,CV,7);
-    h+='<tr data-rubsel="'+esc(a.cod)+'|'+esc(r.o)+'" style="cursor:pointer"><td class="mono"><b>'+esc(a.cod)+'</b></td><td>'+esc(a.des)+'</td><td>'+origemChip(r.o,a)+'</td><td class="mono">'+esc(a.un)+'</td>'+
+    h+='<tr data-rubsel="'+esc(a.cod)+'|'+esc(r.o)+'" style="cursor:pointer"><td class="mono" style="vertical-align:top"><b>'+esc(a.cod)+'</b></td><td style="white-space:normal;line-height:1.35">'+esc(a.des)+'</td><td>'+origemChip(r.o,a)+'</td><td class="mono">'+esc(a.un)+'</td>'+
        '<td class="num mono">'+qtf(a.qt)+'</td><td class="num mono">'+qtf(r.ex)+'</td><td class="num mono" style="'+(r.saldo<-1e-9?'color:var(--bad,#b00020)':'')+'">'+qtf(r.saldo)+'</td></tr>';
   });
   h+='</tbody></table>';
@@ -2643,7 +2643,7 @@ function renderRubSel(){
     '<div class="selbar"><input type="search" id="rubQ" placeholder="Procurar por código ou palavras da designação…" value="'+esc(rubSel.q||'')+'" style="flex:1;min-width:200px" autocomplete="off">'+
     (oks.length>1?'<select id="rubOrig"><option value="">Contrato e adicionais</option>'+oks.map(function(o){ return '<option value="'+esc(o)+'"'+(o===rubSel.orig?' selected':'')+'>'+esc(origemNome(o))+'</option>' }).join('')+'</select>':'')+
     '<select id="rubCap"><option value="">Todos os capítulos</option>'+Object.keys(caps).sort(naturalCmp).map(function(c){ var d=capDes(c); return '<option value="'+esc(c)+'"'+(c===rubSel.cap?' selected':'')+'>'+esc(c+(d?' — '+d:''))+'</option>' }).join('')+'</select></div>'+
-    '<div id="rubList" style="max-height:60vh;overflow:auto">'+rubListaHtml(p)+'</div>';
+    '<div id="rubList" style="flex:1;min-height:0;overflow:auto">'+rubListaHtml(p)+'</div>';
   $('#rubSelBox').innerHTML=h;
 }
 (function(){

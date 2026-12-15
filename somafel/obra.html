@@ -109,6 +109,9 @@ button.min.on{background:var(--okbg);color:var(--ok);border-color:transparent;fo
 .dsn{min-height:44px;width:52px;padding:0;display:grid;place-items:center;flex:none;background:var(--soft)}
 .fotos button.fth{position:static;width:100%;height:100%;padding:0;border:0;border-radius:10px;background:var(--soft);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden}.fth img{width:100%;height:100%;object-fit:cover}
 .fotos .fpo{position:absolute;left:2px;right:2px;bottom:2px;min-height:0;padding:2px 4px;font-size:12px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;border:0;width:auto}
+.folha.grande{align-items:stretch}.folha.grande .fin{max-width:none;max-height:none;height:calc(100% - 24px - env(safe-area-inset-top));margin-top:calc(24px + env(safe-area-inset-top));display:flex;flex-direction:column}
+.rfl{flex:1;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px}.rfi{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;padding:12px 14px;min-height:56px}.rfd{font-size:16px;line-height:1.35;white-space:normal}.rfc{font-size:12px;color:var(--muted)}
+@media (min-width:700px){.folha.grande .fin{max-width:900px;margin:40px auto;height:calc(100% - 80px);border-radius:16px}}
 .folha{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.folha .fin{background:var(--sheet);width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
 
 </style>
@@ -336,7 +339,12 @@ function vObra(){
     $('#vv').onclick=()=>{S.obra=null;S.saiuObra=true;vai('home')};document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));return}
   const T=[['ints','Interdições','Hoje e seguintes'],['os','Ordens de serviço','Com e sem parte'],['plano','Plano diário','Dia a dia'],['esq','PDT e esquemas','Elétricos e sinalização'],['proj','Documentos','Projeto e preparações'],['fotos','Fotos','Escolhidas no OneDrive']];
   let h=voltaObras()+'<h2>'+esc(ob.nome)+'</h2><p class="sub">Centro de custo '+esc(ob.centro_custo)+'</p><div class="mos">'+T.map(t=>'<button class="mo" data-vv="'+t[0]+'"><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+(podeReg(ob.id)?'<button class="mo" id="mex"><b>Registar executado</b><small>Por poste e montagem</small></button>':'')+'</div>';
+  h+='<div class="sec">Partilhar</div><div class="card"><div class="lin" style="border:0;padding:0"><div class="t"><b>Enviar o link da app</b><small>Para um colega instalar a app no telemóvel.</small></div></div><div class="duas" style="margin-top:8px"><button id="lkW">WhatsApp</button>'+(navigator.share?'<button id="lkS">Partilhar…</button>':'<button id="lkC">Copiar</button>')+'</div></div>';
   $('#m').innerHTML=h; ligaVoltaObras();
+  const lkTxt=()=>'Olá, esta é a app da Somafel: '+new URL('./',location.href).href+'\nEntra com o email e a palavra-passe que o administrador te deu. Se não souberes a palavra-passe, carrega em «Esqueci-me da palavra-passe».\nNo telemóvel: abre o link e escolhe «Adicionar ao ecrã principal» para ficar como uma app.';
+  $('#lkW').onclick=()=>{ location.href='https://wa.me/?text='+encodeURIComponent(lkTxt()) };
+  if($('#lkS'))$('#lkS').onclick=async()=>{ try{ await navigator.share({title:'App da Somafel',text:lkTxt()}) }catch(e){} };
+  if($('#lkC'))$('#lkC').onclick=async()=>{ try{ await navigator.clipboard.writeText(lkTxt()); aviso('Link copiado.') }catch(e){ aviso('Não consegui copiar.',true) } };
   if($('#mex'))$('#mex').onclick=()=>{S.execTar=null;S.execPoste=null;vai('exec',ob.id)};
   document.querySelectorAll('.mo[data-vv]').forEach(b=>b.onclick=()=>vai(b.dataset.vv,ob.id));
 }
@@ -894,10 +902,10 @@ async function vNova(){
     $('#nen').onclick=envia };
   const escolheRub=p=>{ const arts=(PR.art||[]).filter(a=>!P.tipo||a.t===P.tipo||!(PR.art||[]).some(x=>x.t===P.tipo));
     if(!arts.length){ aviso('A lista de rubricas aparece depois de a Produção ser aberta no PC.',true); return }
-    const w=document.createElement('div'); w.className='folha'; w.innerHTML='<div class="fin"><div class="lin" style="border:0"><div class="t"><b>Rubrica · poste '+esc(p)+'</b></div><button class="x" id="rfX" aria-label="Fechar">×</button></div><input id="rfq" type="search" placeholder="Código ou designação"><div id="rfl" style="max-height:50vh;overflow:auto;margin-top:8px"></div><label for="rfn">Quantidade</label><input id="rfn" inputmode="decimal" value="1"></div>';
+    const w=document.createElement('div'); w.className='folha grande'; w.innerHTML='<div class="fin"><div class="lin" style="border:0;padding-top:0"><div class="t"><b style="font-size:17px">Rubrica · poste '+esc(p)+'</b><small>Escolhe a quantidade e toca na rubrica.</small></div><button class="x" id="rfX" aria-label="Fechar">×</button></div><div class="add"><input id="rfq" type="search" placeholder="Procurar por código ou designação"><input id="rfn" inputmode="decimal" value="1" aria-label="Quantidade" style="width:90px;text-align:right"></div><div id="rfl" class="rfl"></div></div>';
     document.body.appendChild(w); const fecha=()=>w.remove(); w.querySelector('#rfX').onclick=fecha; w.onclick=e=>{ if(e.target===w)fecha() };
-    const lis=()=>{ const q=semAc(w.querySelector('#rfq').value).split(/\s+/).filter(Boolean), v=arts.filter(a=>q.every(t=>semAc(a.c+' '+a.d).includes(t))).slice(0,80);
-      w.querySelector('#rfl').innerHTML=v.map((a,i)=>'<div class="lin" data-ra="'+i+'" style="cursor:pointer"><div class="t"><b class="mono">'+esc(a.c)+'</b><small>'+esc(a.d)+(a.u?' · '+esc(a.u):'')+'</small></div></div>').join('')||'<p class="hint">Nada encontrado.</p>';
+    const lis=()=>{ const q=semAc(w.querySelector('#rfq').value).split(/\s+/).filter(Boolean), v=arts.filter(a=>q.every(t=>semAc(a.c+' '+a.d).includes(t))).slice(0,200);
+      w.querySelector('#rfl').innerHTML=v.map((a,i)=>'<button class="rfi" data-ra="'+i+'"><span class="rfd">'+esc(a.d||'(sem designação)')+'</span><span class="rfc mono">'+esc(a.c)+(a.u?' · '+esc(a.u):'')+'</span></button>').join('')||'<p class="hint">Nada encontrado.</p>';
       w.querySelectorAll('[data-ra]').forEach(r=>r.onclick=()=>{ const a=v[+r.dataset.ra], q=parseFloat(String(w.querySelector('#rfn').value).replace(',','.'))||0; if(!(q>0)){ aviso('Indica a quantidade.',true); return }
         P.trab.push({p,rub:a.c,o:a.o,rd:a.d,qt:q}); fecha(); muda(); pinta() }) };
     w.querySelector('#rfq').oninput=lis; lis(); setTimeout(()=>w.querySelector('#rfq').focus(),50) };
