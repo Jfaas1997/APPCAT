@@ -4085,7 +4085,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   vista=b.dataset.v;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelector('main').classList.toggle('vres',vista==='res');
-  document.querySelector('main').classList.toggle('vlan',vista==='lanco'); /* nos lanços a lista de estruturas não faz falta */
+  document.querySelector('main').classList.toggle('vlan',vista!=='lista'&&vista!=='res'); /* a lista de estruturas só aparece no separador Estrutura */
   $('#vResumo').style.display=vista==='res'?'':'none';
   $('#vLista').style.display=vista==='lista'?'':'none';
   $('#vGrelha').style.display=vista==='grelha'?'flex':'none';
