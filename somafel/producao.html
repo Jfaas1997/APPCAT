@@ -349,6 +349,33 @@ td .chip{margin-right:5px}
 .modalBox{background:var(--sheet);border-radius:6px;max-width:680px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .modalBox h3{margin:0 0 2px;font-size:16px}
 .modalBox.rmBig{max-width:1080px;max-height:92vh}
+:root{--rmFat:#2E9D5B;--rmAuto:#F9D115;--rmPor:#E59A2E}
+.modalOverlay.rmPg{background:var(--paper,#F4F5F7);padding:0;align-items:stretch;justify-content:stretch;z-index:70}
+.rmPg .modalBox.rmBig{max-width:none;max-height:none;width:100%;height:100%;border-radius:0;box-shadow:none;padding:0;display:flex;overflow:hidden;background:var(--paper,#F4F5F7)}
+.rmMain{flex:1;min-width:0;overflow:auto;padding:16px 22px 28px}
+.rmTop{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}.rmTop h3{margin:0;font-size:20px}.rmTop .hint{margin-top:4px}.rmVolta{white-space:nowrap}
+.rmSec{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.rmSh{display:flex;gap:10px;align-items:baseline;margin-bottom:10px;flex-wrap:wrap}.rmSh b{font-size:14.5px}
+.rmBarra{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--soft)}.rmBarra>div{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#12161C;white-space:nowrap;overflow:hidden}
+.rmKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.rmKpis>div{border-left:4px solid var(--rule);padding:2px 0 2px 10px}
+.rmKpis small{display:block;color:var(--muted);font-size:11.5px}.rmKpis b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.rmKpis span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rmSec .rmDif{margin:10px 0 0}
+.rmAuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.rmAut{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);padding:9px 11px;font-weight:400}.rmAut.on{border:2px solid var(--brand);padding:8px 10px}
+.rmAut b.mono{font-size:16px}.rmAut span.mono{font-size:12px;color:var(--muted)}.rmAut small{font-size:11.5px;color:var(--muted)}
+.rmLancS{padding:12px 0 0}.rmLancS>.rmSh,.rmLancS>.empty{padding:0 14px}
+.rmGrp{display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:0;border-top:1px solid var(--rule);border-radius:0;background:var(--soft);padding:8px 14px;font-weight:400}
+.rmGrp .rmSeta{width:12px;color:var(--muted)}.rmGrp .rmGv{width:110px;text-align:right;font-weight:600}
+.rmLt{width:100%;margin:0}.rmLt td{padding:6px 10px}.rmLt td:first-child{padding-left:36px;width:100px}
+tr.rmLin{cursor:pointer}tr.rmLin:hover td{background:var(--hl,rgba(249,209,21,.08))}tr.rmLin.on td{background:color-mix(in srgb,var(--brand) 16%,transparent)}tr.rmLin.on td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
+.rmPb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--soft)}.rmPb i{display:block;height:100%}
+.rmNovoBox{border-top:1px solid var(--rule);padding:10px 14px 14px}
+.rmPdPrev{width:380px;flex:none;border-left:1px solid var(--rule);background:var(--sheet);overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.rmPh{display:flex;align-items:center;gap:8px}.rmPh b{display:block;font-size:15px}.rmPh button{margin-left:auto}
+.rmPdFolha{border:1px solid var(--rule);border-radius:8px;background:var(--soft);padding:12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.rmPf1{display:flex;justify-content:space-between}.rmPf2{border-top:1px solid var(--rule);padding-top:6px;font-weight:600}
+.rmPl{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:6px;padding:3px 5px;border-radius:5px}.rmPl.on{background:color-mix(in srgb,var(--brand) 30%,transparent);font-weight:600}
+@media (max-width:1100px){.rmPdPrev{position:absolute;right:0;top:0;bottom:0;box-shadow:-8px 0 24px rgba(0,0,0,.15)}.rmKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rmRes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 4px}
 .rmRes>div{border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--soft)}
 .rmRes>div.hi{border-color:var(--brand);background:var(--sheet);box-shadow:inset 3px 0 0 var(--brand)}
@@ -4476,7 +4503,7 @@ function jaNoPoste(cod,origem,pk,fora){
   return t;
 }
 function postePctTxt(q){ return Math.round(q*1000)/10+' %' }
-var rmTab='postes', rmFil='', rmPBusca='', rmPData='';
+var rmTab='postes', rmFil='', rmPBusca='', rmPData='', rmNovo=false, rmSel=null, rmAutoF='', rmGrp={};
 var lancEdit=null; /* {pdId,ix} do lançamento em correção na ficha da rubrica */
 function parseLotePostes(txt,qtPad){
   var out=[];
@@ -4491,9 +4518,22 @@ function parseLotePostes(txt,qtPad){
   });
   return out;
 }
+/* pré-visualização da parte diária do lançamento escolhido, com a linha desta rubrica destacada */
+function rmPdPrevHtml(a){ if(!rmSel)return ''; var pd=porId(ST.pd,rmSel.pd); if(!pd){ rmSel=null; return '' }
+  var lin=(pd.lin||[]).map(function(l,i){ var r=look(l.cod,l.origem), on=i===rmSel.ix;
+    return '<div class="rmPl'+(on?' on':'')+'"><span class="mono">'+esc(l.cod)+'</span><span>'+esc((r&&r.des)||l.des||'')+(l.pki?' · <span class="mono">'+esc(l.pki)+(l.pkf?' → '+esc(l.pkf):'')+'</span>':'')+'</span><span class="mono">'+qtf(l.qt)+' '+esc((r&&r.un)||l.un||'')+'</span></div>' }).join('');
+  var bl=pdBloq(pd);
+  return '<aside class="rmPdPrev"><div class="rmPh"><div><small class="hint">Parte diária do lançamento</small><b>'+esc(tipoNome(pd.tipo))+' '+esc(pd.num||'')+' · '+esc(ptbr(pd.data))+'</b></div><button id="rmPdX" aria-label="Fechar a pré-visualização">×</button></div>'+
+    '<div class="rmPdFolha"><div class="rmPf1"><b>PARTE DIÁRIA '+esc(pd.num||'')+'</b><span class="mono">'+esc(ptbr(pd.data))+'</span></div>'+
+    '<div class="hint">'+esc(tipoNome(pd.tipo))+(pd.equipa?' · '+esc(pd.equipa):'')+(pd.turno?' · '+esc(pd.turno):'')+' · auto de '+esc(mesNome(autoDe(pd.data)))+'</div>'+
+    '<div class="rmPf2">Trabalhos executados</div>'+(lin||'<div class="hint">Sem linhas.</div>')+
+    (pd.obs?'<div class="hint" style="border-top:1px solid var(--rule);padding-top:6px">'+esc(pd.obs)+'</div>':'')+
+    '<div class="hint">'+(bl?'🔒 impressa e bloqueada':'aberta · pode ser corrigida')+'</div></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="rmPdAbre">Abrir a parte diária</button></div>'+
+    '<div class="hint">A linha desta rubrica está destacada.</div></aside>' }
 function renderRubricaModal(){
   var ov=$('#rubricaModal'); if(!ov)return;
-  if(!rubricaAberta){ ov.hidden=true; lancEdit=null; return }
+  if(!rubricaAberta){ ov.hidden=true; ov.classList.remove('rmPg'); lancEdit=null; rmSel=null; rmNovo=false; rmAutoF=''; rmGrp={}; return }
   var a=look(rubricaAberta.cod,rubricaAberta.origem);
   if(!a){ rubricaAberta=null; ov.hidden=true; return }
   ov.hidden=false;
@@ -4505,31 +4545,34 @@ function renderRubricaModal(){
   var antQ=ini+antPD, atuQ=antQ+mesQ;
   function cel(t,q,sub,hi){ return '<div'+(hi?' class="hi"':'')+'><small>'+t+'</small><b>'+qtf(q)+' '+un+'</b><span>'+eur(q*pu)+' €'+(sub||'')+'</span></div>' }
   function pc(q){ return qc?' · '+pct(q/qc):'' }
-  var h='<div style="display:flex;justify-content:space-between;align-items:start;gap:10px">'+
-    '<div><h3>'+esc(a.cod)+'</h3><div class="hint">'+esc(a.des)+'</div></div>'+
-    '<button id="rmFechar">Fechar</button></div>';
-  h+='<div class="fields" style="margin-top:10px">'+
-    '<span class="chip '+((a.origem||'contrato')==='contrato'?'none':'warn')+'">'+esc(origemNome(a.origem))+'</span>'+
-    '<span class="ts">Preço unitário: <b class="mono">'+eur(pu)+' €</b> · Auto em preenchimento: <b>'+esc(mesNome(AU))+'</b> <span class="hint">('+esc(autoIntervalo(AU))+')</span></span></div>';
   var dataPad=autoDe(hoje())===AU?hoje():(AU+'-'+('0'+(+ST.diaAuto||20)).slice(-2));
-  h+='<div class="rmRes">'+
-    cel('Acumulado anterior',antQ,pc(antQ))+
-    cel('Este auto · '+esc(mesNome(AU).toLowerCase()),mesQ,'',true)+
-    cel('Acumulado atual',atuQ,pc(atuQ))+
-    cel(atuQ>qc+1e-9?'Acima do contrato':'Falta',Math.abs(qc-atuQ),' · contrato '+qtf(qc)+' '+un)+
-  '</div>';
-  var fa0=fatAnt(a);
-  if(a.exeAnt!=null&&Math.abs(num(a.exeAnt)-fa0)>1e-9){ var dx=num(a.exeAnt)-fa0;
-    h+='<div class="rmDif '+(dx>0?'mais':'menos')+'">Controlo de produção: executado '+qtf(a.exeAnt)+' '+un+', faturado até ao Auto 16 '+qtf(fa0)+' '+un+' → '+(dx>0?'<b>'+qtf(dx)+' '+un+' por faturar</b> ('+eur(dx*pu)+' €)':'<b>'+qtf(-dx)+' '+un+' faturados a mais</b> ('+eur(-dx*pu)+' €)')+'</div>' }
-  if(depQ)h+='<div class="hint">Há ainda '+qtf(depQ)+' '+un+' em autos seguintes, fora destas contas.</div>';
+  var fa0=fatAnt(a), porF=(a.exeAnt!=null&&num(a.exeAnt)-atuQ>1e-9)?num(a.exeAnt)-atuQ:0, falta=Math.max(0,qc-atuQ-porF);
+  var h='<div class="rmTop"><button id="rmFechar" class="rmVolta">‹ Mapa de produção</button>'+
+    '<div class="rmTit"><h3><span class="mono">'+esc(a.cod)+'</span> · '+esc(a.des)+'</h3><div class="hint"><span class="chip '+((a.origem||'contrato')==='contrato'?'none':'warn')+'">'+esc(origemNome(a.origem))+'</span> '+
+    (qc?qtf(qc)+' '+un+' a ':'')+'<b class="mono">'+eur(pu)+' €</b>'+(qc?' · contrato <b class="mono">'+eur(qc*pu)+' €</b>':'')+' · auto em preenchimento: <b>'+esc(mesNome(AU))+'</b> <span>('+esc(autoIntervalo(AU))+')</span></div></div></div>';
+  var tb=qc||Math.max(atuQ+porF,1e-9), sg=function(q,c,t){ return q>1e-9?'<div style="flex:'+q+' 1 0;background:'+c+'" title="'+esc(t)+'">'+(q/tb>0.07?esc(t.split(' ')[0])+' '+Math.round(q/tb*100)+' %':'')+'</div>':'' };
+  h+='<div class="rmSec"><div class="rmSh"><b>Onde está esta rubrica</b><span class="hint">em quantidade e em valor'+(qc?', até ao contrato':'')+'</span></div>'+
+    '<div class="rmBarra">'+sg(antQ,'var(--rmFat)','faturado (autos anteriores)')+sg(mesQ,'var(--rmAuto)','este auto')+sg(porF,'var(--rmPor)','por faturar')+(qc?'<div style="flex:'+falta+' 1 0"></div>':'')+'</div>'+
+    '<div class="rmKpis">'+[['Faturado · autos anteriores',antQ,'var(--rmFat)'],['Este auto · '+mesNome(AU).toLowerCase(),mesQ,'var(--rmAuto)'],['Executado por faturar',porF,'var(--rmPor)'],[atuQ>qc+1e-9?'Acima do contrato':'Falta até ao contrato',qc?Math.abs(qc-atuQ-porF):0,'var(--rule)']].map(function(k){
+      return '<div style="border-left-color:'+k[2]+'"><small>'+esc(k[0])+'</small><b>'+qtf(k[1])+' '+un+'</b><span>'+eur(k[1]*pu)+' €'+(qc&&k[1]?' · '+pct(k[1]/qc):'')+'</span></div>' }).join('')+'</div>'+
+    (porF?'<div class="rmDif mais">Controlo de produção: executado '+qtf(a.exeAnt)+' '+un+', faturado até agora (com este auto) '+qtf(atuQ)+' '+un+' → <b>'+qtf(porF)+' '+un+' por faturar</b> ('+eur(porF*pu)+' €)</div>':'')+
+    ((a.exeAnt!=null&&fa0-num(a.exeAnt)>1e-9)?'<div class="rmDif menos">Controlo de produção: executado '+qtf(a.exeAnt)+' '+un+', faturado até ao Auto 16 '+qtf(fa0)+' '+un+' → <b>'+qtf(fa0-num(a.exeAnt))+' '+un+' faturados a mais</b> ('+eur((fa0-num(a.exeAnt))*pu)+' €)</div>':'')+'</div>';
+  /* por auto */
+  var AUT={}; lancs.forEach(function(x){ if(x.hist)return; var r=AUT[x.auto]||(AUT[x.auto]={q:0,n:0}); r.q+=num(x.qt); r.n++ });
+  var autKs=Object.keys(AUT).sort();
+  var cartao=function(k,nome,q,n,tipo,l){ var on=rmAutoF===k, ch=tipo==='fat'?['faturado','ok']:tipo==='auto'?['este auto','warn']:tipo==='por'?['por faturar','bad']:['depois','none'];
+    return '<button class="rmAut'+(on?' on':'')+'" data-rmauto="'+esc(k)+'"><div><b>'+esc(nome)+'</b> <span class="chip '+ch[1]+'">'+ch[0]+'</span></div><b class="mono">'+qtf(q)+' '+un+'</b><span class="mono">'+eur(q*pu)+' €</span><small>'+esc(l)+'</small></button>' };
+  h+='<div class="rmSec"><div class="rmSh"><b>Por auto</b><span class="hint">clica num auto para ver só os lançamentos dele · clica num lançamento para ver a parte diária</span></div><div class="rmAuts">'+
+    (ini?cartao('ini','Saldo inicial',ini,0,'fat','antes da app'):'')+
+    autKs.map(function(k){ return cartao(k,mesNome(k),AUT[k].q,AUT[k].n,k<AU?'fat':k===AU?'auto':'dep',AUT[k].n+(AUT[k].n===1?' lançamento':' lançamentos')+(k===AU?' · em preenchimento':'')) }).join('')+
+    (porF?cartao('por','Executado por faturar',porF,0,'por','controlo de produção'):'')+
+    (autKs.length||ini?'':'<span class="hint">Ainda sem lançamentos.</span>')+'</div></div>';
+  if(depQ)h+='<div class="hint" style="margin:-4px 0 10px">Há ainda '+qtf(depQ)+' '+un+' em autos seguintes, fora destas contas.</div>';
 
   /* separadores */
   var LIM=limitePoste(a), FZ=fasesDe(a), temPk=lancs.some(function(x){ return !x.hist&&String(x.pki||'').trim()&&x.pki!=='Autos fechados' });
-  var tabs=[]; if(LIM||temPk)tabs.push(['postes','Postes']); tabs.push(['lanc','Lançamentos']); tabs.push(['novo','Novo lançamento']);
-  if(!tabs.some(function(t){return t[0]===rmTab}))rmTab=tabs[0][0];
-  h+='<div class="rmTabs">'+tabs.map(function(t){ return '<button data-rmtab="'+t[0]+'" class="'+(rmTab===t[0]?'on':'')+'">'+t[1]+'</button>' }).join('')+'</div>';
-
-  if(rmTab==='postes'){
+  if(LIM||temPk){
+    h+='<div class="rmSec"><div class="rmSh"><b>Postes</b><span class="hint">'+(LIM?'% faturada por poste · verde autos anteriores, amarelo este auto':'quantidade por poste')+'</span></div>';
     /* agrupa por poste; em cada poste, as fases já faturadas e em que auto */
     var P={}, ord=[];
     lancs.forEach(function(x){ if(x.hist||x.auto>AU)return; var pk=String(x.pki||'').trim(); if(!pk)pk='(sem poste)'; var k=pkN(pk); var r=P[k]; if(!r){ r=P[k]={pk:pk,ant:0,mes:0,fases:{},resto:[]}; ord.push(k) }
@@ -4549,7 +4592,7 @@ function renderRubricaModal(){
     var mesCurto=function(m){ var N=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return N[+m.slice(5,7)-1]+'/'+m.slice(2,4) };
     h+='<div class="rmPWrap"><table class="rmPostes"><thead><tr><th>Poste / PK</th>'+
       (FZ&&LIM?FZ.map(function(f){ return '<th>'+esc(f.nome)+' <span class="hint">'+esc(String(f.pct).replace('.',','))+' %</span></th>' }).join(''):'')+
-      '<th class="num">Anterior</th><th class="num">'+esc(mesCurto(AU))+'</th><th class="num">Atual</th>'+(LIM?'<th>Estado</th>':'')+'<th title="Faturar uma parte: '+(LIM?'percentagem do poste':'quantidade em '+un)+'">'+(FZ&&LIM?'Outra parte':'Faturar')+'</th></tr></thead><tbody>';
+      (LIM?'<th style="width:150px">Faturação</th>':'')+'<th class="num">Anterior</th><th class="num">'+esc(mesCurto(AU))+'</th><th class="num">Atual</th>'+(LIM?'<th>Estado</th>':'')+'<th title="Faturar uma parte: '+(LIM?'percentagem do poste':'quantidade em '+un)+'">'+(FZ&&LIM?'Outra parte':'Faturar')+'</th></tr></thead><tbody>';
     var q=pkN(rmPBusca), nVis=0;
     ord.forEach(function(k){ var r=P[k], e=est(r);
       if(rmFil&&e!==rmFil)return; if(q&&k.indexOf(q)<0)return; nVis++;
@@ -4559,49 +4602,47 @@ function renderRubricaModal(){
         if(x){ var agora=x.auto===AU, podeTirar=agora&&!pdBloqId(x.pdId);
           h+='<td><span class="rmF '+(agora?'agora':'feito')+'" title="'+esc(ptbr(x.data)+' · '+tipoNome(x.pdTipo)+' '+x.pdNum)+'">✓ '+esc(mesCurto(x.auto))+'</span>'+(podeTirar?' <button class="x" data-rmdes="'+x.pdId+'|'+x.lineIx+'" title="Tirar deste auto">×</button>':'')+'</td>' }
         else h+='<td>'+(t+num(f.pct)/100*LIM>LIM+1e-9?'<span class="hint">—</span>':'<button class="rmFat" data-rmfat="'+esc(r.pk)+'|'+i+'">Faturar</button>')+'</td>' });
+      if(LIM)h+='<td><div class="rmPb"><i style="width:'+Math.min(100,r.ant/LIM*100)+'%;background:var(--rmFat)"></i><i style="width:'+Math.max(0,Math.min(100-r.ant/LIM*100,r.mes/LIM*100))+'%;background:var(--rmAuto)"></i></div></td>';
       h+='<td class="num">'+fmt(r.ant)+'</td><td class="num">'+(r.mes?'<b>'+fmt(r.mes)+'</b>':'—')+'</td><td class="num"><b>'+fmt(t)+'</b></td>'+
         (LIM?'<td>'+(e==='c'?'<span class="chip ok">completo</span>':e==='x'?'<span class="chip bad">'+postePctTxt(t/LIM)+'</span>':'<span class="chip warn">falta '+postePctTxt((LIM-t)/LIM)+'</span>')+'</td>':'')+
         '<td style="white-space:nowrap">'+(LIM&&t>=LIM-1e-9?'':'<input class="num rmParc" data-rmparcv="'+esc(r.pk)+'" value="'+(LIM?String(Math.round((LIM-t)/LIM*1000)/10).replace('.',','):'')+'" placeholder="'+(LIM?'%':un)+'" title="'+(LIM?'Percentagem a faturar':'Quantidade a faturar')+'"><span class="hint">'+(LIM?'%':un)+'</span> <button class="rmFat" data-rmparc="'+esc(r.pk)+'">Faturar</button>')+'</td></tr>' });
     if(!nVis)h+='<tr><td colspan="9"><div class="empty">Nenhum poste com este filtro.</div></td></tr>';
     h+='</tbody></table></div>';
-    h+='<div class="rmNovoP"><span class="hint">'+(LIM?'Poste':'Poste / troço')+' que ainda não está na lista:</span> <input id="rmNPk" placeholder="ex.: 201-03" style="width:130px">'+
+    h+='<div class="rmNovoP" style="margin-bottom:2px"><span class="hint">'+(LIM?'Poste':'Poste / troço')+' que ainda não está na lista:</span> <input id="rmNPk" placeholder="ex.: 201-03" style="width:130px">'+
       (FZ&&LIM?' '+FZ.map(function(f,i){ return '<button class="rmFat" data-rmfatn="'+i+'">'+esc(f.nome)+' '+esc(String(f.pct).replace('.',','))+' %</button>' }).join(' ')+' <span class="hint">ou</span>':'')+
-      ' <input class="num rmParc" id="rmNQ" value="'+(LIM?'100':'')+'" placeholder="'+(LIM?'%':un)+'"><span class="hint">'+(LIM?'%':un)+'</span> <button class="rmFat" data-rmfatn="q">Faturar</button></div>';
+      ' <input class="num rmParc" id="rmNQ" value="'+(LIM?'100':'')+'" placeholder="'+(LIM?'%':un)+'"><span class="hint">'+(LIM?'%':un)+'</span> <button class="rmFat" data-rmfatn="q">Faturar</button></div></div>';
   }
 
-  if(rmTab==='lanc'){
-  if(!lancs.length&&!ini)h+='<div class="empty">Ainda não há nenhum lançamento nesta rubrica.</div>';
-  else{
-    h+='<table><thead><tr><th>Data</th><th>Auto</th><th>Poste / PK</th><th class="num">Quantidade</th><th class="num">Valor</th><th>Parte diária</th><th class="w1"></th></tr></thead><tbody>';
-    lancs.forEach(function(x){
-      if(x.hist){
-        h+='<tr class="rmHist" title="Parte diária histórica: já está no saldo inicial, não volta a contar"><td class="mono">'+ptbr(x.data)+'</td><td>'+esc(mesNome(x.auto))+'</td><td class="mono">'+esc(x.pki||'—')+'</td><td class="num">'+qtf(x.qt)+'</td><td class="num">—</td>'+
-           '<td>'+esc(tipoNome(x.pdTipo))+' '+esc(x.pdNum)+' <span class="chip none">histórica</span></td><td class="w1">🔒</td></tr>';
-        return;
-      }
+  /* lançamentos: agrupados por auto, o mais recente em cima */
+  h+='<div class="rmSec rmLancS"><div class="rmSh"><b>Lançamentos</b><span class="hint">'+(rmAutoF?'só '+esc(rmAutoF==='ini'?'saldo inicial':rmAutoF==='por'?'por faturar':mesNome(rmAutoF))+' · <a href="#" data-rmauto="'+esc(rmAutoF)+'">ver todos</a>':'agrupados por auto · o mais recente em cima')+'</span><span style="flex:1"></span><button class="'+(rmNovo?'':'pri')+'" id="rmNovoB">'+(rmNovo?'Fechar':'+ Lançamento')+'</button></div>';
+  if(rmNovo){ rmTab='novo' }
+  var G={}; lancs.forEach(function(x){ var k=x.hist?'ini':x.auto; (G[k]=G[k]||[]).push(x) });
+  var gks=Object.keys(G).sort(function(x,y){ return x==='ini'?1:y==='ini'?-1:(x<y?1:-1) }).filter(function(k){ return !rmAutoF||rmAutoF===k });
+  if(!gks.length&&!rmNovo)h+='<div class="empty">'+(rmAutoF==='por'?'O executado por faturar ainda não tem lançamentos: lança-o no auto em preenchimento.':'Ainda não há nenhum lançamento'+(rmAutoF?' neste auto':' nesta rubrica')+'.')+'</div>';
+  gks.forEach(function(k){ var L=G[k], ab=rmGrp[k]!=null?rmGrp[k]:(k===AU||!!rmAutoF), q=L.reduce(function(t,x){ return t+num(x.qt) },0), fat=k==='ini'||k<AU;
+    h+='<button class="rmGrp" data-rmgrp="'+esc(k)+'" aria-expanded="'+ab+'"><span class="rmSeta">'+(ab?'▾':'▸')+'</span><b>'+esc(k==='ini'?'Partes diárias históricas (no saldo inicial)':mesNome(k))+'</b> <span class="chip '+(fat?'ok':k===AU?'warn':'none')+'">'+(fat?'faturado':k===AU?'este auto':'depois')+'</span><span class="hint">'+L.length+(L.length===1?' lançamento':' lançamentos')+'</span><span style="flex:1"></span><span class="mono">'+qtf(q)+' '+un+'</span><span class="mono rmGv">'+(k==='ini'?'—':eur(q*pu)+' €')+'</span></button>';
+    if(!ab)return;
+    h+='<table class="rmLt"><tbody>';
+    L.forEach(function(x){
+      if(x.hist){ h+='<tr class="rmHist" title="Parte diária histórica: já está no saldo inicial, não volta a contar"><td class="mono">'+ptbr(x.data)+'</td><td class="mono"><b>'+esc(x.pki||'—')+'</b></td><td>'+esc(tipoNome(x.pdTipo))+' '+esc(x.pdNum)+'</td><td class="num">'+qtf(x.qt)+'</td><td class="num">—</td><td class="w1">🔒</td></tr>'; return }
       var ed=lancEdit&&lancEdit.pdId===x.pdId&&lancEdit.ix===x.lineIx;
       if(ed){
-        h+='<tr class="linaberta"><td><input type="date" id="leData" value="'+esc(x.data)+'"></td><td>'+esc(mesNome(x.auto))+'</td>'+
-           '<td><input id="lePk" value="'+esc(x.pki)+'" style="width:110px"></td>'+
+        h+='<tr class="linaberta"><td><input type="date" id="leData" value="'+esc(x.data)+'"></td>'+
+           '<td><input id="lePk" value="'+esc(x.pki)+'" style="width:110px"></td><td>'+esc(tipoNome(x.pdTipo))+' '+esc(x.pdNum)+'</td>'+
            '<td class="num"><input class="num" id="leQt" value="'+esc(String(num(x.qt)).replace('.',','))+'" style="width:80px"></td><td></td>'+
-           '<td>'+esc(tipoNome(x.pdTipo))+' '+esc(x.pdNum)+'</td>'+
            '<td class="w1" style="white-space:nowrap"><button id="leOk" class="pri">✓</button><button id="leNo">✕</button></td></tr>';
       }else{
-        h+='<tr'+(x.auto===AU?' style="background:color-mix(in srgb,var(--brand) 7%,transparent)"':'')+'><td class="mono">'+ptbr(x.data)+'</td><td>'+esc(mesNome(x.auto))+'</td><td class="mono">'+esc(x.pki||'—')+'</td><td class="num">'+qtf(x.qt)+'</td><td class="num">'+eur(num(x.qt)*pu)+'</td>'+
-           '<td>'+esc(tipoNome(x.pdTipo))+' '+esc(x.pdNum)+'</td>'+
+        h+='<tr class="rmLin'+(rmSel&&rmSel.pd===x.pdId&&rmSel.ix===x.lineIx?' on':'')+'" data-rmsel="'+x.pdId+'|'+x.lineIx+'" title="Ver a parte diária"><td class="mono">'+ptbr(x.data)+'</td><td class="mono"><b>'+esc(x.pki||'—')+'</b></td><td>'+esc(tipoNome(x.pdTipo))+' '+esc(x.pdNum)+'</td><td class="num">'+qtf(x.qt)+' '+un+'</td><td class="num">'+eur(num(x.qt)*pu)+' €</td>'+
            '<td class="w1" style="white-space:nowrap">'+(pdBloqId(x.pdId)?'<span title="Parte diária impressa e bloqueada">🔒</span>':'<button data-lancedit="'+x.pdId+'|'+x.lineIx+'" title="Corrigir data, poste ou quantidade">✎</button><button class="x" data-lancdel="'+x.pdId+'|'+x.lineIx+'">×</button>')+'</td></tr>';
       }
     });
-    function tot(t,q,hi){ return '<tr class="rmTot'+(hi?' hi':'')+'"><td colspan="3">'+t+'</td><td class="num">'+qtf(q)+' '+un+'</td><td class="num">'+eur(q*pu)+' €</td><td colspan="2">'+(qc?pct(q/qc)+' do contrato':'')+'</td></tr>' }
-    h+=tot('Acumulado anterior (sem '+esc(mesNome(AU).toLowerCase())+')',antQ)+
-       '<tr class="rmTot"><td colspan="3">A carregar no auto de '+esc(mesNome(AU).toLowerCase())+'</td><td class="num">'+qtf(mesQ)+' '+un+'</td><td class="num">'+eur(mesQ*pu)+' €</td><td colspan="2"></td></tr>'+
-       tot('Acumulado atual (com '+esc(mesNome(AU).toLowerCase())+')',atuQ,true);
     h+='</tbody></table>';
-  }
-  }
+  });
+  h+='</div>';
 
-  if(rmTab==='novo'){
-  h+='<div class="fields" style="align-items:end;margin-top:6px">'+
+  if(rmNovo){
+  h=h.replace(/<\/div>$/,'');
+  h+='<div class="rmNovoBox"><div class="fields" style="align-items:end;margin-top:6px">'+
     fld('Data','<input type="date" id="rmData" value="'+esc(autoDe(hoje())===AU?hoje():(AU+'-'+('0'+(+ST.diaAuto||20)).slice(-2)))+'">')+
     fld('Poste / PK','<input id="rmPk" style="width:130px" autocomplete="off"><span class="hint" id="rmPkInfo" style="min-height:15px"></span>')+
     fld('Quantidade','<input class="num" id="rmQt" style="width:110px">')+
@@ -4618,12 +4659,13 @@ function renderRubricaModal(){
     '<div class="f" style="margin-top:8px"><label>Um por linha: «poste» ou «poste; quantidade»</label>'+
     '<textarea id="rlTxt" rows="6" style="width:100%" placeholder="10+500&#10;10+540; 2&#10;10+580"></textarea></div>'+
     '<div id="rlPrev" class="hint" style="margin:6px 0">Cola a lista de postes.</div>'+
-    '<button id="rlOk" class="pri" disabled>Lançar</button></details>';
+    '<button id="rlOk" class="pri" disabled>Lançar</button></details></div></div>';
   }
 
-  var scY=($('#rubricaModalBox .rmPWrap')||{}).scrollTop||0;
-  $('#rubricaModalBox').innerHTML=h;
-  var pw=$('#rubricaModalBox .rmPWrap'); if(pw)pw.scrollTop=scY;
+  var scY=($('#rubricaModalBox .rmPWrap')||{}).scrollTop||0, scM=($('#rubricaModalBox .rmMain')||{}).scrollTop||0;
+  ov.classList.add('rmPg');
+  $('#rubricaModalBox').innerHTML='<div class="rmMain">'+h+'</div>'+rmPdPrevHtml(a);
+  var pw=$('#rubricaModalBox .rmPWrap'); if(pw)pw.scrollTop=scY; var mm=$('#rubricaModalBox .rmMain'); if(mm)mm.scrollTop=scM;
 
   bind('#rubricaModalBox','input',function(e){
     if(e.target.id==='rmPk'||e.target.id==='rmQt'){
@@ -4661,6 +4703,12 @@ function renderRubricaModal(){
   bind('#rubricaModalBox','keyup',function(e){ if(e.target.id==='rmPBusca'){ rmPBusca=e.target.value; var pos=e.target.selectionStart; renderRubricaModal(); var b=$('#rmPBusca'); if(b){ b.focus(); try{ b.setSelectionRange(pos,pos) }catch(_){} } } });
   bind('#rubricaModalBox','click',function(e){
     if(e.target.id==='rmFechar'){ rubricaAberta=null; render(); return }
+    if(e.target.id==='rmNovoB'){ rmNovo=!rmNovo; renderRubricaModal(); if(rmNovo){ var np=$('#rmPk'); if(np){ np.scrollIntoView({block:'center'}); np.focus() } } return }
+    if(e.target.id==='rmPdX'){ rmSel=null; renderRubricaModal(); return }
+    if(e.target.id==='rmPdAbre'&&rmSel){ var pdA=porId(ST.pd,rmSel.pd); rubricaAberta=null; rmSel=null; if(pdA){ flt.tipo=pdA.tipo||'cat'; vista='pd'; abrePD(pdA.id) } render(); return }
+    var au=e.target.closest('[data-rmauto]'); if(au){ e.preventDefault(); var ka=au.dataset.rmauto; rmAutoF=rmAutoF===ka?'':ka; if(rmAutoF)rmGrp[rmAutoF]=true; renderRubricaModal(); return }
+    var gr=e.target.closest('[data-rmgrp]'); if(gr){ var kg=gr.dataset.rmgrp; rmGrp[kg]=gr.getAttribute('aria-expanded')!=='true'; renderRubricaModal(); return }
+    var sl=e.target.closest('[data-rmsel]'); if(sl&&!e.target.closest('button,input,a')){ var ps=sl.dataset.rmsel.split('|'); rmSel=(rmSel&&rmSel.pd===ps[0]&&rmSel.ix===+ps[1])?null:{pd:ps[0],ix:+ps[1]}; renderRubricaModal(); return }
     var tb=e.target.closest('[data-rmtab]'); if(tb){ rmTab=tb.dataset.rmtab; renderRubricaModal(); return }
     var fl=e.target.closest('[data-rmfil]'); if(fl){ rmFil=fl.dataset.rmfil; renderRubricaModal(); return }
     var ft=e.target.closest('[data-rmfat]'); if(ft){ var pp=ft.dataset.rmfat.split('|'); faturaPoste(pp.slice(0,-1).join('|'),pp[pp.length-1]); return }
