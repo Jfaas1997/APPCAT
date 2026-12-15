@@ -623,9 +623,9 @@ main.colapsado{grid-template-columns:var(--sw) 34px minmax(0,1fr) 372px}
 .nxGh{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:500;color:var(--ink)}.nxGh:disabled{opacity:.45}
 .nxTab.nxAdd{border-style:dashed;background:transparent;font-weight:500}
 .nxAcs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--rule)}.nxAcs .nxX{color:var(--bad,#B42318);font-size:12.5px;line-height:normal;padding:5px 11px}
-.nxBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:8px}
+.nxBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:8px}.nxBody>.nxDir{order:-1}
 .nxSub{font-size:12.5px;font-weight:600;margin:12px 0 6px}.nxSub .n{font-weight:400;color:var(--muted)}.nxEsq>.nxG:first-child{margin-top:4px}
-.nxG3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}.nxG3 .nxF:first-child{grid-column:1/-1}#nxSect.sect{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}.nxF.nxChk .chk{display:flex!important;flex-direction:row;gap:6px;align-items:center;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500;margin:0}.nxF.nxChk input{width:auto!important}.nxG5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.nxGp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin-top:10px}
+.nxG3{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}#nxSect.sect{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}.nxF.nxChk .chk{display:flex!important;flex-direction:row;gap:6px;align-items:center;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500;margin:0}.nxF.nxChk input{width:auto!important}.nxG5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.nxGp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin-top:10px}
 .nxBody .nxG8{grid-template-columns:repeat(4,minmax(0,1fr))}.nxF.nxChk{display:flex;gap:8px;align-items:center;padding-bottom:6px}
 .nxBody .nxF input,.nxBody .nxF select{font-size:14px;padding:6px 8px}
 .nxCv{border:0;background:none;padding:0 2px;font-size:14px;color:var(--muted);cursor:pointer;width:20px}.nxCv:hover{color:var(--ink)}
@@ -3549,11 +3549,14 @@ function rItens(){
   if(tt)tt.innerHTML=temC?nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">todas as montagens que não são das consolas</span>':'Montagens nesta estrutura';
   nxCap3();
   if(!p.itens.length){box.innerHTML='<div class="empty"><b>'+(temC?'Sem outros equipamentos':'Sem montagens nesta estrutura')+'</b>Procura em cima e carrega Enter.</div>';return}
-  const ordem=p.itens.map((it,i)=>i).sort((a,b)=>(nxDeConsola(p.itens[a],cRef)?1:0)-(nxDeConsola(p.itens[b],cRef)?1:0));
+  /* as montagens das consolas já aparecem no capítulo 2: aqui só o que sobra */
+  const nCons=it=>{ if(!cRef.size||!DES[it.di])return 0; const e=cRef.get(DES[it.di][0]+'|'+it.mo); return e?e.n:0 };
+  const ordem=p.itens.map((it,i)=>i).filter(i=>!temC||p.itens[i].qtd>nCons(p.itens[i]));
+  if(!ordem.length){box.innerHTML='<div class="empty"><b>Sem outros equipamentos</b>As montagens das consolas estão no capítulo 2. Procura em cima para juntar outras.</div>';return}
   box.innerHTML='<table class="grid"><thead><tr><th>Montagem</th><th>Designação</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>'
     +ordem.map(i=>{const it=p.itens[i],n=contaPecas(bomU(it.di,it.mo)),dc=nxDeConsola(it,cRef);
       const sel=despiece&&despiece.di===it.di&&despiece.mo===it.mo;
-      return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"${dc?' style="opacity:.7"':''}><td class="mono">${esc(label(it.di,it.mo))}${dc?'<span class="itConsT" title="Montagem escolhida na consola (em cima)">'+esc(dc)+'</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span></td>
+      return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"><td class="mono">${esc(label(it.di,it.mo))}${dc&&nCons(it)?'<span class="itConsT" title="Além das que estão nas consolas">+ '+nCons(it)+' nas consolas</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span></td>
       <td class="num"><input class="qin" type="number" min="0" step="1" value="${it.qtd}" data-q="${i}" aria-label="Quantidade"></td>
       <td class="num" style="color:var(--muted);font-size:11.5px">${fmt(n*it.qtd)}</td>
       <td style="width:26px"><button class="xb" data-del="${i}" aria-label="Remover">×</button></td></tr>`}).join('')+'</tbody></table>';
@@ -6572,6 +6575,7 @@ const NC={f:null,pr:null,ok:null,n:0,reqs:new Map(),t:new Map(),VER:'4',fig:{}};
 const NC_BRACOS=[['I','Mont. I, 1150, LP10/12 normal'],['II','Mont. II, 1150, LP10/12 S.L.A.'],['III','Mont. III, 1400, compressão'],['IV','Mont. IV, 1300, LP300 normal'],['V','Mont. V, 1300, LP300 S.L.A.'],['IV6','EC-369 corte Ie, 1300, LP300 antibalançante a 0,60 m'],['E1','E-6184 Mont. I, 721, normal'],['E7','E-6184 Mont. VII, 1140, alongado'],['E3','E-6184 Mont. III, 914, curvo S.L.A. (B deduzido)'],['E8','E-6184 Mont. VIII, 1168, alongado curvo S.L.A. (B deduzido)'],['Z1','EC-381 Mont. XII, 1200, ZN seccionada'],['Z2','EC-381 Mont. XIII, 800, ZN seccionada'],['T4','EC-382 Mont. XX, 1300, AMV tangencial'],['T2','EC-382 Mont. XVI, 1000, AMV curvo'],['T3a','EC-382 Mont. XVa, 1000, AMV curvo'],['T3b','EC-382 Mont. XVb, 1300, AMV curvo'],['T3c','EC-382 Mont. XVc, 1750, AMV curvo'],['T3d','EC-382 Mont. XVd, 2000, AMV curvo'],['T1a','EC-382 Mont. XIVa, 1010 a 1100, AMV regulável'],['T1b','EC-382 Mont. XIVb, 1070 a 1430, AMV regulável'],['T1c','EC-382 Mont. XIVc, 1370 a 1790, AMV regulável'],['T1d','EC-382 Mont. XIVd, 1740 a 2160, AMV regulável']];
 const NC_TUBOS={tuboTir:['19x26','30x38'],tubo:['30x38','40x49'],tuboAntib:['24x32','34x42','30x38','40x49']};
 const NC_MONT=[['tracao','tração'],['compressao','compressão'],['sobrelevado','FC sobrelevado']];
+const NC_MONT_UI=[['tracao','Montagem A — tração'],['compressao','Montagem B — compressão']]; /* o braço vem da montagem do braço de chamada */
 const NC_DEF={poste:'',macico:'',csis:'LP10',vento:'A',zona:'ZT',raio:'',lado:'ext',va:'',vb:'',I:'2,20',d:'0'};
 const NC_DCF=[['poste','Poste','t',96],['macico','Maciço','t',64],['csis','Catenária','s',[['LP10','LP10'],['LP12','LP12'],['LP300','LP300']]],['vento','Vento','s',[['A','A'],['B','B']]],['zona','Zona','s',[['ZT','terrestre'],['ZM','marítima']]],['raio','Raio (m)','t',58],['lado','Poste no lado','s',[['ext','exterior'],['int','interior']]],['va','Vão ant. (m)','t',58],['vb','Vão seg. (m)','t',58],['I','I (m)','t',50],['d','d (m)','t',46]];
 const ncNum=v=>{ const s=String(v==null?'':v).trim().replace(',','.'); if(s==='')return null; const n=+s; return isFinite(n)?n:null };
@@ -6694,7 +6698,8 @@ function nxPecaHtml(p,c,s){ const r=c.pecas[s.k]; let sub='';
     +(sub?'<span class="d">'+(typeof sub==='string'&&sub.startsWith('<')?sub:esc(sub))+'</span>':'')+(falta?'<span class="nxM" title="Esta montagem ainda não está na medição do poste">não está na medição</span>':'')+'</button>' }
 function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const p=poste();
   if(!p||st.postes.length===0){ sec.style.display=''; box.innerHTML='<div class="nxBar"><b>Consolas</b><span class="n">Importa o caderno de montagem para criar os postes com as consolas.</span><span class="nxSp"></span><button type="button" data-nximp>Importar cadernos…</button></div>'; return } sec.style.display='';
-  const L=p.consolas||[], on=p.verif!==false&&(p.verif===true||L.length>0);
+  const L=p.consolas||[], on=L.length>0; /* com consolas enquanto houver consolas: só saem apagando-as */
+  if(on&&p.verif===false)p.verif=true;
   if(!on){ box.innerHTML='<div class="nxSec"><div class="nxSh"><span class="nxNum">2</span><b>Consolas</b><span class="n">'+(document.documentElement.getAttribute('data-modo')==='dim'?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>+ Pôr consolas neste poste</button></div></div>'; return }
   const c=nxSel(p), d=ncDc(p), h=p.dc?null:ncDcHerda(p);
   const dimL=document.documentElement.getAttribute('data-modo')==='dim';
@@ -6721,14 +6726,13 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     +L.map((x,i)=>'<button type="button" class="nxTab'+(c&&x.id===c.id?' on':'')+'" data-nxtab="'+x.id+'">Consola '+(i+1)+'</button>').join('')
     +'<button type="button" class="nxTab nxAdd" data-nxnova title="Nova consola">+ Consola</button></span><span class="nxSp"></span>'
     +(c?'<span class="ncRes">'+ncResHtml(p,c)+'</span>':'')
-    +'<span class="nxSw"><button type="button" data-nxoff title="Volta a medir só as montagens (as consolas ficam guardadas)">Sem consolas</button><button type="button" class="on">Com consolas</button></span>'
     +'<button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button></div>';
   if(!c){ box.innerHTML=html+'<div class="nxVazio"><b>Este poste ainda não tem consolas.</b><span>Acrescenta a primeira, ou copia de outro poste.</span><div><button type="button" class="nxGo" data-nxnova>+ Consola</button> <button type="button" class="nxGh" data-nxcopiaoutro>Copiar de outro poste…</button></div></div></div>'+nxEqHtml(p); return }
   const i=ncIdx(p,c);
   html+='<div class="nxAcs"><button type="button" class="nxGh" data-nxcopiaant'+(i>1?'':' disabled')+'>Copiar da anterior</button><button type="button" class="nxGh" data-nxcopiaoutro>Copiar de outro poste…</button><button type="button" class="nxGh" data-nxcola>Colar linha do caderno</button><button type="button" class="nxGh" data-ncabrir="'+c.id+'">Abrir no Software Consolas ↗</button><span class="nxSp"></span><button type="button" class="nxGh nxX" data-nxtirar="'+c.id+'" title="Apagar esta consola">Apagar consola '+i+'</button></div>';
   const falta=NC_PECAS.filter(s=>{ const r=c.pecas[s.k]; return r&&!(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===r.di&&it.mo===r.mo) }).length;
   html+='<div class="nxBody"><div class="nxEsq">'
-    +'<div class="nxG nxG3"><div class="nxF"><label>Braço</label><select data-nxf="braco">'+ncOpt(NC_BRACOS,c.braco)+'</select></div><div class="nxF"><label>Tipo</label><select data-nxf="mont">'+ncOpt(NC_MONT,c.mont)+'</select></div><div class="nxF nxChk"><label class="chk"><input type="checkbox" data-nxf="antivento"'+(c.antivento?' checked':'')+'> antivento</label>'+(c.bracoMan?'<button type="button" class="nxGh" data-nxbracoauto title="Voltar ao braço que corresponde ao braço de chamada">braço automático</button>':'')+'</div></div>'
+    +'<div class="nxG nxG3"><div class="nxF"><label>Tipo de montagem</label><select data-nxf="mont">'+ncOpt(NC_MONT_UI.concat(NC_MONT_UI.some(x=>x[0]===c.mont)?[]:[[c.mont,(NC_MONT.find(x=>x[0]===c.mont)||[0,c.mont])[1]]]),c.mont)+'</select></div><div class="nxF nxChk"><label class="chk"><input type="checkbox" data-nxf="antivento"'+(c.antivento?' checked':'')+'> antivento</label></div></div>'
     +'<div class="nxSub">Cotas (m) <span class="n">Enter passa ao seguinte · ou cola a linha do caderno</span></div><div class="nxG nxG8">'+['H','D','E','F','A','C','B','HFT'].map(k=>nxIn('data-nxf',[k,k],c[k],0)).join('')+'</div>'
     +'<div class="nxSub">Comprimentos de corte (m) <span class="n">do caderno · TT, K e L comparam-se com o calculado</span></div><div class="nxG nxG5">'
     +nxIn('data-nxf',['tl','TL'],c.tl)+nxIn('data-nxf',['tt','TT'],c.tt)+nxIn('data-nxf',['kl','KL'],c.kl)+nxIn('data-nxf',['k','K'],c.k)+nxIn('data-nxf',['la','L'],c.la)+'</div>'
@@ -6754,7 +6758,7 @@ function nxCap3(){ const t=$('#itTit'); if(!t)return; const sc=t.closest('.sect'
 function nxMontCons(c){ const L=[]; for(const s of NC_PECAS){ const r=c.pecas&&c.pecas[s.k]; if(r)L.push({di:r.di,mo:r.mo,qtd:1,papel:s.k}) } (c.extra||[]).forEach((x,i)=>L.push({di:x.di,mo:x.mo,qtd:+x.qtd||1,papel:'',ix:i})); return L }
 function nxPapelDe(c,code){ const s=NC_PECAS.find(s=>s.des.includes(code)&&!(c.pecas&&c.pecas[s.k])); return s?s.k:'' }
 function nxJuntaMontCons(p,c,code,mo){ if(!c.pecas)c.pecas={}; if(!c.extra)c.extra=[];
-  const k=nxPapelDe(c,code); if(k)c.pecas[k]={di:code,mo}; else { const e=c.extra.find(x=>x.di===code&&x.mo===mo); if(e)e.qtd=(+e.qtd||1)+1; else c.extra.push({di:code,mo,qtd:1}) }
+  const k=nxPapelDe(c,code); if(k){ c.pecas[k]={di:code,mo}; if(k==='brach')c.bracoMan=false } else { const e=c.extra.find(x=>x.di===code&&x.mo===mo); if(e)e.qtd=(+e.qtd||1)+1; else c.extra.push({di:code,mo,qtd:1}) }
   ncSync(c); nxAlterou(p,c,true) }
 function nxMontConsHtml(p,c){ const L=nxMontCons(c), op=x=>'<select class="nxPap" data-nxpap="'+(x.papel||('x'+x.ix))+'" title="Papel desta montagem no cálculo da consola"><option value="">— sem papel</option>'+NC_PECAS.map(s=>'<option value="'+s.k+'"'+(x.papel===s.k?' selected':'')+'>'+s.t.toLowerCase()+'</option>').join('')+'</select>';
   return '<div class="nxMl">'+(L.length?'<table class="nxMt"><tbody>'+L.map(x=>{ const di=desIx.get(x.di), dg=di===undefined?'não existe na base IP':(DES[di][4]||''), t=(x.papel==='cons'||x.papel==='tir'||x.papel==='antib')?ncTuboDe(x):null;
@@ -6874,7 +6878,7 @@ $('#nx').addEventListener('click',e=>{ const d=e.target.closest('[data-nxmdel]')
 $('#nx').addEventListener('change',e=>{ const p=poste(), c=p&&nxSel(p); if(!c)return;
   const s=e.target.closest('[data-nxpap]'); if(s){ e.stopPropagation(); const de=s.getAttribute('data-nxpap'), para=s.value; if(!c.extra)c.extra=[]; let x;
     if(de[0]==='x'){ x=c.extra.splice(+de.slice(1),1)[0] } else { x=c.pecas[de]; c.pecas[de]=null }
-    if(!x)return; if(para){ const old=c.pecas[para]; c.pecas[para]={di:x.di,mo:x.mo}; if(old)c.extra.push({di:old.di,mo:old.mo,qtd:1}) } else c.extra.push({di:x.di,mo:x.mo,qtd:+x.qtd||1});
+    if(!x)return; if(para==='brach'||de==='brach')c.bracoMan=false; if(para){ const old=c.pecas[para]; c.pecas[para]={di:x.di,mo:x.mo}; if(old)c.extra.push({di:old.di,mo:old.mo,qtd:1}) } else c.extra.push({di:x.di,mo:x.mo,qtd:+x.qtd||1});
     ncSync(c); nxAlterou(p,c,true); return }
   const q=e.target.closest('[data-nxmq]'); if(q){ e.stopPropagation(); const x=c.extra[+q.getAttribute('data-nxmq')]; if(x){ x.qtd=Math.max(1,parseInt(q.value,10)||1); nxAlterou(p,c,true) } } },true);
 $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
@@ -7012,7 +7016,7 @@ function cadLePagina(items){
     const bl=it.filter(i=>i.y<=top&&i.y>bot&&i.x>=a.x-62&&(out.tipo==='poste'?true:i.x<a.x+420));
     /* para um bloco, os da mesma coluna: se há várias colunas (A4), só os x próximos */
     const c={n:k+1,mont:'',pecas:{},extras:[],tubo:'',tuboAntib:'',tl:'',tt:'',kl:'',k:'',la:'',H:'',D:'',E:'',F:'',A:'',C:'',B:'',HFT:'',vao:'',_x:a.x,_y:a.y};
-    const lab=bl.find(i=>/MONT\.\s*\w+/.test(i.s)&&/CONSOLA/.test(i.s)); if(lab){ const mm=/MONT\.\s*([A-Za-z0-9]+)/.exec(lab.s); if(mm)c.mont=mm[1] }
+    const lab=bl.find(i=>/MONT\.\s*\w+/.test(i.s)&&/CONSOLA/.test(i.s)); if(lab){ const mm=/MONT\.\s*([A-Za-z0-9]+)/.exec(lab.s); if(mm)c.mont=/^A$/i.test(mm[1])?'tracao':/^B$/i.test(mm[1])?'compressao':mm[1] }
     /* cabeçalhos de coluna */
     const hdr={}; const H=(nome,fn)=>{ hdr[nome]=bl.filter(i=>fn(i.s)) };
     H('TL',s=>s==='TL');H('TT',s=>s==='TT');H('KL',s=>s==='KL');H('K',s=>s==='K');H('L',s=>s==='L');
