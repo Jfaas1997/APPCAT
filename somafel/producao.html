@@ -2167,7 +2167,8 @@ function pdAviso(p){ var f=pdFalta(p); return f.length?' Incompleta: falta '+f.j
 function abrePD(id){ pdAberta=id; pdDesbl=false }
 
 /* encontra a PD de um tipo+data; cria-a (sem mudar de vista) se ainda não existir */
-/* a numeração «PREFIXO - n» segue a data: dentro de cada tipo, as PDs ficam por ordem de data e o primeiro número é o que já lá estava.
+/* a numeração «PREFIXO - n» segue a data: dentro de cada tipo, as PDs ainda não impressas ficam por ordem de data e o primeiro número é o que já lá estava.
+   Desbloquear nunca muda o número.
    Números escritos noutro formato ficam como estão. */
 function renumeraPDs(){
   var mudou=0;
@@ -2177,9 +2178,11 @@ function renumeraPDs(){
     var lst=[]; ST.pd.forEach(function(p){ if((p.tipo||'cat')!==t.id)return; if(cl!==null&&pdCli(p)!==cl)return; var m=String(p.num||'').match(re); if(m)lst.push({p:p,n:+m[1]}) });
     if(lst.length<1)return;
     var ini=Math.min.apply(null,lst.map(function(x){return x.n}));
-    var usados={}; lst.forEach(function(x){ if(x.p.bloq)usados[x.n]=1 });   /* as impressas ficam com o número que têm */
-    var livres=lst.filter(function(x){return !x.p.bloq}).sort(function(a,b){ return (a.p.data||'9999').localeCompare(b.p.data||'9999')||(a.n-b.n)||String(a.p.id).localeCompare(String(b.p.id)) });
-    var c=ini, fix=lst.filter(function(x){return x.p.bloq});
+    /* as que já foram impressas ou guardadas (mesmo que depois desbloqueadas) ficam sempre com o número que têm */
+    var fixa=function(p){ return !!(p.bloq||p.impEm||p.historico||(p.hist||[]).some(function(h){ return /impress|guardad/.test(h.a||'') })) };
+    var usados={}; lst.forEach(function(x){ if(fixa(x.p))usados[x.n]=1 });
+    var livres=lst.filter(function(x){return !fixa(x.p)}).sort(function(a,b){ return (a.p.data||'9999').localeCompare(b.p.data||'9999')||(a.n-b.n)||String(a.p.id).localeCompare(String(b.p.id)) });
+    var c=ini, fix=lst.filter(function(x){return fixa(x.p)});
     /* uma PD nova nunca fica com um número livre «para trás»: vem depois da última impressa com data igual ou anterior */
     livres.forEach(function(x){ fix.forEach(function(f){ if((f.p.data||'')<=(x.p.data||'9999')&&f.n>=c)c=f.n+1 }); while(usados[c])c++; var nn=t.prefixo+' - '+c; c++; if(x.p.num!==nn){ x.p.num=nn; mudou++ } });
   }) });
