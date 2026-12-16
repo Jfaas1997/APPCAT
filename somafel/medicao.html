@@ -840,11 +840,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 /* ===== modos (v36): Medição vs Dimensionamento ===== */
 html:not([data-modo=dim]) #nVerifTodas{display:none!important}html[data-modo=dim] #nx input,html[data-modo=dim] #nx select,html[data-modo=dim] #nx .nxP,html[data-modo=dim] #nx [data-nxnova],html[data-modo=dim] #nx [data-nxtirar],html[data-modo=dim] #nx [data-nxcopiaant],html[data-modo=dim] #nx [data-nxcopiaoutro],html[data-modo=dim] #nx [data-nxcola],html[data-modo=dim] #nx [data-nxjunta],html[data-modo=dim] #nx [data-nxaplica],html[data-modo=dim] #nx [data-nxbracoauto],html[data-modo=dim] #nx [data-nxeq],html[data-modo=dim] #nx [data-nxdc],html[data-modo=dim] #nx [data-nxdados]{pointer-events:none;opacity:.6}html[data-modo=dim] #nx .nxPexB{display:none!important}.nxPex{font-size:12px;font-weight:600;color:var(--ok,#17663A);background:var(--okbg,#E3F4EA);border-radius:999px;padding:2px 9px;white-space:nowrap}.nxPexB{margin-right:6px}
 .nxPsT{display:flex;align-items:baseline;gap:10px;margin:4px 0 8px}.nxPsT b{font-size:14px}
-.nxPs{display:grid;grid-template-columns:150px 1.1fr .7fr 1.4fr 150px;gap:10px;align-items:end;border:1px solid var(--line,#E2E5EA);border-left:5px solid var(--pc,#12161C);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.nxPs{display:grid;grid-template-columns:200px 1fr .6fr 1.3fr 150px;gap:10px;align-items:end;border:1px solid var(--line,#E2E5EA);border-left:5px solid var(--pc,#12161C);border-radius:10px;padding:8px 10px;margin-bottom:8px}
 .nxPs .nxF label{display:flex;align-items:center;gap:6px}.nxPsX{margin-left:auto;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:0}.nxPsX:hover{color:#B42318}
 .nxPsF{display:inline-flex;align-items:center;height:36px;font-weight:700;font-size:14px}
 .nxPsE{width:100%;min-height:36px;font-weight:700}.nxPsOk{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:13px;padding:2px 10px}.nxPsA{border:0;background:none;font:inherit;font-size:12px;color:inherit;text-decoration:underline;cursor:pointer;padding:0;opacity:.8}.nxPsN{display:inline-flex;align-items:center;min-height:36px}
-.nxPs-pri{--pc:#12161C}.nxPs-por{--pc:#1D4E9E}.nxPs-esp{--pc:#B7791F}.nxPs-pos{--pc:#6B3FA0}.nxPs-out{--pc:#8A94A3}
+.nxPs-pri{--pc:#12161C}.nxPs-por{--pc:#1D4E9E}.nxPs-esp{--pc:#B7791F}.nxPs-pos{--pc:#6B3FA0}.nxPs-out{--pc:#8A94A3}.nxPs-ex{--pc:#8A94A3;border-style:dashed;border-left-style:solid}
 .nxPsAdd{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.nxPsD{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding-top:10px;border-top:1px solid var(--line,#E2E5EA)}html[data-modo=dim] #nx [data-nximp],html[data-modo=dim] #nx [data-nxon],html[data-modo=dim] #nx .nxSw{display:none!important}.nxLe{font-size:12.5px;background:var(--soft,#F4F5F7);border:1px solid var(--line,#E2E5EA);border-radius:8px;padding:8px 10px;margin:0 0 10px}.itConsT{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--soft,#EEF0F3);color:var(--muted);margin-left:6px;white-space:nowrap}
 html[data-modo=dim] #nCadMont{display:none}
 main.vlan{grid-template-columns:var(--sw) minmax(0,1fr) 372px!important}main.vlan>#painelEstruturas{display:none!important}main.vres{grid-template-columns:var(--sw) minmax(0,1fr)!important}main.vres>#painelEstruturas,main.vres>section.pane:nth-of-type(3){display:none}main.vres #ttPoste,main.vres #pAct{display:none!important}
@@ -6864,9 +6864,9 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   const c=nxSel(p), d=ncDc(p), h=p.dc?null:ncDcHerda(p);
   const dimL=document.documentElement.getAttribute('data-modo')==='dim';
   /* ① poste */
-  const PL=nxPostesL(d), nPf=PL.reduce((a,x)=>a+(x.perfil?(+x.nperf>1?2:1):0),0);
+  const PL=nxPostesL(d), nPf=PL.reduce((a,x)=>a+(!x.ex&&x.perfil?(+x.nperf>1?2:1):0),0);
   const resumo=dimL?[(d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil):''), d.alt?d.alt+' m':'', d.macico?'maciço '+d.macico:'', d.csis, 'vento '+d.vento, d.lado==='ext'?'exterior':'interior', (d.va||d.vb)?'vãos '+(d.va||'?')+' / '+(d.vb||'?'):''].filter(Boolean).join(' · ')
-    :[PL.length>1?(PL.some(x=>x.fn==='por')?'pórtico · ':'')+PL.length+' postes · '+nPf+' perfis':(d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil)+(d.alt?' · '+d.alt+' m':''):''), d.macico?'maciço '+d.macico:'', d.csis].filter(Boolean).join(' · ');
+    :[d.ptipo==='ex'?'poste existente':d.ptipo==='pos'?'postalete sobrelevado':'', PL.length>1?(PL.some(x=>x.fn==='por')?'pórtico · ':'')+(n=>n+(n===1?' poste':' postes'))(PL.filter(x=>!x.ex).length)+' · '+nPf+(nPf===1?' perfil':' perfis'):(d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil)+(d.alt?' · '+d.alt+' m':''):''), d.macico?'maciço '+d.macico:'', d.csis].filter(Boolean).join(' · ');
   const ab=NX.dados[p.id]===true;
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Abre a consola no Software Consolas: se alterares algum valor, ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'');
   html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>Poste</b><span class="n">'+esc(resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span>'+nxPosteExHtml(p)+(dimL?'<button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button>':'')+'</div>';
@@ -6942,15 +6942,16 @@ function nxDeConsola(it,ref){ if(!ref.size||!DES[it.di])return ''; const e=ref.g
 /* postes da estrutura: o ① Principal (d.perfil/alt/nperf, usado no cálculo) e os outros (d.ext: 2.º do pórtico, espia, postalete…). Cada um conta no material (geminado = 1 poste, 2 perfis) e tem o seu «Executado». A furação já não entra. */
 const NX_FN=[['pri','Principal'],['por','2.º do pórtico'],['esp','Espia'],['pos','Postalete'],['out','Outro']];
 const nxFnT=k=>(NX_FN.find(x=>x[0]===k)||['','Outro'])[1];
-function nxPostesL(d){ return [{id:'pri',fn:'pri',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1'}].concat((d.ext||[]).map((x,i)=>({id:x.id||('e'+(i+1)),fn:x.fn||'out',perfil:x.perfil||'',alt:x.alt||'',nperf:x.nperf||'1'}))) }
+function nxPostesL(d){ return [{id:'pri',fn:d.ptipo==='pos'?'pos':'pri',ex:d.ptipo==='ex',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1'}].concat((d.ext||[]).map((x,i)=>({id:x.id||('e'+(i+1)),fn:x.fn||'out',perfil:x.perfil||'',alt:x.alt||'',nperf:x.nperf||'1'}))) }
 const nxChL=x=>chP({tipo:String(x.perfil).trim(),comp:String(x.alt||'').trim(),fur:'',gem:+x.nperf>1?1:0});
 function nxSincPoste(p){ if(!p.estr)p.estr=[]; const d=p.dc||null;
   if(d&&+d.npos>1&&!(d.ext||[]).length)d.ext=[{fn:'por',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1'}]; if(d)delete d.npos; if(d&&d.ext)d.ext.forEach(x=>{ if(!x.id)x.id='x'+Math.random().toString(36).slice(2,9) });
-  if(!(d&&String(d.perfil||'').trim())){
+  const conta=x=>!x.ex&&String(x.perfil).trim();
+  if(!(d&&nxPostesL(d).some(conta))){
     if(p.estr.some(e=>e.dc)){ p.estr=p.estr.filter(e=>!e.dc); if(d)delete d._k; return 1 }
-    const E=p.estr; if(E.length===1&&(+E[0].qtd||1)<=1&&!(d&&(d.ext||[]).length)){ const e=E[0]; p.dc=Object.assign({},ncDc(p),p.dc||{},{perfil:e.tipo,alt:e.comp||'',nperf:e.gem?'2':'1'}); p.dc._k=[chP(e)]; p.estr=[]; nxSincPoste(p); return 1 }
+    const E=p.estr; if(E.length===1&&(+E[0].qtd||1)<=1&&!(d&&(String(d.perfil||'').trim()||(d.ext||[]).length||d.ptipo))){ const e=E[0]; p.dc=Object.assign({},ncDc(p),p.dc||{},{perfil:e.tipo,alt:e.comp||'',nperf:e.gem?'2':'1'}); p.dc._k=[chP(e)]; p.estr=[]; nxSincPoste(p); return 1 }
     return 0 }
-  const L=nxPostesL(d), nk=L.map(x=>String(x.perfil).trim()?nxChL(x):'');
+  const L=nxPostesL(d), nk=L.map(x=>conta(x)?nxChL(x):'');
   const W=new Map(); L.forEach((x,i)=>{ if(!nk[i])return; const w=W.get(nk[i]); if(w)w.qtd++; else W.set(nk[i],{tipo:String(x.perfil).trim(),comp:String(x.alt||'').trim(),fur:'',gem:+x.nperf>1?1:0,qtd:1,dc:1}) });
   const cur=p.estr.filter(e=>e.dc), sig=a=>a.map(e=>chP(e)+'#'+(+e.qtd||1)).sort().join(';'), ok=d._k||cur.map(chP);
   if(sig(cur)===sig([...W.values()])&&String(ok)===String(nk))return 0;
@@ -6967,21 +6968,21 @@ function nxLinhaEx(p,L,i){ const k=nxChL(L[i]), R=(st.exec||[]).filter(r=>r.p===
   for(const x of mesmos){ if(x.id===L[i].id)break; if(!(sq(R.filter(r=>r.ln===x.id))>=1-1e-9))j++ }
   return livres>=j+1-1e-9 }
 function nxPostesHtml(p,d){ const L=nxPostesL(d);
-  const lin=L.map((x,i)=>{ const tem=String(x.perfil).trim(), ex=tem&&nxLinhaEx(p,L,i), k=tem?nxChL(x):'';
+  const lin=L.map((x,i)=>{ const tem=!x.ex&&String(x.perfil).trim(), ex=tem&&nxLinhaEx(p,L,i), k=tem?nxChL(x):'';
     const rs=ex?(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k).sort((a,b)=>(a.ln===x.id)-(b.ln===x.id)||a.d.localeCompare(b.d)):[];
-    return '<div class="nxPs nxPs-'+x.fn+'"><div class="nxF"><label>Função</label>'+(i?'<select data-nxpl="'+i+'|fn">'+ncOpt(NX_FN.slice(1),x.fn)+'</select>':'<span class="nxPsF">① Principal</span>')+'</div>'
-     +'<div class="nxF"><label>Perfil</label><input data-nxpl="'+i+'|perfil" value="'+esc(x.perfil)+'" placeholder="HEB 200" autocomplete="off" list="nxPerfis"></div>'
+    return '<div class="nxPs nxPs-'+(x.ex?'ex':x.fn)+'"><div class="nxF"><label>'+(i?'Função':'① Principal')+'</label>'+(i?'<select data-nxpl="'+i+'|fn">'+ncOpt(NX_FN.slice(1),x.fn)+'</select>':'<select data-nxpl="0|ptipo" title="O principal é o que se calcula e onde vão as consolas">'+ncOpt([['','Poste novo'],['ex','Poste existente'],['pos','Postalete sobrelevado']],d.ptipo||'')+'</select>')+'</div>'
+     +'<div class="nxF"><label>Perfil'+(x.ex?' <span class="n">se souberes</span>':'')+'</label><input data-nxpl="'+i+'|perfil" value="'+esc(x.perfil)+'" placeholder="'+(i===0&&x.fn==='pos'?'UPN 160':'HEB 200')+'" autocomplete="off" list="nxPerfis"></div>'
      +'<div class="nxF"><label>Altura <span class="n">m</span></label><input data-nxpl="'+i+'|alt" value="'+esc(x.alt)+'" inputmode="decimal" autocomplete="off"></div>'
      +'<div class="nxF"><label>Perfis</label><select data-nxpl="'+i+'|nperf">'+ncOpt([['1','1'],['2','2 (geminado)']],String(x.nperf||'1'))+'</select></div>'
      +'<div class="nxF"><label>Execução'+(i?'<button type="button" class="nxPsX" data-nxpdel="'+i+'" title="Tirar este poste">× tirar</button>':'')+'</label>'
-     +(!tem?'<span class="n nxPsN">preenche o perfil</span>':ex?'<span class="nxPex nxPsOk" title="Executado">✓ '+esc(dataPT(rs.length?rs[rs.length-1].d:''))+'<button type="button" class="nxPsA" data-nxpexld="'+i+'" title="Anular a execução deste poste">anular</button></span>'
+     +(x.ex?'<span class="n nxPsN" title="O poste existente não é nosso: não conta no material nem na execução">existente · não conta</span>':!tem?'<span class="n nxPsN">preenche o perfil</span>':ex?'<span class="nxPex nxPsOk" title="Executado">✓ '+esc(dataPT(rs.length?rs[rs.length-1].d:''))+'<button type="button" class="nxPsA" data-nxpexld="'+i+'" title="Anular a execução deste poste">anular</button></span>'
        :'<button type="button" class="nxGh nxPexB nxPsE" data-nxpexl="'+i+'" title="Regista este poste como executado na data do «Registar execução» ('+esc(dataPT(exData))+')">Executado</button>')+'</div></div>' }).join('');
   const tipos=[...new Set(st.postes.flatMap(q=>(q.estr||[]).map(e=>e.tipo)).filter(Boolean))].sort();
   return '<div class="nxPsT"><b>Postes desta estrutura</b><span class="n">a viga do pórtico junta-se em «Vigas e peças avulsas»</span></div>'+lin
     +'<div class="nxPsAdd"><button type="button" class="nxGh" data-nxpadd>+ Juntar poste</button><span class="n">2.º do pórtico · Espia · Postalete · Outro</span></div>'
     +'<datalist id="nxPerfis">'+tipos.map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist>' }
 function nxPosteExHtml(p){ if(document.documentElement.getAttribute('data-modo')==='dim')return '';
-  const d=ncDc(p), L=nxPostesL(d).filter(x=>String(x.perfil).trim()); if(!L.length)return '<span class="n" title="Preenche o perfil para o poste contar no material">não conta no material</span>';
+  const d=ncDc(p), L=nxPostesL(d).filter(x=>!x.ex&&String(x.perfil).trim()); if(!L.length)return '<span class="n" title="Preenche o perfil para o poste contar no material">não conta no material</span>';
   const n=L.filter((x,i)=>nxLinhaEx(p,L,i)).length;
   return n>=L.length?'<span class="nxPex">✓ executado'+(L.length>1?' '+n+' de '+L.length:'')+'</span>':n?'<span class="nxPex" style="background:#FFF4C2;color:#5C4A00">executado '+n+' de '+L.length+'</span>':'' }
 function nxPosteEl(p){ const e=(p.estr||[]).find(x=>x.dc); return e?chP(e):'' }
@@ -7067,7 +7068,7 @@ $('#nx').addEventListener('click',async e=>{ if(e.target.closest('[data-nximp]')
   { const b=t('[data-nxpexl]'); if(b){ const L=nxPostesL(ncDc(p)), x=L[+b.getAttribute('data-nxpexl')]; if(x&&String(x.perfil).trim()){ if(regista(p.nome,nxChL(x),1,exData))st.exec[st.exec.length-1].ln=x.id; apply(); toast(nxFnT(x.fn)+' de '+p.nome+' marcado como executado ('+dataPT(exData)+').',2500) } return } }
   { const b=t('[data-nxpexld]'); if(b){ const L=nxPostesL(ncDc(p)), x=L[+b.getAttribute('data-nxpexld')]; if(x){ const k=nxChL(x), rs=(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k).sort((a,b)=>(a.ln===x.id)-(b.ln===x.id)||a.d.localeCompare(b.d)), r=rs[rs.length-1];
       if(r&&confirm('Anular a execução de '+nxFnT(x.fn)+' de '+p.nome+'?')){ if((+r.q||1)>1)r.q=(+r.q)-1; else st.exec.splice(st.exec.indexOf(r),1); apply(); toast('Execução anulada. Ctrl+Z para voltar atrás.',2500) } } return } }
-  if(t('[data-nxpadd]')){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); (p.dc.ext=p.dc.ext||[]).push({id:'x'+Date.now().toString(36),fn:p.dc.ext.length?'esp':'por',perfil:'',alt:'',nperf:'1'}); nxAlterou(p,null,true); return }
+  if(t('[data-nxpadd]')){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); (p.dc.ext=p.dc.ext||[]).push({id:'x'+Date.now().toString(36),fn:p.dc.ptipo==='ex'?(p.dc.ext.length?'esp':'pos'):(p.dc.ext.length?'esp':'por'),perfil:'',alt:'',nperf:'1'}); nxAlterou(p,null,true); return }
   { const b=t('[data-nxpdel]'); if(b){ const i=+b.getAttribute('data-nxpdel'), x=(p.dc&&p.dc.ext||[])[i-1]; if(x&&(!String(x.perfil).trim()||confirm('Tirar '+nxFnT(x.fn)+' '+x.perfil+' da estrutura '+p.nome+'?'))){ p.dc.ext.splice(i-1,1); if(p.dc._k)p.dc._k.splice(i,1); if(x.id)st.exec=(st.exec||[]).filter(r=>!(r.p===p.nome&&r.ln===x.id)); nxAlterou(p,null,true) } return } }
   if(t('[data-nxaplica]')){ const d=ncDc(p), i=st.postes.indexOf(p); let n=0;
     for(const q of st.postes.slice(i+1)){ q.dc=Object.assign({},ncDc(q),document.documentElement.getAttribute('data-modo')==='dim'?{csis:d.csis,vento:d.vento,lado:d.lado,zona:d.zona}:{csis:d.csis,zona:d.zona}); n++ }
