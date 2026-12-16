@@ -645,7 +645,8 @@ main.colapsado{grid-template-columns:var(--sw) 34px minmax(0,1fr) 372px}
 .nxBody .nxG8{grid-template-columns:repeat(4,minmax(0,1fr))}.nxF.nxChk{display:flex;gap:8px;align-items:center;padding-bottom:6px}
 .nxBody .nxF input,.nxBody .nxF select{font-size:14px;padding:6px 8px}
 .nxCv{border:0;background:none;padding:0 2px;font-size:14px;color:var(--muted);cursor:pointer;width:20px}.nxCv:hover{color:var(--ink)}
-.nxSec.nxFech>:not(.nxSh){display:none!important}.nxSec.nxFech .nxSh .ncRes,.nxSec.nxFech .nxSh .nxSw,.nxSec.nxFech .nxSh [data-nximp]{display:none}.sect.nxFech #itens{display:none}#itTit .nxCv{margin-right:4px}
+.nxSec.nxFech>:not(.nxSh){display:none!important}.nxSec.nxFech .nxSh .ncRes,.nxSec.nxFech .nxSh .nxSw,.nxSec.nxFech .nxSh [data-nximp]{display:none}.sect.nxFech #itens{display:none}#itTit .nxCv,#exTit .nxCv{margin-right:4px}#exTit .nxNum{margin-right:8px;vertical-align:1px}#exTit{display:flex;align-items:center}
+.sect>.entry{margin:4px 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line,#E2E5EA)}.nxFech .entry,#exSect.nxFech #exFeito{display:none}
 .nxMl{border:1px solid var(--rule);border-radius:10px;overflow:visible}.nxMt{width:100%;border-collapse:collapse;font-size:13px}.nxMt td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}.nxMt td.mono{white-space:nowrap}.nxMd{color:var(--ink);font-size:12.5px}.nxMd .n{color:var(--muted)}
 .nxPap{font-size:11.5px;padding:2px 4px;border:1px solid var(--rule);border-radius:6px;background:var(--soft);max-width:104px}.nxMt{table-layout:auto}.nxMt td:last-child{width:20px;padding:0 6px 0 0}.nxMt td.num{width:46px}.nxMt .xb{padding:2px 6px}.nxMq{width:46px;text-align:right;padding:3px 5px;border:1px solid var(--rule);border-radius:6px}
 .nxMv{padding:12px;color:var(--muted);font-size:12.5px}.nxMq0{position:relative;padding:8px}.nxMq0 input{width:100%;padding:7px 10px;border:1.5px solid var(--rule);border-radius:8px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px}
@@ -1039,16 +1040,16 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
         </div>
         </div></div>
         <div class="sect" id="nxSect" style="display:none"><div id="nx"></div></div>
+        <div class="sect"><h3 id="itTit">Montagens nesta estrutura</h3>
         <div class="entry">
           <label for="q">Procurar montagem por desenho, variante ou designação</label>
           <input id="q" placeholder="c-160  ·  consola  ·  C-2908/IIaA3" autocomplete="off" spellcheck="false">
           <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> percorrer · <kbd>Enter</kbd> juntar · <kbd>Esc</kbd> limpar · <kbd>Ctrl+K</kbd> procurar em tudo</div>
           <div id="results" role="listbox" aria-label="Resultados"></div>
-        </div>
-        <div class="sect"><h3 id="itTit">Montagens nesta estrutura</h3><div id="itens"></div></div>
+        </div><div id="itens"></div></div>
         <div id="loteOutros"></div>
         <div class="sect" id="exSect" style="display:none">
-          <div class="exHead"><h3>Execução nesta estrutura</h3><span id="exResumo" class="n"></span>
+          <div class="exHead"><h3 id="exTit">Execução nesta estrutura</h3><span id="exResumo" class="n"></span>
             <button id="exRegAbrir" class="amarelo" style="margin-left:auto">Registar execução…</button>
             <button id="exAbrir" title="Listas, registo em massa e versões">Abrir execução…</button></div>
           <div id="exFeito"></div>
@@ -4840,7 +4841,7 @@ function linhasDeMed(M,vid){const o=[];for(const [n,m] of M)for(const [k,q] of m
 function rExec(){
   const box=$('#exSect'); if(!box)return;
   const p=poste(); if(!p){box.style.display='none';$('#exModal').hidden=true;return}
-  box.style.display='';
+  box.style.display=''; nxCap4();
   if(document.activeElement!==$('#exData'))$('#exData').value=exData;
   const els=elsPoste(p), ex=exIx().get(p.nome)||new Map();
   const ks=[...new Set([...els.keys(),...ex.keys()])].sort(ordEl);
@@ -6919,6 +6920,7 @@ function nxRefsConsolas(p){ const m=new Map(); const add=(r,ix,q)=>{ const k=r.d
 /* montagens da consola: as que têm papel no cálculo (c.pecas) e as outras (c.extra) */
 const NXF=(()=>{ try{ return JSON.parse(localStorage.getItem('nxFecha')||'{}') }catch(e){ return {} } })();
 const nxCv=n=>'<button type="button" class="nxCv" data-nxcv="'+n+'" aria-expanded="'+(NXF[n]?'false':'true')+'" title="'+(NXF[n]?'Mostrar':'Minimizar')+'">'+(NXF[n]?'▸':'▾')+'</button>';
+function nxCap4(){ const t=$('#exTit'), sc=$('#exSect'); if(!t||!sc)return; t.innerHTML=nxCv(4)+'<span class="nxNum">4</span>Execução nesta estrutura'; sc.classList.toggle('nxFech',!!NXF[4]) }
 function nxCap3(){ const t=$('#itTit'); if(!t)return; const sc=t.closest('.sect'); if(sc)sc.classList.toggle('nxFech',!!NXF[3]&&t.querySelector('.nxNum')!==null) }
 function nxMontCons(c){ const L=[]; for(const s of NC_PECAS){ const r=c.pecas&&c.pecas[s.k]; if(r)L.push({di:r.di,mo:r.mo,qtd:1,papel:s.k}) } (c.extra||[]).forEach((x,i)=>L.push({di:x.di,mo:x.mo,qtd:+x.qtd||1,papel:'',ix:i})); return L }
 function nxPapelDe(c,code){ const s=NC_PECAS.find(s=>s.des.includes(code)&&!(c.pecas&&c.pecas[s.k])); return s?s.k:'' }
@@ -7089,7 +7091,7 @@ $('#nx').addEventListener('click',async e=>{ if(e.target.closest('[data-nximp]')
     p.consolas=p.consolas.filter(y=>y!==c); NX.sel[p.id]=null; nxAlterou(p,null,true); rPostes(); return }
   const ab=t('[data-ncabrir]'); if(ab){ ncAbrir(p,c) } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-nxcv]'); if(!b)return; e.stopPropagation(); const n=b.getAttribute('data-nxcv'); NXF[n]=!NXF[n];
-  try{ localStorage.setItem('nxFecha',JSON.stringify(NXF)) }catch(x){} if(n==='3'){ rItens() } else nxRender() },true);
+  try{ localStorage.setItem('nxFecha',JSON.stringify(NXF)) }catch(x){} if(n==='3'){ rItens() } else if(n==='4'){ nxCap4() } else nxRender() },true);
 /* montagens da consola: procurar e juntar (como nas outras montagens) */
 function nxQres(q){ const nq=norm(q.trim()); if(!nq)return []; return pairList.filter(x=>x.hay.includes(nq)&&x.mo!==''&&x.mo!=='0').slice(0,12) }
 $('#nx').addEventListener('input',e=>{ const q=e.target.closest('input[data-nxq]'); if(!q)return; const box=q.parentNode.querySelector('.nxQr'), L=nxQres(q.value);
