@@ -319,6 +319,8 @@ tbody tr:nth-child(n+13),.lin:nth-child(n+13){animation:none}
 html.mv-calmo tbody tr,html.mv-calmo .lin{animation:none!important}
 /* linha nova ou alterada: brilho curto */
 @keyframes mv-novo{0%{background-color:rgba(249,209,21,.42)}100%{background-color:transparent}}
+/* sem animação nas linhas e blocos ao redesenhar: cada alteração redesenha a tabela e a animação repetida tornava a imagem instável */
+tbody tr,.lin,.vz>*,.jan>*{animation:none!important}
 tr.mv-novo>td,.mv-novo{animation:mv-novo 1.6s ease-out}
 /* toque: resposta imediata */
 button:active:not(:disabled),a.btn:active{transform:scale(.97)}
@@ -606,7 +608,7 @@ function modoApp(m){ MODOAPP=m; var f=$('if-consola'); if(prontas.consola&&f&&f.
 function carregaEstr(){ var f=document.getElementById('if-estr'); if(!f||f.dataset.ok) return;
   var id=new URLSearchParams(location.search).get('obra');
   if(!id){ f.srcdoc='<body style="font:15px system-ui;padding:32px;color:#444">Abra esta app a partir da obra, na Somafel Catenária, para ver as estruturas da obra.</body>'; return; }
-  f.src='medicao.html?modo=dim&v=20261215m&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
+  f.src='medicao.html?modo=dim&v=20261216a&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
 function vai(v){ var vv=(v==='poste')?'consola':v; VISTA=v; marcaNav(v);
   document.querySelectorAll('.vista').forEach(function(s){ s.classList.toggle('on',s.id==='v-'+vv); });
   if(vv==='consola') modoApp(v==='poste'?'poste':'consola');

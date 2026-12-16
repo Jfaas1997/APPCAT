@@ -350,6 +350,7 @@ td .chip{margin-right:5px}
 .modalBox h3{margin:0 0 2px;font-size:16px}
 .modalBox.rmBig{max-width:1080px;max-height:92vh}
 :root{--rmFat:#2E9D5B;--rmAuto:#F9D115;--rmPor:#E59A2E}
+.rubT td,.rubT th{overflow:hidden;overflow-wrap:anywhere;vertical-align:top}.rubT td.mono{white-space:normal;word-break:break-all}
 .telL{display:flex;flex-direction:column;gap:6px}.telIt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet)}.telIt.on{border-color:#E0B800;background:#FFF6CC;color:#2B3038}.telIt small{color:var(--muted)}
 .telD{border:1px solid var(--rule);border-radius:10px;padding:14px 16px}.telG{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}.telLb{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:4px}.telTr{padding:3px 0;border-bottom:1px solid var(--rule)}
 .telF{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.telFo{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft,#EEE);display:flex;align-items:center;justify-content:center}.telFo img{width:100%;height:100%;object-fit:cover;display:block}.telFo small{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:0 5px}.telSt{position:absolute;top:4px;right:4px;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#888;font-size:15px;cursor:pointer}.telSt.on{background:#F9D115;color:#2B3038}
@@ -956,6 +957,8 @@ html.mv-calmo tbody tr,html.mv-calmo .lin{animation:none!important}
 @media print{*,*::before,*::after{animation:none!important;transition:none!important}}
 /* linha nova ou alterada: brilho curto */
 @keyframes mv-novo{0%{background-color:rgba(249,209,21,.42)}100%{background-color:transparent}}
+/* sem animação nas linhas e blocos ao redesenhar: cada alteração redesenha a tabela e a animação repetida tornava a imagem instável */
+tbody tr,.lin,.vz>*,.jan>*{animation:none!important}
 tr.mv-novo>td,.mv-novo{animation:mv-novo 1.6s ease-out}
 /* toque: resposta imediata */
 button:active:not(:disabled),a.btn:active{transform:scale(.97)}
@@ -2617,7 +2620,7 @@ function rubItens(p){
 function rubListaHtml(p){
   var it=rubItens(p);
   if(!it.length)return '<div class="empty">'+(ST.art.length?'Nenhuma rubrica com este filtro.':'Ainda não há rubricas do contrato. Importa o mapa de quantidades em «Artigos».')+'</div>';
-  var h='<table class="rubT" style="table-layout:fixed;width:100%"><colgroup><col style="width:130px"><col><col style="width:150px"><col style="width:56px"><col style="width:90px"><col style="width:90px"><col style="width:90px"></colgroup><thead><tr><th>N.º Art.º</th><th>Designação</th><th>Origem</th><th>Un.</th><th class="num">Contrato</th><th class="num">Executado</th><th class="num">Saldo</th></tr></thead><tbody>';
+  var h='<table class="rubT" style="table-layout:fixed;width:100%"><colgroup><col style="width:175px"><col><col style="width:150px"><col style="width:56px"><col style="width:96px"><col style="width:96px"><col style="width:96px"></colgroup><thead><tr><th>N.º Art.º</th><th>Designação</th><th>Origem</th><th>Un.</th><th class="num">Contrato</th><th class="num">Executado</th><th class="num">Saldo</th></tr></thead><tbody>';
   var CM=capMapa(), CV={};
   it.slice(0,300).forEach(function(r){
     var a=r.a;
