@@ -3666,9 +3666,9 @@ function rItens(){
   $('#q').disabled=!p; $('#pAct').hidden=!p;
   if(!p){box.innerHTML='<div class="empty"><b>Escolhe uma estrutura à esquerda</b>Ou cria a primeira para começar a medir.</div>';return}
   const cRef=nxRefsConsolas(p), temC=(p.consolas||[]).length>0, tt=$('#itTit');
-  if(tt)tt.innerHTML=temC?nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">todas as montagens que não são das consolas</span>':'Montagens nesta estrutura';
+  if(tt)tt.innerHTML=nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">'+(temC?'todas as montagens que não são das consolas':'todas as montagens carregadas nesta estrutura')+'</span>';
   nxCap3();
-  if(!p.itens.length){box.innerHTML='<div class="empty"><b>'+(temC?'Sem outros equipamentos':'Sem montagens nesta estrutura')+'</b>Procura em cima e carrega Enter.</div>';return}
+  if(!p.itens.length){box.innerHTML='<div class="empty"><b>'+'Sem outros equipamentos'+'</b>Procura em cima e carrega Enter.</div>';return}
   /* as montagens das consolas já aparecem no capítulo 2: aqui só o que sobra */
   const nCons=it=>{ if(!cRef.size||!DES[it.di])return 0; const e=cRef.get(DES[it.di][0]+'|'+it.mo); return e?e.n:0 };
   const ordem=p.itens.map((it,i)=>i).filter(i=>!temC||p.itens[i].qtd>nCons(p.itens[i]));
@@ -6885,7 +6885,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     +nxIn('data-nxdc',['va','Vão anterior','m'],d.va)+nxIn('data-nxdc',['vb','Vão seguinte','m'],d.vb)
     +'</div><div class="nxAc"><button type="button" class="nxGh" data-nxaplica title="Copia a catenária, o vento, o lado e a zona para os postes seguintes">Aplicar catenária, vento, lado e zona aos postes seguintes</button></div>' }
   html+='</div>';
-  if(!on){ box.innerHTML=(dimL?'':html)+'<div class="nxSec"><div class="nxSh"><span class="nxNum">2</span><b>Consolas</b><span class="n">'+(dimL?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>+ Consola</button></div></div>'; return }
+  if(!on){ box.innerHTML=(dimL?'':html)+'<div class="nxSec'+(NXF[2]?' nxFech':'')+'"><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b><span class="n">'+(dimL?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>+ Consola</button></div></div>'; return }
   /* ② consolas */
   html+='<div class="nxSec'+(NXF[2]?' nxFech':'')+'"'+(c?' data-nxres="'+c.id+'"':'')+'><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b><span class="nxTabs">'
     +L.map((x,i)=>'<button type="button" class="nxTab'+(c&&x.id===c.id?' on':'')+'" data-nxtab="'+x.id+'">Consola '+(i+1)+'</button>').join('')
