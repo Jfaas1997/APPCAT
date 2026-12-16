@@ -845,7 +845,7 @@ html:not([data-modo=dim]) #nVerifTodas{display:none!important}html[data-modo=dim
 .nxPsF{display:inline-flex;align-items:center;height:36px;font-weight:700;font-size:14px}
 .nxPsE{width:100%;min-height:36px;font-weight:700}.nxPsOk{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:13px;padding:2px 10px}.nxPsA{border:0;background:none;font:inherit;font-size:12px;color:inherit;text-decoration:underline;cursor:pointer;padding:0;opacity:.8}.nxPsN{display:inline-flex;align-items:center;min-height:36px}
 .nxPs-pri{--pc:#12161C}.nxPs-por{--pc:#1D4E9E}.nxPs-esp{--pc:#B7791F}.nxPs-pos{--pc:#6B3FA0}.nxPs-out{--pc:#8A94A3}.nxPs-ex{--pc:#8A94A3;border-style:dashed;border-left-style:solid}
-.nxPs2{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.nxPsAdd{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.nxPsD{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding-top:10px;border-top:1px solid var(--line,#E2E5EA)}html[data-modo=dim] #nx [data-nximp],html[data-modo=dim] #nx [data-nxon],html[data-modo=dim] #nx .nxSw{display:none!important}.nxLe{font-size:12.5px;background:var(--soft,#F4F5F7);border:1px solid var(--line,#E2E5EA);border-radius:8px;padding:8px 10px;margin:0 0 10px}.itConsT{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--soft,#EEF0F3);color:var(--muted);margin-left:6px;white-space:nowrap}
+.nxPsExi{grid-template-columns:185px 1fr;align-items:center}.nxPs2{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.nxPsAdd{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.nxPsD{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding-top:10px;border-top:1px solid var(--line,#E2E5EA)}html[data-modo=dim] #nx [data-nximp],html[data-modo=dim] #nx [data-nxon],html[data-modo=dim] #nx .nxSw{display:none!important}.nxLe{font-size:12.5px;background:var(--soft,#F4F5F7);border:1px solid var(--line,#E2E5EA);border-radius:8px;padding:8px 10px;margin:0 0 10px}.itConsT{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--soft,#EEF0F3);color:var(--muted);margin-left:6px;white-space:nowrap}
 html[data-modo=dim] #nCadMont{display:none}
 main.vlan{grid-template-columns:var(--sw) minmax(0,1fr) 372px!important}main.vlan>#painelEstruturas{display:none!important}main.vres{grid-template-columns:var(--sw) minmax(0,1fr)!important}main.vres>#painelEstruturas,main.vres>section.pane:nth-of-type(3){display:none}main.vres #ttPoste,main.vres #pAct{display:none!important}
 #vResumo{background:var(--paper)}.rsFal .rsFb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.rsFal .xtw{max-height:260px;overflow:auto;background:var(--sheet);border-radius:8px}.rsMq .q.f{outline:2px solid var(--gw);outline-offset:1px}#resBox{padding:18px 22px 40px}html[data-modo=dim] #side [data-v=res]{display:none}
@@ -6964,9 +6964,10 @@ function nxLinhaEx(p,L,i){ const k=nxChL(L[i]), R=(st.exec||[]).filter(r=>r.p===
 function nxPostesHtml(p,d){ const L=nxPostesL(d);
   const lin=L.map((x,i)=>{ const tem=!x.ex&&String(x.perfil).trim(), ex=tem&&nxLinhaEx(p,L,i), k=tem?nxChL(x):'';
     const rs=ex?(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k).sort((a,b)=>(a.ln===x.id)-(b.ln===x.id)||a.d.localeCompare(b.d)):[];
+    if(x.ex)return '<div class="nxPs nxPs-ex nxPsExi"><div class="nxF"><label>① Principal</label><select data-nxpl="0|ptipo" title="O principal é o que se calcula e onde vão as consolas">'+ncOpt([['','Poste novo'],['ex','Poste existente'],['pos','Postalete sobrelevado']],'ex')+'</select></div><span class="n">Poste existente: não é nosso, não conta no material nem na execução. Leva as consolas; junta em baixo os postaletes ou espias.</span></div>';
     return '<div class="nxPs nxPs-'+(x.ex?'ex':x.fn)+'"><div class="nxF"><label>'+(i?'Função':'① Principal')+'</label>'+(i?'<select data-nxpl="'+i+'|fn">'+ncOpt(NX_FN.slice(1),x.fn)+'</select>':'<select data-nxpl="0|ptipo" title="O principal é o que se calcula e onde vão as consolas">'+ncOpt([['','Poste novo'],['ex','Poste existente'],['pos','Postalete sobrelevado']],d.ptipo||'')+'</select>')+'</div>'
-     +'<div class="nxF"><label>Perfil'+(x.ex?' <span class="n">se souberes</span>':'')+'</label><input data-nxpl="'+i+'|perfil" value="'+esc(x.perfil)+'" placeholder="'+(i===0&&x.fn==='pos'?'UPN 160':'HEB 200')+'" autocomplete="off" list="nxPerfis"></div>'
-     +'<div class="nxF"><label>Altura <span class="n">m</span></label><input data-nxpl="'+i+'|alt" value="'+esc(x.alt)+'" inputmode="decimal" autocomplete="off"></div>'
+     +'<div class="nxF"><label>Perfil'+(x.ex?' <span class="n">se souberes</span>':'')+'</label><input data-nxpl="'+i+'|perfil" value="'+esc(x.perfil)+'" placeholder="HE 200A ▾" autocomplete="off" list="nxPerfis" title="Correntes §18.1: '+VIGAS_CORR.join(', ')+'. Podes escrever «heb200»: fica «HE 200B»."></div>'
+     +'<div class="nxF"><label>Altura <span class="n">m</span></label><input data-nxpl="'+i+'|alt" value="'+esc(x.alt)+'" inputmode="decimal" autocomplete="off" list="nxAlts" placeholder="9,6"></div>'
      +'<div class="nxF"><label>Perfis</label><select data-nxpl="'+i+'|nperf">'+ncOpt([['1','1'],['2','2 (geminado)']],String(x.nperf||'1'))+'</select></div>'
      +'<div class="nxF"><label>Execução'+(i?'<button type="button" class="nxPsX" data-nxpdel="'+i+'" title="Tirar este poste">× tirar</button>':'')+'</label>'
      +(x.ex?'<span class="n nxPsN" title="O poste existente não é nosso: não conta no material nem na execução">existente · não conta</span>':!tem?'<span class="n nxPsN">preenche o perfil</span>':ex?'<span class="nxPex nxPsOk" title="Executado">✓ '+esc(dataPT(rs.length?rs[rs.length-1].d:''))+'<button type="button" class="nxPsA" data-nxpexld="'+i+'" title="Anular a execução deste poste">anular</button></span>'
@@ -6975,10 +6976,14 @@ function nxPostesHtml(p,d){ const L=nxPostesL(d);
      +'<div class="nxF"><label>Nivelamento</label><input data-nxpl="'+i+'|niv" value="'+esc(x.niv)+'" autocomplete="off"></div>'
      +'<div class="nxF"><label>Contraflecha <span class="n">CF</span></label><input data-nxpl="'+i+'|cf" value="'+esc(x.cf)+'" autocomplete="off"></div>'
      +'<div class="nxF"><label>Implantação <span class="n">i · m</span></label><input data-nxpl="'+i+'|I" value="'+esc(x.I)+'" inputmode="decimal" autocomplete="off"></div></div></div>' }).join('');
-  const tipos=[...new Set(st.postes.flatMap(q=>(q.estr||[]).map(e=>e.tipo)).filter(Boolean))].sort();
+  const usados=[...new Set(st.postes.flatMap(q=>(q.estr||[]).map(e=>e.tipo)).filter(Boolean))].filter(t=>!VIGAS_CORR.includes(t)&&!VIGAS_EXC.includes(t)).sort();
+  const tipos=VIGAS_CORR.map(t=>[t,'corrente (§18.1)']).concat(VIGAS_EXC.map(t=>[t,'excecional']),usados.map(t=>[t,'já usado nesta obra']));
+  const alts=[];for(let v=4;v<=16.001;v+=0.4)alts.push(String(+v.toFixed(1)).replace('.',','));
   return '<div class="nxPsT"><b>Postes desta estrutura</b><span class="n">a viga do pórtico junta-se em «Vigas e peças avulsas»</span></div>'+lin
     +'<div class="nxPsAdd"><button type="button" class="nxGh" data-nxpadd>+ Juntar poste</button><span class="n">2.º do pórtico · Espia · Postalete · Outro</span></div>'
-    +'<datalist id="nxPerfis">'+tipos.map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist>' }
+    +'<datalist id="nxPerfis">'+tipos.map(([t,l])=>'<option value="'+esc(t)+'" label="'+esc(l)+'">').join('')+'</datalist><datalist id="nxAlts">'+alts.map(a=>'<option value="'+a+'">').join('')+'</datalist>' }
+/* escrever o perfil à vontade: «heb200», «HEB 200», «HE200 B» ficam «HE 200B» */
+function nxPerfilN(v){ const m=/^\s*HE\s*([AB])?\s*-?\s*(\d{3})\s*([AB])?\s*$/i.exec(v||''); return m&&(m[1]||m[3])?'HE '+m[2]+(m[1]||m[3]).toUpperCase():String(v||'').trim().replace(/\s+/g,' ').toUpperCase() }
 function nxPosteExHtml(p){ if(document.documentElement.getAttribute('data-modo')==='dim')return '';
   const d=ncDc(p), L=nxPostesL(d).filter(x=>!x.ex&&String(x.perfil).trim()); if(!L.length)return '<span class="n" title="Preenche o perfil para o poste contar no material">não conta no material</span>';
   const n=L.filter((x,i)=>nxLinhaEx(p,L,i)).length;
@@ -7110,7 +7115,7 @@ $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
     const re=(k==='braco'||k==='mont'); if(re&&k==='braco'&&!c.montMan)ncSync(c);
     nxAlterou(p,c,re); return }
   const g=e.target.closest('[data-nxdc]'); if(g){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); p.dc[g.getAttribute('data-nxdc')]=ncStr(g.value); nxAlterou(p,null,true); return }
-  const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); const [i,k]=pl.getAttribute('data-nxpl').split('|'), v=ncStr(pl.value);
+  const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); const [i,k]=pl.getAttribute('data-nxpl').split('|'), v=k==='perfil'?nxPerfilN(pl.value):k==='alt'?String(pl.value||'').trim().replace('.',','):ncStr(pl.value);
     if(+i===0){ p.dc[k]=v } else { const x=(p.dc.ext||[])[+i-1]; if(x)x[k]=v }
     nxAlterou(p,null,true) } });
 $('#nx').addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target.matches('input[data-nxf],input[data-nxdc],input[data-nxpl]'))return; e.preventDefault();
