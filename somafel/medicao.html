@@ -6870,12 +6870,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   const ab=NX.dados[p.id]===true;
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Abre a consola no Software Consolas: se alterares algum valor, ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'');
   html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>Poste</b><span class="n">'+esc(resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span>'+nxPosteExHtml(p)+(dimL?'<button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button>':'')+'</div>';
-  if(!dimL){ html+=nxPostesHtml(p,d)+'<div class="nxPsD"><button type="button" class="nxGh" data-nxdados>'+(ab?'▾':'▸')+' Dados do cálculo</button><span class="n">valem para o ① Principal</span></div>';
-    if(ab)html+='<div class="nxG nxGp">'
-    +'<div class="nxF"><label>Zona</label><select data-nxdc="zona">'+ncOpt([['ZT','Terrestre'],['ZM','Marítima']],d.zona)+'</select></div>'
-    +nxIn('data-nxdc',['raio','Raio R','m'],d.raio)
-    +'<div class="nxF"><label>Catenária</label><select data-nxdc="csis">'+ncOpt([['LP10','LP10'],['LP12','LP12'],['LP300','LP300']],d.csis)+'</select></div>'
-    +'</div><div class="nxAc"><button type="button" class="nxGh" data-nxaplica title="Copia a catenária e a zona para os postes seguintes">Aplicar catenária e zona aos postes seguintes</button></div>' }
+  if(!dimL){ html+=nxPostesHtml(p,d) }
   else if(ab){ html+='<div class="nxG nxGp">'
     +'<div class="nxF"><label>Zona</label><select data-nxdc="zona">'+ncOpt([['ZT','Terrestre'],['ZM','Marítima']],d.zona)+'</select></div>'
     +'<div class="nxF"><label>Perfil</label><input data-nxdc="perfil" value="'+esc(d.perfil)+'" placeholder="HE300B" autocomplete="off"></div>'
