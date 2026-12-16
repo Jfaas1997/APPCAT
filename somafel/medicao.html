@@ -768,7 +768,7 @@ button.pri:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 :root{--card:var(--sheet);--cardbd:var(--rule)}
 #vLista .pad{background:var(--paper);min-height:100%;padding:14px 16px 40px}
 #vLista .pad>.entry,#vLista .pad>.sect,#vLista .pad>#estrResumo{background:var(--card);border:1px solid var(--cardbd);border-radius:10px;padding:14px 16px;margin:0 0 12px}
-#vLista .pad>#estrResumo{display:flex!important;align-items:center;gap:12px;flex-wrap:wrap}
+#vLista .pad>#estrResumo{display:none!important;align-items:center;gap:12px;flex-wrap:wrap}
 #vLista .pad>#estrResumo[style*="none"]{display:none!important}
 .entry label{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px}
 .sect h3,.exHead h3{font-size:13px;font-weight:600;margin:0 0 10px;letter-spacing:.01em}
@@ -846,7 +846,8 @@ html:not([data-modo=dim]) #nVerifTodas{display:none!important}html[data-modo=dim
 .nxPsF{display:inline-flex;align-items:center;height:36px;font-weight:700;font-size:14px}
 .nxPsE{width:100%;min-height:36px;font-weight:700}.nxPsOk{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:13px;padding:2px 10px}.nxPsA{border:0;background:none;font:inherit;font-size:12px;color:inherit;text-decoration:underline;cursor:pointer;padding:0;opacity:.8}.nxPsN{display:inline-flex;align-items:center;min-height:36px}
 .nxPs-pri{--pc:#12161C}.nxPs-por{--pc:#1D4E9E}.nxPs-esp{--pc:#B7791F}.nxPs-pos{--pc:#6B3FA0}.nxPs-out{--pc:#8A94A3}.nxPs-ex{--pc:#8A94A3;border-style:dashed;border-left-style:solid}
-.nxPsExi{grid-template-columns:185px 1fr;align-items:center}.nxPs2{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.nxPsAdd{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.nxPsD{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding-top:10px;border-top:1px solid var(--line,#E2E5EA)}html[data-modo=dim] #nx [data-nximp],html[data-modo=dim] #nx [data-nxon],html[data-modo=dim] #nx .nxSw{display:none!important}.nxLe{font-size:12.5px;background:var(--soft,#F4F5F7);border:1px solid var(--line,#E2E5EA);border-radius:8px;padding:8px 10px;margin:0 0 10px}.itConsT{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--soft,#EEF0F3);color:var(--muted);margin-left:6px;white-space:nowrap}
+.nxPsExi{grid-template-columns:185px 1fr;align-items:center}.nxGeoBar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--cardbd,#E2E5EA);border-radius:10px;padding:10px 16px;margin:0 0 12px}.nxGeoBar b{font-size:14px;margin-right:auto}.nxGeo input{width:110px!important}.nxGeo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600}.nxGeo input{height:32px;padding:0 8px}
+.nxPs2{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.nxPsAdd{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.nxPsD{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding-top:10px;border-top:1px solid var(--line,#E2E5EA)}html[data-modo=dim] #nx [data-nximp],html[data-modo=dim] #nx [data-nxon],html[data-modo=dim] #nx .nxSw{display:none!important}.nxLe{font-size:12.5px;background:var(--soft,#F4F5F7);border:1px solid var(--line,#E2E5EA);border-radius:8px;padding:8px 10px;margin:0 0 10px}.itConsT{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--soft,#EEF0F3);color:var(--muted);margin-left:6px;white-space:nowrap}
 html[data-modo=dim] #nCadMont{display:none}
 main.vlan{grid-template-columns:var(--sw) minmax(0,1fr) 372px!important}main.vlan>#painelEstruturas{display:none!important}main.vres{grid-template-columns:var(--sw) minmax(0,1fr)!important}main.vres>#painelEstruturas,main.vres>section.pane:nth-of-type(3){display:none}main.vres #ttPoste,main.vres #pAct{display:none!important}
 #vResumo{background:var(--paper)}.rsFal .rsFb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.rsFal .xtw{max-height:260px;overflow:auto;background:var(--sheet);border-radius:8px}.rsMq .q.f{outline:2px solid var(--gw);outline-offset:1px}#resBox{padding:18px 22px 40px}html[data-modo=dim] #side [data-v=res]{display:none}
@@ -1042,8 +1043,8 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
         <div class="sect" id="nxSect" style="display:none"><div id="nx"></div></div>
         <div class="sect"><h3 id="itTit">Montagens nesta estrutura</h3>
         <div class="entry">
-          <label for="q">Procurar montagem por desenho, variante ou designação</label>
-          <input id="q" placeholder="c-160  ·  consola  ·  C-2908/IIaA3" autocomplete="off" spellcheck="false">
+          <label for="q">Procurar montagem ou peça, por código ou designação</label>
+          <input id="q" placeholder="C-2908/IIaA3  ·  consola  ·  02.200.01  ·  isolador" autocomplete="off" spellcheck="false">
           <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> percorrer · <kbd>Enter</kbd> juntar · <kbd>Esc</kbd> limpar · <kbd>Ctrl+K</kbd> procurar em tudo</div>
           <div id="results" role="listbox" aria-label="Resultados"></div>
         </div><div id="itens"></div></div>
@@ -2386,7 +2387,7 @@ const FAM={'01':'Cabos e condutores','02':'Ferragens e perfis','03':'Isoladores'
            '05':'Ligadores e braçadeiras','06':'Consolas e estruturas','07':'Equipamento de linha','08':'Equipamento eléctrico'};
 const famOf=c=>c.split('.')[0];
 const label=(di,mo)=>DES[di][0]+(mo===''?'/(base)':(mo!=='0'?'/'+mo:''));
-let desIx=new Map(), pairRows=new Map(), pairList=[];
+let desIx=new Map(), pairRows=new Map(), pairList=[], pecList=[];
 function construirIndices(){
   DES=BASE.d; PEC=BASE.p; MON=BASE.m;
   desIx=new Map(); DES.forEach((r,i)=>desIx.set(r[0],i));
@@ -2398,6 +2399,7 @@ function construirIndices(){
     pairList.push({di,mo,key:k,code:label(di,mo),desig:DES[di][4],hay:norm(label(di,mo)+' '+DES[di][4]+' '+DES[di][1])});
   }
   pairList.sort((a,b)=>a.code.localeCompare(b.code,'pt',{numeric:true}));
+  pecList=PEC.map((r,pi)=>({peca:1,pi,code:String(r[0]||''),sap:String(r[2]||''),desig:String(r[3]||''),hay:norm(r[0]+' '+(r[2]||'')+' '+(r[3]||''))}));
   bomCache=new Map(); implCache=new Map(); aggC=new Map();
   construirRef();
   pecaPorCod=new Map(); PEC.forEach((p,i)=>pecaPorCod.set(p[0],i));
@@ -3669,18 +3671,21 @@ function rItens(){
   const cRef=nxRefsConsolas(p), temC=(p.consolas||[]).length>0, tt=$('#itTit');
   if(tt)tt.innerHTML=nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">'+(temC?'todas as montagens que não são das consolas':'todas as montagens carregadas nesta estrutura')+'</span>';
   nxCap3();
-  if(!p.itens.length){box.innerHTML='<div class="empty"><b>'+'Sem outros equipamentos'+'</b>Procura em cima e carrega Enter.</div>';return}
+  const PZ=(p.pecas||[]).map((z,i)=>{ const pi=pecaPorCod.get(z.cod); return '<tr class="pz"><td class="mono">'+esc(z.cod)+'<span class="itConsT">peça</span></td><td style="max-width:270px">'+esc(pi!=null?PEC[pi][3]:'')+'</td><td class="num"><input class="qin" type="number" min="0" step="any" value="'+(+z.qtd||0)+'" data-pz="'+i+'" aria-label="Quantidade"> <span class="n">'+esc(z.un||unDe(z.cod))+'</span></td><td class="num" style="color:var(--muted)">—</td><td style="width:26px"><button class="xb" data-pzdel="'+i+'" aria-label="Remover">×</button></td></tr>' }).join('')
+;
+  const TH='<table class="grid"><thead><tr><th>Montagem / peça</th><th>Designação</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>';
+  if(!p.itens.length){box.innerHTML=PZ?TH+PZ+'</tbody></table>':'<div class="empty"><b>'+'Sem outros equipamentos'+'</b>Procura em cima por código ou designação (montagens e peças) e carrega Enter.</div>';return}
   /* as montagens das consolas já aparecem no capítulo 2: aqui só o que sobra */
   const nCons=it=>{ if(!cRef.size||!DES[it.di])return 0; const e=cRef.get(DES[it.di][0]+'|'+it.mo); return e?e.n:0 };
   const ordem=p.itens.map((it,i)=>i).filter(i=>!temC||p.itens[i].qtd>nCons(p.itens[i]));
-  if(!ordem.length){box.innerHTML='<div class="empty"><b>Sem outros equipamentos</b>As montagens das consolas estão no capítulo 2. Procura em cima para juntar outras.</div>';return}
-  box.innerHTML='<table class="grid"><thead><tr><th>Montagem</th><th>Designação</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>'
+  if(!ordem.length){box.innerHTML=PZ?TH+PZ+'</tbody></table>':'<div class="empty"><b>Sem outros equipamentos</b>As montagens das consolas estão no capítulo 2. Procura em cima para juntar outras montagens ou peças.</div>';return}
+  box.innerHTML=TH
     +ordem.map(i=>{const it=p.itens[i],n=contaPecas(bomU(it.di,it.mo)),dc=nxDeConsola(it,cRef);
       const sel=despiece&&despiece.di===it.di&&despiece.mo===it.mo;
       return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"><td class="mono">${esc(label(it.di,it.mo))}${dc&&nCons(it)?'<span class="itConsT" title="Além das que estão nas consolas">+ '+nCons(it)+' nas consolas</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span></td>
       <td class="num"><input class="qin" type="number" min="0" step="1" value="${it.qtd}" data-q="${i}" aria-label="Quantidade"></td>
       <td class="num" style="color:var(--muted);font-size:11.5px">${fmt(n*it.qtd)}</td>
-      <td style="width:26px"><button class="xb" data-del="${i}" aria-label="Remover">×</button></td></tr>`}).join('')+'</tbody></table>';
+      <td style="width:26px"><button class="xb" data-del="${i}" aria-label="Remover">×</button></td></tr>`}).join('')+PZ+'</tbody></table>';
 }
 function rMat(){
   const scope=$('#scope').value,f=norm($('#fMat').value.trim());
@@ -3825,7 +3830,12 @@ function search(t0){
     if(out.length>500)break;
   }
   out.sort((a,b)=>a[0]-b[0]);
-  return out.slice(0,12).map(x=>x[1]);
+  const pz=[];
+  for(const p of pecList){ let ok=1; for(const x of w) if(!p.hay.includes(x)){ok=0;break} if(!ok)continue;
+    const c=norm(p.code), sp=norm(p.sap); pz.push([c.startsWith(t)||sp.startsWith(t)?0:(c.includes(t)?1:2),p]); if(pz.length>500)break }
+  pz.sort((a,b)=>a[0]-b[0]);
+  const nM=Math.min(out.length,pz.length?8:12), nP=Math.min(pz.length,14-nM);
+  return out.slice(0,nM).map(x=>x[1]).concat(pz.slice(0,nP).map(x=>x[1]));
 }
 function hl(txt,term){
   let h=esc(txt);
@@ -3839,7 +3849,8 @@ function rRes(term){
   const b=$('#results');
   if(!res.length){b.classList.remove('on');b.innerHTML='';return}
   b.classList.add('on');
-  b.innerHTML=res.map((r,i)=>{const n=contaPecas(bomU(r.di,r.mo));
+  b.innerHTML=res.map((r,i)=>{ if(r.peca)return `<div class="res ${i===cur?'cur':''}" data-i="${i}" role="option"><span class="cd">${hl(r.code,term)}</span><span class="dg">${hl(r.desig,term)}</span><span class="np"><span class="itConsT" style="margin:0">peça</span>${r.sap?' '+hl(r.sap,term):''}</span></div>`;
+    const n=contaPecas(bomU(r.di,r.mo));
     return `<div class="res ${i===cur?'cur':''}" data-i="${i}" role="option"><span class="cd">${hl(r.code,term)}</span><span class="dg vd" data-abrir="${r.di}" title="Abrir o desenho numa página nova">${hl(r.desig,term)}</span><span class="np">${n?fmt(n)+' peças':'<span class="warn">vazia</span>'}</span></div>`}).join('');
 }
 
@@ -3879,6 +3890,10 @@ function setQtd(pid,di,mo,v){
   if(v<=0&&i>=0&&!confirmaApagaExec(p,chM(di,mo),'A montagem '+label(di,mo)+' em '+p.nome))return;
   if(v<=0){ if(i>=0)p.itens.splice(i,1) } else if(i>=0)p.itens[i].qtd=v; else p.itens.push({di,mo,qtd:v});
 }
+/* da procura: montagem ou peça avulsa */
+function addRes(r){ if(!r)return; if(!r.peca)return addMont(r);
+  const p=poste(); if(!p)return; if(!p.pecas)p.pecas=[]; const un=unDe(r.code), e=p.pecas.find(x=>x.cod===r.code&&(x.un||unDe(x.cod))===un);
+  if(e)e.qtd=(+e.qtd||0)+1; else p.pecas.push({cod:r.code,qtd:1,un}); apply(); toast('Peça '+r.code+' junta a '+p.nome+'.',1800) }
 function addMont(r){
   const p=poste(); if(!p)return;
   const e=p.itens.find(i=>i.di===r.di&&i.mo===r.mo);
@@ -4186,6 +4201,7 @@ $('#listaPostes').onclick=e=>{
 $('#listaPostes').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('[tabindex]');if(el){e.preventDefault();el.click()}}};
 
 $('#itens').onclick=e=>{
+  { const b=e.target.closest('[data-pzdel],[data-eqdel]'); if(b){ const p0=poste(); if(b.dataset.pzdel!=null)p0.pecas.splice(+b.dataset.pzdel,1); else p0.estr.splice(+b.dataset.eqdel,1); apply(); return } }
   const d=e.target.closest('[data-del]');
   if(d){const p0=poste(),it0=p0.itens[+d.dataset.del]; if(it0&&!confirmaApagaExec(p0,chM(it0.di,it0.mo),'A montagem '+label(it0.di,it0.mo)+' em '+p0.nome))return; p0.itens.splice(+d.dataset.del,1);despiece=null;apply();return}
   if(e.target.closest('input,button'))return;
@@ -4193,7 +4209,10 @@ $('#itens').onclick=e=>{
   const it=poste().itens[+tr.dataset.mt]; if(!it)return;
   despiece={di:it.di,mo:it.mo}; mtKey=it.di+'|'+it.mo; rItens(); rTree(); rDesenho();
 };
-$('#itens').onchange=e=>{const q=e.target.closest('[data-q]');if(!q)return;const p=poste(),v=Math.max(0,+q.value||0);
+$('#itens').onchange=e=>{ { const z=e.target.closest('[data-pz],[data-eq]'); if(z){ const p=poste(), v=Math.max(0,Number(String(z.value).replace(',','.'))||0);
+    if(z.dataset.pz!=null){ if(v===0)p.pecas.splice(+z.dataset.pz,1); else p.pecas[+z.dataset.pz].qtd=v } else { if(v===0)p.estr.splice(+z.dataset.eq,1); else p.estr[+z.dataset.eq].qtd=Math.round(v) }
+    setTimeout(apply,0); return } }
+  const q=e.target.closest('[data-q]');if(!q)return;const p=poste(),v=Math.max(0,+q.value||0);
   if(v===0){const it0=p.itens[+q.dataset.q]; if(it0&&!confirmaApagaExec(p,chM(it0.di,it0.mo),'A montagem '+label(it0.di,it0.mo)+' em '+p.nome)){setTimeout(apply,0);return} p.itens.splice(+q.dataset.q,1)}else p.itens[+q.dataset.q].qtd=v;
   setTimeout(apply,0);};
 
@@ -4202,10 +4221,10 @@ qEl.oninput=()=>{res=search(qEl.value);cur=res.length?0:-1;rRes(qEl.value)};
 qEl.onkeydown=e=>{
   if(e.key==='ArrowDown'){e.preventDefault();if(res.length){cur=(cur+1)%res.length;rRes(qEl.value)}}
   else if(e.key==='ArrowUp'){e.preventDefault();if(res.length){cur=(cur-1+res.length)%res.length;rRes(qEl.value)}}
-  else if(e.key==='Enter'){e.preventDefault();if(cur>=0&&res[cur]){addMont(res[cur]);qEl.select()}}
+  else if(e.key==='Enter'){e.preventDefault();if(cur>=0&&res[cur]){addRes(res[cur]);qEl.select()}}
   else if(e.key==='Escape'){qEl.value='';res=[];cur=-1;rRes('')}
 };
-$('#results').onclick=e=>{const r=e.target.closest('.res');if(r){cur=+r.dataset.i;addMont(res[cur]);qEl.focus();qEl.select()}};
+$('#results').onclick=e=>{const r=e.target.closest('.res');if(r){cur=+r.dataset.i;addRes(res[cur]);qEl.focus();qEl.select()}};
 
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   vista=b.dataset.v;
@@ -6859,6 +6878,7 @@ function nxPecaHtml(p,c,s){ const r=c.pecas[s.k]; let sub='';
   return '<button type="button" class="nxP'+(r?' set':'')+'" data-nxpeca="'+s.k+'"><span class="l">'+s.t+(s.opc?' <i>(opcional)</i>':'')+'</span><span class="v">'+(r?esc(r.di+' · '+r.mo):'Escolher…')+'</span>'
     +(sub?'<span class="d">'+(typeof sub==='string'&&sub.startsWith('<')?sub:esc(sub))+'</span>':'')+(falta?'<span class="nxM" title="Esta montagem ainda não está na medição do poste">não está na medição</span>':'')+'</button>' }
 function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const p=poste();
+  if(p&&document.documentElement.getAttribute('data-modo')!=='dim'&&(p.estr||[]).some(e=>!e.dc)&&nxSincPoste(p))setTimeout(()=>{ try{ invalida(); rItens(); rPostes(); rMat(); rStats() }catch(e){} registaHistorico(); atualizaBotoesUndo(); save() },0);
   if(!p||st.postes.length===0){ sec.style.display=''; box.innerHTML='<div class="nxBar"><b>Consolas</b><span class="n">Importa o caderno de montagem para criar os postes com as consolas.</span><span class="nxSp"></span><button type="button" data-nximp>Importar cadernos…</button></div>'; return } sec.style.display='';
   const L=p.consolas||[], on=L.length>0; /* com consolas enquanto houver consolas: só saem apagando-as */
   if(on&&p.verif===false)p.verif=true;
@@ -6870,6 +6890,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     :[d.ptipo==='ex'?'poste existente':d.ptipo==='pos'?'postalete sobrelevado':'', PL.length>1?(PL.some(x=>x.fn==='por')?'pórtico · ':'')+(n=>n+(n===1?' poste':' postes'))(PL.filter(x=>!x.ex).length)+' · '+nPf+(nPf===1?' perfil':' perfis'):(d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil)+(d.alt?' · '+d.alt+' m':''):''), d.macico?'maciço '+d.macico:'', d.csis].filter(Boolean).join(' · ');
   const ab=NX.dados[p.id]===true;
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Abre a consola no Software Consolas: se alterares algum valor, ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'');
+  if(!dimL){ const G=p.geo||{}; html+='<div class="nxGeoBar"><b>Estrutura '+esc(p.nome)+'</b><label class="nxGeo">Via <input data-nxgeo="via" value="'+esc(G.via||'')+'" list="viasUsadas" placeholder="VA" autocomplete="off"></label><label class="nxGeo">Linha <input data-nxgeo="linha" value="'+esc(G.linha||'')+'" list="linhasUsadas" placeholder="Linha do Norte" autocomplete="off" style="width:200px"></label></div>' }
   html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>Poste</b><span class="n">'+esc(resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span>'+nxPosteExHtml(p)+(dimL?'<button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button>':'')+'</div>';
   if(!dimL){ html+=nxPostesHtml(p,d) }
   else if(ab){ html+='<div class="nxG nxGp">'
@@ -6940,7 +6961,15 @@ const NX_FN=[['pri','Principal'],['por','2.º do pórtico'],['esp','Espia'],['po
 const nxFnT=k=>(NX_FN.find(x=>x[0]===k)||['','Outro'])[1];
 function nxPostesL(d){ return [{id:'pri',fn:d.ptipo==='pos'?'pos':'pri',ex:d.ptipo==='ex',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1',macico:d.macico||'',niv:d.niv||'',cf:d.cf||'',I:d.I||''}].concat((d.ext||[]).map((x,i)=>({id:x.id||('e'+(i+1)),fn:x.fn||'out',perfil:x.perfil||'',alt:x.alt||'',nperf:x.nperf||'1',macico:x.macico||'',niv:x.niv||'',cf:x.cf||'',I:x.I||''}))) }
 const nxChL=x=>chP({tipo:String(x.perfil).trim(),comp:String(x.alt||'').trim(),fur:'',gem:+x.nperf>1?1:0});
-function nxSincPoste(p){ if(!p.estr)p.estr=[]; const d=p.dc||null;
+function nxSincPoste(p){ if(!p.estr)p.estr=[];
+  const av=p.estr.filter(e=>!e.dc);
+  if(av.length){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); const D=p.dc; D.ext=D.ext||[]; delete D._k;
+    for(const e of av){ const ln={perfil:e.tipo,alt:e.comp||'',nperf:e.gem?'2':'1'}, k0=chP(e), k1=nxChL(ln);
+      for(let j=0,n=Math.max(1,Math.min(50,Math.round(+e.qtd||1)));j<n;j++){
+        if(!String(D.perfil||'').trim()&&D.ptipo!=='ex'&&!D.ext.length)Object.assign(D,ln); else D.ext.push(Object.assign({id:'x'+Math.random().toString(36).slice(2,9),fn:'out'},ln)) }
+      if(k0!==k1)(st.exec||[]).forEach(r=>{ if(r.p===p.nome&&r.k===k0)r.k=k1 }) }
+    p.estr=p.estr.filter(e=>e.dc).map(e=>Object.assign(e,{dc:1})); p.estr=p.estr.filter(()=>false) }
+  const d=p.dc||null;
   if(d&&+d.npos>1&&!(d.ext||[]).length)d.ext=[{fn:'por',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1'}]; if(d)delete d.npos; if(d&&d.ext)d.ext.forEach(x=>{ if(!x.id)x.id='x'+Math.random().toString(36).slice(2,9) });
   const conta=x=>!x.ex&&String(x.perfil).trim();
   if(!(d&&nxPostesL(d).some(conta))){
@@ -6974,14 +7003,14 @@ function nxPostesHtml(p,d){ const L=nxPostesL(d);
      +'<div class="nxF"><label>Execução'+(i?'<button type="button" class="nxPsX" data-nxpdel="'+i+'" title="Tirar este poste">× tirar</button>':'')+'</label>'
      +(x.ex?'<span class="n nxPsN" title="O poste existente não é nosso: não conta no material nem na execução">existente · não conta</span>':!tem?'<span class="n nxPsN">preenche o perfil</span>':ex?'<span class="nxPex nxPsOk" title="Executado">✓ '+esc(dataPT(rs.length?rs[rs.length-1].d:''))+'<button type="button" class="nxPsA" data-nxpexld="'+i+'" title="Anular a execução deste poste">anular</button></span>'
        :'<button type="button" class="nxGh nxPexB nxPsE" data-nxpexl="'+i+'" title="Regista este poste como executado na data do «Registar execução» ('+esc(dataPT(exData))+')">Executado</button>')+'</div>'
-     +'<div class="nxPs2"><div class="nxF"><label>Maciço</label><input data-nxpl="'+i+'|macico" value="'+esc(x.macico)+'" placeholder="2 Ne" autocomplete="off"></div>'
+     +('<div class="nxPs2"><div class="nxF"><label>Maciço</label><input data-nxpl="'+i+'|macico" value="'+esc(x.macico)+'" placeholder="2 Ne" autocomplete="off"></div>'
      +'<div class="nxF"><label>Nivelamento</label><input data-nxpl="'+i+'|niv" value="'+esc(x.niv)+'" autocomplete="off"></div>'
      +'<div class="nxF"><label>Contraflecha <span class="n">CF</span></label><input data-nxpl="'+i+'|cf" value="'+esc(x.cf)+'" autocomplete="off"></div>'
-     +'<div class="nxF"><label>Implantação <span class="n">i · m</span></label><input data-nxpl="'+i+'|I" value="'+esc(x.I)+'" inputmode="decimal" autocomplete="off"></div></div></div>' }).join('');
+     +'<div class="nxF"><label>Implantação <span class="n">i · m</span></label><input data-nxpl="'+i+'|I" value="'+esc(x.I)+'" inputmode="decimal" autocomplete="off"></div></div></div>') }).join('');
   const usados=[...new Set(st.postes.flatMap(q=>(q.estr||[]).map(e=>e.tipo)).filter(Boolean))].filter(t=>!VIGAS_CORR.includes(t)&&!VIGAS_EXC.includes(t)).sort();
   const tipos=VIGAS_CORR.map(t=>[t,'corrente (§18.1)']).concat(VIGAS_EXC.map(t=>[t,'excecional']),usados.map(t=>[t,'já usado nesta obra']));
   const alts=[];for(let v=4;v<=16.001;v+=0.4)alts.push(String(+v.toFixed(1)).replace('.',','));
-  return '<div class="nxPsT"><b>Postes desta estrutura</b><span class="n">a viga do pórtico junta-se em «Vigas e peças avulsas»</span></div>'+lin
+  return '<div class="nxPsT"><b>Postes desta estrutura</b></div>'+lin
     +'<div class="nxPsAdd"><button type="button" class="nxGh" data-nxpadd>+ Juntar poste</button><span class="n">2.º do pórtico · Espia · Postalete · Outro</span></div>'
     +'<datalist id="nxPerfis">'+tipos.map(([t,l])=>'<option value="'+esc(t)+'" label="'+esc(l)+'">').join('')+'</datalist><datalist id="nxAlts">'+alts.map(a=>'<option value="'+a+'">').join('')+'</datalist>' }
 /* escrever o perfil à vontade: «heb200», «HEB 200», «HE200 B» ficam «HE 200B» */
@@ -7117,6 +7146,7 @@ $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
     const re=(k==='braco'||k==='mont'); if(re&&k==='braco'&&!c.montMan)ncSync(c);
     nxAlterou(p,c,re); return }
   const g=e.target.closest('[data-nxdc]'); if(g){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); p.dc[g.getAttribute('data-nxdc')]=ncStr(g.value); nxAlterou(p,null,true); return }
+  const gg=e.target.closest('[data-nxgeo]'); if(gg){ p.geo=p.geo||{}; p.geo[gg.getAttribute('data-nxgeo')]=gg.value.trim(); invalida(); rPostes(); rMat(); registaHistorico(); atualizaBotoesUndo(); save(); return }
   const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); const [i,k]=pl.getAttribute('data-nxpl').split('|'), v=k==='perfil'?nxPerfilN(pl.value):k==='alt'?String(pl.value||'').trim().replace('.',','):ncStr(pl.value);
     if(+i===0){ p.dc[k]=v } else { const x=(p.dc.ext||[])[+i-1]; if(x)x[k]=v }
     nxAlterou(p,null,true) } });
