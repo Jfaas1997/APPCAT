@@ -3114,12 +3114,17 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
       const r=await ok(sb.from('obra_esquemas').select('esquemas(id,tipo,nome,estacao,via,troco,ficheiro)').eq('obra_id',o.id));
       r.map(x=>x.esquemas).filter(Boolean).forEach(e=>{const it={id:e.id,base:e.nome,via:e.via||'',troco:e.troco||'',nome:(e.tipo==='sinalizacao'?(e.estacao||e.nome):e.nome)+(e.via||e.troco?' · '+[e.via,e.troco].filter(Boolean).join(' '):''),path:e.ficheiro};if(e.tipo==='sinalizacao')DOCV.sin.push(it);else DOCV.ele.push(it)})}catch(e){}})();
   async function abreDoc(k){
-    await docvP;if(k==='ele')return abreMarcador();if(k==='cert')return abreCert();
-    const lista=(k==='os'?DOCV.os:DOCV[k])||[],vazio={os:'Não encontrei o PDF desta OS nos documentos.',sin:'Não há esquemas de sinalização associados a esta obra (Interdições → Esquemas de sinalização → Associar da biblioteca).',ele:'Não há esquemas elétricos associados a esta obra (Interdições → Esquemas elétricos → Associar da biblioteca).'}[k];
+    await docvP;if(k==='cert')return abreCert();
+    let lista=(k==='os'?DOCV.os:DOCV[k])||[];
+    if(k==='ele'){ /* esquemas elétricos: ver o PDF ao lado do formulário (como na sinalização) e marcar corte, zona e varas */
+      const L=[];AXS.forEach(a=>{if(a.path&&!L.some(x=>x.path===a.path))L.push({nome:a.nome||'Esquema do PDT',path:a.path})});lista.forEach(x=>{if(!L.some(y=>y.path===x.path))L.push(x)});lista=L;
+      if(!lista.length)return abreMarcador()}
+    constvazio={os:'Não encontrei o PDF desta OS nos documentos.',sin:'Não há esquemas de sinalização associados a esta obra (Interdições → Esquemas de sinalização → Associar da biblioteca).',ele:'Não há esquemas elétricos associados a esta obra (Interdições → Esquemas elétricos → Associar da biblioteca).'}[k];
     if(!lista.length){V.innerHTML='<div style="padding:30px;color:#eee">'+esc(vazio)+'</div>';return}
-    V.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--sheet);border-bottom:1px solid var(--rule)">'+(lista.length>1?'<select id="edVs" style="max-width:420px">'+lista.map((x,i)=>'<option value="'+i+'">'+esc(x.nome)+'</option>').join('')+'</select>':'<b style="font-size:13px">'+esc(lista[0].nome)+'</b>')+'<span class="sp"></span><button class="sm" id="edVn">Abrir noutra janela</button></div><iframe id="edVi" style="flex:1;border:0;background:#fff;width:100%"></iframe>';
+    V.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--sheet);border-bottom:1px solid var(--rule)">'+(lista.length>1?'<select id="edVs" style="max-width:420px">'+lista.map((x,i)=>'<option value="'+i+'">'+esc(x.nome)+'</option>').join('')+'</select>':'<b style="font-size:13px">'+esc(lista[0].nome)+'</b>')+'<span class="sp"></span>'+(k==='ele'?'<span class="hint" style="font-size:12.5px">'+(()=>{const c=AXS.reduce((t,a)=>{const m=mkConta(a);t.c+=m.corte?1:0;t.z+=m.zona?1:0;t.v+=m.varas;return t},{c:0,z:0,v:0});return (c.c?'corte ✓':'sem corte')+' · '+(c.z?'zona ✓':'sem zona')+' · '+c.v+' vara'+(c.v===1?'':'s')})()+'</span><button class="sm pri" id="edVm" title="Marca o corte de tensão, a zona dos trabalhos e as varas de terra sobre o esquema">Marcar no esquema</button>':'')+'<button class="sm" id="edVn">Abrir noutra janela</button></div><iframe id="edVi" style="flex:1;border:0;background:#fff;width:100%"></iframe>';
     const carrega=async i=>{const u=await sb.storage.from('documentos').createSignedUrl(lista[i].path,3600);if(u.error){aviso(erroTxt(u.error),true);return}$('#edVi',V).src=u.data.signedUrl;$('#edVn',V).onclick=()=>window.open(u.data.signedUrl,'_blank')};
-    const sl=$('#edVs',V);if(sl)sl.onchange=()=>carrega(+sl.value);carrega(0)}
+    const sl=$('#edVs',V);if(sl)sl.onchange=()=>carrega(+sl.value);carrega(0);
+    if($('#edVm',V))$('#edVm',V).onclick=()=>abreMarcador()}
   ov.querySelectorAll('[data-tab]').forEach(b=>b.onclick=async()=>{tabAt=b.dataset.tab;ov.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('pri',x===b));
     const pdt=tabAt==='pdt';P.style.display=pdt?'':'none';V.style.display=pdt?'none':'flex';['pdZm','pdZf','pdZp','pdP1','pdP2','pdAmp'].forEach(id=>$('#'+id,ov).style.display=pdt?'':'none');
     if(pdt)setTimeout(aplicaZoom,30);else await abreDoc(tabAt)});
@@ -3202,8 +3207,8 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
     V.innerHTML='<div style="padding:22px;display:flex;flex-direction:column;gap:10px;max-width:720px;width:100%;margin:0 auto;color:var(--ink)">'+
       '<h3 style="margin:0">Esquema elétrico do anexo</h3><p class="hint" style="margin:0">Marca o corte de tensão, a zona dos trabalhos e as varas de terra numa janela grande, sobre o próprio esquema em PDF.</p>'+
       AXS.map(linha).join('')+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="mkAbre">Marcar no esquema</button><button id="mkPv0">Pré-visualizar o anexo</button></div></div>';
-    $('#mkAbre',V).onclick=()=>mkJanela();$('#mkPv0',V).onclick=e=>mkPrevAnexo(e.target);
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="mkAbre">Marcar no esquema</button><button id="mkVer" title="Mostra o esquema elétrico ao lado do formulário, para preencher o PDT">Ver o esquema</button><button id="mkPv0">Pré-visualizar o anexo</button></div></div>';
+    $('#mkAbre',V).onclick=()=>mkJanela();$('#mkPv0',V).onclick=e=>mkPrevAnexo(e.target);$('#mkVer',V).onclick=()=>abreDoc('ele');
     if(!semAbrir&&!AXS.some(a=>a.marks.length))mkJanela();
   }
   async function mkPrevAnexo(b){
