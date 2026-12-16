@@ -6861,7 +6861,6 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   if(!p||st.postes.length===0){ sec.style.display=''; box.innerHTML='<div class="nxBar"><b>Consolas</b><span class="n">Importa o caderno de montagem para criar os postes com as consolas.</span><span class="nxSp"></span><button type="button" data-nximp>Importar cadernos…</button></div>'; return } sec.style.display='';
   const L=p.consolas||[], on=L.length>0; /* com consolas enquanto houver consolas: só saem apagando-as */
   if(on&&p.verif===false)p.verif=true;
-  if(!on){ box.innerHTML='<div class="nxSec"><div class="nxSh"><span class="nxNum">2</span><b>Consolas</b><span class="n">'+(document.documentElement.getAttribute('data-modo')==='dim'?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>+ Consola</button></div></div>'; return }
   const c=nxSel(p), d=ncDc(p), h=p.dc?null:ncDcHerda(p);
   const dimL=document.documentElement.getAttribute('data-modo')==='dim';
   /* ① poste */
@@ -6892,6 +6891,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     +nxIn('data-nxdc',['va','Vão anterior','m'],d.va)+nxIn('data-nxdc',['vb','Vão seguinte','m'],d.vb)
     +'</div><div class="nxAc"><button type="button" class="nxGh" data-nxaplica title="Copia a catenária, o vento, o lado e a zona para os postes seguintes">Aplicar catenária, vento, lado e zona aos postes seguintes</button></div>' }
   html+='</div>';
+  if(!on){ box.innerHTML=(dimL?'':html)+'<div class="nxSec"><div class="nxSh"><span class="nxNum">2</span><b>Consolas</b><span class="n">'+(dimL?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>+ Consola</button></div></div>'; return }
   /* ② consolas */
   html+='<div class="nxSec'+(NXF[2]?' nxFech':'')+'"'+(c?' data-nxres="'+c.id+'"':'')+'><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b><span class="nxTabs">'
     +L.map((x,i)=>'<button type="button" class="nxTab'+(c&&x.id===c.id?' on':'')+'" data-nxtab="'+x.id+'">Consola '+(i+1)+'</button>').join('')
