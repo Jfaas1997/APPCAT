@@ -757,6 +757,7 @@ fieldset.lockfs .box,fieldset.lockfs .fields{opacity:.72}
 .selrow .st.ok{color:var(--ok)}
 .selbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .selbar input[type=search],.selbar select{min-width:0}
+.selEqs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.selEq{border:1px solid #C9CED6;border-radius:999px;padding:5px 12px;background:var(--card,#fff);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.selEq:hover{border-color:var(--ink,#12161C)}.selEq .hint{font-weight:400}
 #selList{max-height:46vh;overflow:auto;border-bottom:1px solid var(--soft)}
 .recrow{display:flex;align-items:center;gap:10px;padding:6px 4px;border-top:1px solid var(--soft)}
 .recrow:first-child{border-top:0}
@@ -2550,6 +2551,18 @@ function selListaHtml(p){
     return '<label class="selrow'+(x.off?' off':'')+'"><input type="checkbox" data-sel="'+x.id+'"'+(x.on?' checked':'')+(x.off?' disabled':'')+'><span>'+esc(x.t)+'</span><span class="st'+(x.ok?' ok':'')+'">'+esc(x.st)+'</span></label>';
   }).join('');
 }
+/* juntar uma equipa inteira (pessoas e meios) à parte diária */
+function selEquipasHtml(p){ var E=(ST.equipas||[]).filter(function(t){ return (t.pessoas||[]).length||(t.meios||[]).length });
+  if(!E.length)return '';
+  E=E.slice().sort(function(a,b){ return ((b.turno===p.turno)-(a.turno===p.turno))||naturalCmp(a.nome||'',b.nome||'') });
+  return '<div class="selEqs"><span class="hint">Juntar equipa:</span>'+E.map(function(t){ var np=(t.pessoas||[]).length, nm=(t.meios||[]).length;
+    return '<button class="selEq" data-seleq="'+esc(t.id)+'" title="Junta à parte diária todas as pessoas'+(nm?' e meios':'')+' desta equipa">'+esc(t.nome||'Equipa')+' <span class="hint">'+np+(np===1?' pessoa':' pessoas')+(nm?' · '+nm+(nm===1?' meio':' meios'):'')+(t.turno?' · '+(t.turno==='noite'?'noite':'dia'):'')+'</span></button>' }).join('')+'</div>' }
+function selJuntaEquipa(p,t){ if(p.bloq){ avisoBloq(p); return } var alvo=dataOrigemPonto(p.data,p.turno), n=0, ja=0, fora=[], nm=0;
+  (t.pessoas||[]).forEach(function(id){ if(!moPorId(id))return; var pt=pontoDe(id,alvo); if(pt&&pt.pdId===p.id){ ja++; return } if(pt&&pt.pdId&&porId(ST.pd,pt.pdId)){ var o=porId(ST.pd,pt.pdId); fora.push((moPorId(id).nome||'')+' ('+tipoNome(o.tipo)+' '+o.num+')'); return } if(ligaPessoaPD(p,id,true))n++ });
+  var disp=eqDisponiveis(p).map(function(e){ return e.id });
+  (t.meios||[]).forEach(function(id){ if(disp.indexOf(id)<0||(p.eqIds||[]).indexOf(id)>=0)return; if(ligaEquipPD(p,id,true))nm++ });
+  render(); renderSelModal();
+  toast('Equipa «'+(t.nome||'')+'»: '+n+(n===1?' pessoa junta':' pessoas juntas')+(nm?' e '+nm+(nm===1?' meio':' meios'):'')+(ja?' · '+ja+' já estavam':'')+(fora.length?' · ficaram de fora (já noutra parte diária): '+fora.join(', '):'')+'.',fora.length?6000:3000) }
 function renderSelModal(){
   var ov=$('#selModal'); if(!ov)return;
   var p=(selModal&&vista==='pd'&&pdAberta)?porId(ST.pd,pdAberta):null;
@@ -2564,6 +2577,7 @@ function renderSelModal(){
     '<div class="selbar"><input type="search" id="selQ" placeholder="Procurar…" value="'+esc(selModal.q||'')+'" style="flex:1;min-width:160px" autocomplete="off">'+
     '<select id="selCat"><option value="">Todas as categorias</option>'+Object.keys(cats).sort(naturalCmp).map(function(c){return '<option value="'+esc(c)+'"'+(c===selModal.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+
     '<button id="selTodos" title="Marca todos os que estão na lista">Marcar os da lista</button></div>'+
+    selEquipasHtml(p)+
     (pes?'<label class="hint" style="display:block;margin-bottom:6px"><input type="checkbox" id="selVerTodos"'+(selModal.todos?' checked':'')+'> mostrar também quem não tem ponto neste dia</label>':'')+
     '<div id="selList">'+selListaHtml(p)+'</div>';
   $('#selModalBox').innerHTML=h;
@@ -2589,6 +2603,7 @@ function renderSelModal(){
   box.addEventListener('click',function(e){
     var p=pdAtual(); if(!p||!selModal)return;
     if(e.target.id==='selFechar'){ selModal=null; renderSelModal(); return }
+    var be=e.target.closest('[data-seleq]'); if(be){ var t=eqpPorId(be.dataset.seleq); if(t)selJuntaEquipa(p,t); return }
     if(e.target.id==='selTodos'){
       selItens(p).forEach(function(x){ if(x.off||x.on)return; if(selModal.k==='pes')ligaPessoaPD(p,x.id,true); else ligaEquipPD(p,x.id,true) });
       render(); return }

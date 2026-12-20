@@ -51,7 +51,7 @@ h2{font-size:20px;margin:0 0 2px}.sub{color:var(--muted);margin:0 0 14px;font-si
 .big{width:100%;padding:16px;font-size:17px;margin:6px 0 16px}
 .sec{margin:20px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .dia{display:flex;gap:8px}.dia input{flex:1}.mos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.mo{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px}.mo b{font-size:15px}.mo small{color:var(--muted);font-size:12px}.mo.brev{opacity:.5;background:var(--soft);border:1px dashed var(--rule);border-radius:10px;cursor:default}.duas{display:flex;gap:8px}.duas input{flex:1}details.card summary{cursor:pointer;font-weight:600}
-.visor{position:fixed;inset:0;z-index:200;background:#222;display:flex;flex-direction:column}.visor .vh{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111;color:#fff}.visor .vh button,.visor .vdl{background:#2b3038;color:#fff;border:1px solid #444;border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px;text-decoration:none}.visor .vn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.visor .vz{display:flex;gap:6px}.visor .vc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#555;touch-action:pan-x pan-y pinch-zoom}.visor .vi{display:block;width:100%;height:auto;background:#fff;margin:0 0 6px}
+.vpg{background:#fff;margin:0 auto 8px;min-height:40px}.visor{position:fixed;inset:0;z-index:200;background:#222;display:flex;flex-direction:column}.visor .vh{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111;color:#fff}.visor .vh button,.visor .vdl{background:#2b3038;color:#fff;border:1px solid #444;border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px;text-decoration:none}.visor .vn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.visor .vz{display:flex;gap:6px}.visor .vc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#555;touch-action:pan-x pan-y pinch-zoom}.visor .vi{display:block;width:100%;height:auto;background:#fff;margin:0 0 6px}
 .voltar{background:none;border:0;color:var(--muted);padding:0 0 8px;min-height:0;font-size:15px}
 .lin{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--rule)}.lin:last-child{border:0}.lin .t{flex:1;min-width:0}
 .lin small{color:var(--muted);display:block}
@@ -590,7 +590,7 @@ async function vPec(){ $('#tt').textContent='Peças';
 
 /* voltar atrás: deslizar o ecrã para a direita ou o botão Voltar do telemóvel (como o botão ← do ecrã) */
 (function(){ let t0=null;
-  const volta=()=>{ const vs=document.querySelector('.visor'); if(vs){ vs.remove(); return true } const b=document.querySelector('#vv'); if(b){ b.click(); return true } return false };
+  const volta=()=>{ const vs=document.querySelector('.visor'); if(vs){ vs.fecha?vs.fecha():vs.remove(); return true } const b=document.querySelector('#vv'); if(b){ b.click(); return true } return false };
   document.addEventListener('touchstart',e=>{ const t=e.touches[0]; t0=(e.touches.length===1&&!(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable],.rolagem')))?{x:t.clientX,y:t.clientY,t:Date.now()}:null },{passive:true});
   document.addEventListener('touchend',e=>{ if(!t0)return; const t=e.changedTouches[0], dx=t.clientX-t0.x, dy=t.clientY-t0.y, dt=Date.now()-t0.t; t0=null;
     if(dx>80&&Math.abs(dy)<60&&dx>2*Math.abs(dy)&&dt<700)volta() },{passive:true});
@@ -602,18 +602,37 @@ function carregaPdfJsM(){ const V='3.11.174',U='https://cdnjs.cloudflare.com/aja
 async function visor(blob,nome){
   const w=document.createElement('div'); w.className='visor';
   w.innerHTML='<div class="vh"><button class="vx" id="vfe">← Fechar</button><b class="vn">'+esc(String(nome||'').replace(/\.[^.]+$/,'').replace(/_/g,' '))+'</b><span class="vz"><button id="vm" aria-label="Menos zoom">−</button><button id="vp" aria-label="Mais zoom">+</button></span><a id="vd" class="vdl">Guardar</a></div><div class="vc" id="vc"><p class="hint" style="padding:16px">A abrir…</p></div>';
-  document.body.appendChild(w); const vc=w.querySelector('#vc'); let zoom=1; const pags=[];
+  document.body.querySelectorAll('.visor').forEach(v=>v.fecha?v.fecha():v.remove());
+  document.body.appendChild(w); const vc=w.querySelector('#vc'); let zoom=1; const pags=[]; const u=URL.createObjectURL(blob);
   const aplica=()=>pags.forEach(c=>c.style.width=(zoom*100)+'%');
-  const fecha=()=>{ w.remove(); history.state&&0 }; w.querySelector('#vfe').onclick=fecha;
-  w.querySelector('#vp').onclick=()=>{ zoom=Math.min(4,zoom+.5); aplica() }; w.querySelector('#vm').onclick=()=>{ zoom=Math.max(1,zoom-.5); aplica() };
-  const u=URL.createObjectURL(blob); const d=w.querySelector('#vd'); d.href=u; d.download=nome||'ficheiro';
+  let fechado=false; const vivo={};
+  const fecha=()=>{ if(fechado)return; fechado=true; try{ vivo.io&&vivo.io.disconnect() }catch(e){} w.querySelectorAll('canvas').forEach(c=>{ c.width=0; c.height=0 }); try{ vivo.pdf&&vivo.pdf.destroy() }catch(e){} setTimeout(()=>URL.revokeObjectURL(u),60000); w.remove() };
+  w.fecha=fecha; w.querySelector('#vfe').onclick=fecha;
+  let tz=0; const rz=()=>{ clearTimeout(tz); tz=setTimeout(()=>vivo.rezoom&&vivo.rezoom(),350) };
+  w.querySelector('#vp').onclick=()=>{ zoom=Math.min(4,zoom+.5); aplica(); rz() }; w.querySelector('#vm').onclick=()=>{ zoom=Math.max(1,zoom-.5); aplica(); rz() };
+  const d=w.querySelector('#vd'); d.href=u; d.download=nome||'ficheiro';
   try{
     if(/\.(dwg|dxf)$/i.test(nome||'')){ await new Promise((res,rej)=>{ if(window.DwgView)return res(); const s=document.createElement('script'); s.src='dwgview.js?v=1'; s.onload=res; s.onerror=()=>rej(new Error('Não consegui carregar o visualizador de DWG.')); document.head.appendChild(s) }); w.querySelector('.vz').style.display='none'; vc.style.cssText+=';position:relative;height:calc(100vh - 56px);padding:0'; vc.innerHTML=''; DwgView.abre(vc,await blob.arrayBuffer(),{nome}) }
     else if(/image\//.test(blob.type)||/\.(jpe?g|png)$/i.test(nome||'')){ vc.innerHTML='<img class="vi" src="'+u+'" alt="">'; pags.push(vc.firstChild) }
-    else{ await carregaPdfJsM(); const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise; vc.innerHTML='';
-      for(let n=1;n<=pdf.numPages;n++){ const pg=await pdf.getPage(n); const v0=pg.getViewport({scale:1}); const k=Math.min(3.5,Math.max(1.5,2600/v0.width)); const vp=pg.getViewport({scale:k});
-        const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.className='vi'; vc.appendChild(c); pags.push(c); aplica();
-        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise } }
+    else{ await carregaPdfJsM(); if(fechado)return;
+      /* PDF: só se desenham as páginas à vista (e as vizinhas), com a resolução do ecrã; as outras ficam vazias para não esgotar a memória do telemóvel */
+      const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise; vivo.pdf=pdf; if(fechado){ pdf.destroy(); return } vc.innerHTML='';
+      const v1=(await pdf.getPage(1)).getViewport({scale:1}), R=v1.height/v1.width, slots=[];
+      for(let n=1;n<=pdf.numPages;n++){ const d=document.createElement('div'); d.className='vi vpg'; d.style.aspectRatio=String(1/R); d.dataset.n=n; vc.appendChild(d); pags.push(d); slots.push(d) }
+      aplica();
+      const desenhada=new Map(), larg=()=>Math.min(2400,Math.round(vc.clientWidth*zoom*Math.min(2,window.devicePixelRatio||1)));
+      const desenha=async d=>{ const n=+d.dataset.n, L=larg(); if(fechado||(desenhada.get(n)||{}).L===L)return; const ant=desenhada.get(n); if(ant&&ant.t)try{ant.t.cancel()}catch(e){}
+        const pg=await pdf.getPage(n); if(fechado)return; const v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:L/v0.width});
+        d.style.aspectRatio=String(v0.width/v0.height);
+        const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.style.width='100%'; c.style.display='block';
+        const t=pg.render({canvasContext:c.getContext('2d'),viewport:vp}); desenhada.set(n,{L,t,c});
+        try{ await t.promise }catch(e){ return } if(fechado||desenhada.get(n).c!==c)return;
+        const velho=d.firstChild; d.innerHTML=''; d.appendChild(c); if(velho&&velho.tagName==='CANVAS'){ velho.width=0; velho.height=0 } pg.cleanup() };
+      const liberta=d=>{ const n=+d.dataset.n, x=desenhada.get(n); if(!x)return; try{x.t.cancel()}catch(e){} const c=d.firstChild; if(c&&c.tagName==='CANVAS'){ c.width=0; c.height=0 } d.innerHTML=''; desenhada.delete(n) };
+      vivo.io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting)desenha(e.target); else liberta(e.target) }),{root:vc,rootMargin:'150% 0px'});
+      slots.forEach(d=>vivo.io.observe(d));
+      vivo.rezoom=()=>slots.forEach(d=>{ if(desenhada.has(+d.dataset.n))desenha(d) });
+      w.querySelector('.vn').textContent+=' · '+pdf.numPages+' pág.' }
   }catch(e){ vc.innerHTML='<div class="card" style="margin:16px"><p>Não consegui mostrar o ficheiro aqui: '+esc(erroTxt(e))+'</p><p class="hint">Toca em «Guardar» para o descarregar.</p></div>' } }
 
 /* reduzir a foto antes de guardar */
