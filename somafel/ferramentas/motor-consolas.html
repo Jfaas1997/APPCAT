@@ -2794,6 +2794,8 @@ window.addEventListener('message',function(ev){ var m=ev.data; if(!m||typeof m!=
   if(m.cmd==='folhas'){ var fs=[]; try{ fs=folhasConsolas(!!m.todas); }catch(x){ fs=[]; } ev.source.postMessage({de:'consola',tipo:'folhas',reqId:m.reqId,folhas:fs},'*'); }
   else if(m.cmd==='abrir'&&m.caso){ var o=store.casos.filter(function(x){return x.id===m.caso.id;})[0]; if(o){ Object.keys(o).forEach(function(k){delete o[k];}); Object.assign(o,m.caso); } else store.casos.push(m.caso); store.ativo=m.caso.id; paraForm(ativo()); vbs[m.caso.id]=null; atualizar(); }
   else if(m.cmd==='verif'){ var rr; try{ rr=verifCaso(m.caso); }catch(x){ rr={estado:'erro',erro:String(x&&x.message||x)}; } ev.source.postMessage({de:'consola',tipo:'verif',reqId:m.reqId,res:rr},'*'); }
+  else if(m.cmd==='desenho'){ var od={}, keep=store.ativo; try{ var tmp=Object.assign({},BASE,m.caso,{id:'__des',auto:false}); store.casos.push(tmp); store.ativo=tmp.id; paraForm(tmp); atualizar(); od.svg=svgFolha(); var fo=folhaConsola(); if(fo) od.cotas=fo.cotas; }catch(x){ od.erro=String(x&&x.message||x); }
+    store.casos=store.casos.filter(function(c){return c.id!=='__des';}); store.ativo=keep; try{ paraForm(ativo()); atualizar(); }catch(x){} ev.source.postMessage({de:'consola',tipo:'desenho',reqId:m.reqId,res:od},'*'); }
   else if(m.cmd==='tema'){ store.tema=m.tema||'auto'; aplicarTema(); }
 });
 if(window.parent!==window){ document.documentElement.classList.add('embebida'); window.parent.postMessage({de:'consola',tipo:'pronta'},'*'); }

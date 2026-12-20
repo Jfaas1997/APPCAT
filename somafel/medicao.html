@@ -848,7 +848,7 @@ html:not([data-modo=dim]) #nVerifTodas{display:none!important}html[data-modo=dim
 .nxPs-pri{--pc:#12161C}.nxPs-por{--pc:#1D4E9E}.nxPs-esp{--pc:#B7791F}.nxPs-pos{--pc:#6B3FA0}.nxPs-out{--pc:#8A94A3}.nxPs-ex{--pc:#8A94A3;border-style:dashed;border-left-style:solid}
 .nxPsExi{grid-template-columns:185px 1fr;align-items:center}.nxGeoBar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--cardbd,#E2E5EA);border-radius:10px;padding:10px 16px;margin:0 0 12px}.nxGeoBar b{font-size:14px;margin-right:auto}.nxGeo input{width:110px!important}.nxGeo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600}.nxGeo input{height:32px;padding:0 8px}
 .nxPs2{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.nxPsAdd{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.nxPsD{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding-top:10px;border-top:1px solid var(--line,#E2E5EA)}html[data-modo=dim] #nx [data-nximp],html[data-modo=dim] #nx [data-nxon],html[data-modo=dim] #nx .nxSw{display:none!important}.nxLe{font-size:12.5px;background:var(--soft,#F4F5F7);border:1px solid var(--line,#E2E5EA);border-radius:8px;padding:8px 10px;margin:0 0 10px}.itConsT{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--soft,#EEF0F3);color:var(--muted);margin-left:6px;white-space:nowrap}
-html[data-modo=dim] #nCadMont{display:none}
+html[data-modo=dim] #nCadMont{display:none}.itCota{width:124px;font:12px var(--f-mono,monospace);border:1px solid var(--line,#E2E5EA);border-radius:6px;padding:3px 6px;background:var(--sheet,#fff);color:var(--ink)}.itCotaH{width:128px}html[data-modo=dim] .itCota{pointer-events:none;border-color:transparent;background:transparent}
 main.vlan{grid-template-columns:var(--sw) minmax(0,1fr) 372px!important}main.vlan>#painelEstruturas{display:none!important}main.vres{grid-template-columns:var(--sw) minmax(0,1fr)!important}main.vres>#painelEstruturas,main.vres>section.pane:nth-of-type(3){display:none}main.vres #ttPoste,main.vres #pAct{display:none!important}
 #vResumo{background:var(--paper)}.rsFal .rsFb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.rsFal .xtw{max-height:260px;overflow:auto;background:var(--sheet);border-radius:8px}.rsMq .q.f{outline:2px solid var(--gw);outline-offset:1px}#resBox{padding:18px 22px 40px}html[data-modo=dim] #side [data-v=res]{display:none}
 html[data-modo=dim] #side [data-v=grelha],html[data-modo=dim] #side [data-v=lanco],html[data-modo=dim] #side [data-v=pend],html[data-modo=dim] #side [data-v=base],html[data-modo=dim] #side [data-v=exec],html[data-modo=dim] #side .sgrp{display:none}
@@ -977,6 +977,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
       <div class="pmenu" id="pAct" hidden>
         <button id="bMais" aria-haspopup="true" aria-expanded="false" aria-controls="pMenu">Mais ▾</button>
         <div id="pMenu" role="menu" hidden>
+          <button id="bCadIP" role="menuitem">Caderno de montagem…</button>
           <button id="bDup" role="menuitem">Duplicar estrutura</button>
           <button id="bRen" role="menuitem">Renomear…</button>
           <button id="bDelP" role="menuitem" class="perigo">Apagar estrutura…</button>
@@ -3671,9 +3672,9 @@ function rItens(){
   const cRef=nxRefsConsolas(p), temC=(p.consolas||[]).length>0, tt=$('#itTit');
   if(tt)tt.innerHTML=nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">'+(temC?'todas as montagens que não são das consolas':'todas as montagens carregadas nesta estrutura')+'</span>';
   nxCap3();
-  const PZ=(p.pecas||[]).map((z,i)=>{ const pi=pecaPorCod.get(z.cod); return '<tr class="pz"><td class="mono">'+esc(z.cod)+'<span class="itConsT">peça</span></td><td style="max-width:270px">'+esc(pi!=null?PEC[pi][3]:'')+'</td><td class="num"><input class="qin" type="number" min="0" step="any" value="'+(+z.qtd||0)+'" data-pz="'+i+'" aria-label="Quantidade"> <span class="n">'+esc(z.un||unDe(z.cod))+'</span></td><td class="num" style="color:var(--muted)">—</td><td style="width:26px"><button class="xb" data-pzdel="'+i+'" aria-label="Remover">×</button></td></tr>' }).join('')
+  const PZ=(p.pecas||[]).map((z,i)=>{ const pi=pecaPorCod.get(z.cod); return '<tr class="pz"><td class="mono">'+esc(z.cod)+'<span class="itConsT">peça</span></td><td style="max-width:270px">'+esc(pi!=null?PEC[pi][3]:'')+'</td><td></td><td class="num"><input class="qin" type="number" min="0" step="any" value="'+(+z.qtd||0)+'" data-pz="'+i+'" aria-label="Quantidade"> <span class="n">'+esc(z.un||unDe(z.cod))+'</span></td><td class="num" style="color:var(--muted)">—</td><td style="width:26px"><button class="xb" data-pzdel="'+i+'" aria-label="Remover">×</button></td></tr>' }).join('')
 ;
-  const TH='<table class="grid"><thead><tr><th>Montagem / peça</th><th>Designação</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>';
+  const TH='<table class="grid"><thead><tr><th>Montagem / peça</th><th>Designação</th><th class="itCotaH" title="Altura ou cota que aparece no caderno de montagem (ex.: H 8,90 · H2 9,70 L 3,50)">Cota</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>';
   if(!p.itens.length){box.innerHTML=PZ?TH+PZ+'</tbody></table>':'<div class="empty"><b>'+'Sem outros equipamentos'+'</b>Procura em cima por código ou designação (montagens e peças) e carrega Enter.</div>';return}
   /* as montagens das consolas já aparecem no capítulo 2: aqui só o que sobra */
   const nCons=it=>{ if(!cRef.size||!DES[it.di])return 0; const e=cRef.get(DES[it.di][0]+'|'+it.mo); return e?e.n:0 };
@@ -3683,6 +3684,7 @@ function rItens(){
     +ordem.map(i=>{const it=p.itens[i],n=contaPecas(bomU(it.di,it.mo)),dc=nxDeConsola(it,cRef);
       const sel=despiece&&despiece.di===it.di&&despiece.mo===it.mo;
       return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"><td class="mono">${esc(label(it.di,it.mo))}${dc&&nCons(it)?'<span class="itConsT" title="Além das que estão nas consolas">+ '+nCons(it)+' nas consolas</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span></td>
+      <td><input class="itCota" value="${esc(it.cota||'')}" data-cota="${i}" placeholder="—" spellcheck="false" autocomplete="off" aria-label="Cota no caderno"></td>
       <td class="num"><input class="qin" type="number" min="0" step="1" value="${it.qtd}" data-q="${i}" aria-label="Quantidade"></td>
       <td class="num" style="color:var(--muted);font-size:11.5px">${fmt(n*it.qtd)}</td>
       <td style="width:26px"><button class="xb" data-del="${i}" aria-label="Remover">×</button></td></tr>`}).join('')+PZ+'</tbody></table>';
@@ -4212,6 +4214,7 @@ $('#itens').onclick=e=>{
 $('#itens').onchange=e=>{ { const z=e.target.closest('[data-pz],[data-eq]'); if(z){ const p=poste(), v=Math.max(0,Number(String(z.value).replace(',','.'))||0);
     if(z.dataset.pz!=null){ if(v===0)p.pecas.splice(+z.dataset.pz,1); else p.pecas[+z.dataset.pz].qtd=v } else { if(v===0)p.estr.splice(+z.dataset.eq,1); else p.estr[+z.dataset.eq].qtd=Math.round(v) }
     setTimeout(apply,0); return } }
+  { const k=e.target.closest('[data-cota]'); if(k){ const it=poste().itens[+k.dataset.cota]; if(it){ const v=String(k.value).trim(); if(v)it.cota=v; else delete it.cota; setTimeout(apply,0) } return } }
   const q=e.target.closest('[data-q]');if(!q)return;const p=poste(),v=Math.max(0,+q.value||0);
   if(v===0){const it0=p.itens[+q.dataset.q]; if(it0&&!confirmaApagaExec(p,chM(it0.di,it0.mo),'A montagem '+label(it0.di,it0.mo)+' em '+p.nome)){setTimeout(apply,0);return} p.itens.splice(+q.dataset.q,1)}else p.itens[+q.dataset.q].qtd=v;
   setTimeout(apply,0);};
@@ -6766,7 +6769,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261213b').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261220c').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
@@ -6920,7 +6923,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   const falta=NC_PECAS.filter(s=>{ const r=c.pecas[s.k]; return r&&!(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===r.di&&it.mo===r.mo) }).length;
   html+='<div class="nxBody"><div class="nxEsq">'
     +'<div class="nxG nxG3"><div class="nxF"><label>Tipo de montagem</label><select data-nxf="mont">'+ncOpt(NC_MONT_UI.concat(NC_MONT_UI.some(x=>x[0]===c.mont)?[]:[[c.mont,(NC_MONT.find(x=>x[0]===c.mont)||[0,c.mont])[1]]]),c.mont)+'</select></div><div class="nxF nxChk"><label class="chk"><input type="checkbox" data-nxf="antivento"'+(c.antivento?' checked':'')+'> antivento</label></div></div>'
-    +'<div class="nxSub">Cotas (m) <span class="n">Enter passa ao seguinte · ou cola a linha do caderno</span></div><div class="nxG nxG8">'+['H','D','E','F','A','C','B','HFT'].map(k=>nxIn('data-nxf',[k,k],c[k],0)).join('')+'</div>'
+    +'<div class="nxSub">Montagem no caderno <span class="n">título da consola na folha do caderno, ex.: Mont. B · Des. E-7168</span></div><div class="nxG nxG8">'+nxIn('data-nxf',['montL','Mont.'],c.montL||'',0,'B')+nxIn('data-nxf',['montD','Des.'],c.montD||'',0,'E-7168')+'</div>'+'<div class="nxSub">Cotas (m) <span class="n">Enter passa ao seguinte · ou cola a linha do caderno</span></div><div class="nxG nxG8">'+['H','D','E','F','A','C','B','HFT'].map(k=>nxIn('data-nxf',[k,k],c[k],0)).join('')+'</div>'
     +'<div class="nxSub">Comprimentos de corte (m) <span class="n">do caderno · TT, K e L comparam-se com o calculado</span></div><div class="nxG nxG5">'
     +nxIn('data-nxf',['tl','TL'],c.tl)+nxIn('data-nxf',['tt','TT'],c.tt)+nxIn('data-nxf',['kl','KL'],c.kl)+nxIn('data-nxf',['k','K'],c.k)+nxIn('data-nxf',['la','L'],c.la)+'</div>'
     +'</div><div class="nxDir"><div class="nxSub">Montagens desta consola <span class="n">como estão no caderno · entram na medição do poste</span></div>'+nxMontConsHtml(p,c)
@@ -7278,7 +7281,7 @@ function cadLePagina(items){
     const bl=it.filter(i=>i.y<=top&&i.y>bot&&i.x>=a.x-62&&(out.tipo==='poste'?true:i.x<a.x+420));
     /* para um bloco, os da mesma coluna: se há várias colunas (A4), só os x próximos */
     const c={n:k+1,mont:'',pecas:{},extras:[],tubo:'',tuboAntib:'',tl:'',tt:'',kl:'',k:'',la:'',H:'',D:'',E:'',F:'',A:'',C:'',B:'',HFT:'',vao:'',_x:a.x,_y:a.y};
-    const lab=bl.find(i=>/MONT\.\s*\w+/.test(i.s)&&/CONSOLA/.test(i.s)); if(lab){ const mm=/MONT\.\s*([A-Za-z0-9]+)/.exec(lab.s); if(mm)c.mont=/^A$/i.test(mm[1])?'tracao':/^B$/i.test(mm[1])?'compressao':mm[1] }
+    const lab=bl.find(i=>/MONT\.\s*\w+/.test(i.s)&&/CONSOLA/.test(i.s)); if(lab){ const mm=/MONT\.\s*([A-Za-z0-9]+)/.exec(lab.s), md=/DES\.\s*([A-Z]{1,2}-\s?\d+)/i.exec(lab.s); if(mm)c.montL=mm[1].toUpperCase(); if(md)c.montD=md[1].replace(/\s/g,'').toUpperCase(); if(mm)c.mont=/^A$/i.test(mm[1])?'tracao':/^B$/i.test(mm[1])?'compressao':mm[1] }
     /* cabeçalhos de coluna */
     const hdr={}; const H=(nome,fn)=>{ hdr[nome]=bl.filter(i=>fn(i.s)) };
     H('TL',s=>s==='TL');H('TT',s=>s==='TT');H('KL',s=>s==='KL');H('K',s=>s==='K');H('L',s=>s==='L');
@@ -8029,6 +8032,8 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  if(!DIM){ try{ ncAgenda=function(){} }catch(e){} return }
  /* ========== Dimensionamento da obra ========== */
  const APP='dimensionamento';
+ /* parâmetros do cálculo que pertencem ao Dimensionamento */
+ const DIMK=['csis','vento','zona','raio','lado','va','vb','d'];
  NM.medIds=new Set();NM.medVer=null;
  nmServidor=async function(){
   const f=a=>sb.from('dados_apps').select('dados,versao,atualizado_em').eq('obra_id',NM.ob.id).eq('app',a).maybeSingle();
@@ -8041,9 +8046,15 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
   const med=c.med,dd=c.dimd;let d2=null;NM.medIds=new Set();NM.folhas=c.fol||[];
   if(med&&med.st){const sm=clone(med.st);NM.medIds=new Set(sm.postes.map(p=>p.id));
    const ex=dd&&dd.extras||null;
+   /* as consolas, as cotas e os postes vêm SEMPRE das Medições CAT; do Dimensionamento só os parâmetros do cálculo (DIMK).
+      As consolas gravadas antes no Dimensionamento só servem quando a Medição não tem nenhuma nessa estrutura. */
+   NM.medCons=new Set();
    for(const p of sm.postes){const e=ex&&ex[p.id];
-    if(dd){p.consolas=(e&&e.consolas)||[];if(e&&e.dc)p.dc=e.dc;else delete p.dc;if(e&&e.equipCad&&e.equipCad.length)p.equipCad=e.equipCad;else delete p.equipCad;p.verif=e&&e.verif===false?false:true}
-    else if(p.verif===undefined)p.verif=true;
+    if((p.consolas||[]).length)NM.medCons.add(p.id);
+    if(e){ if(!(p.consolas||[]).length&&(e.consolas||[]).length)p.consolas=e.consolas;
+      if(e.dc){ const o={}; for(const k of DIMK)if(e.dc[k]!=null&&e.dc[k]!=='')o[k]=e.dc[k]; if(Object.keys(o).length)p.dc=Object.assign({},p.dc||{},o) }
+      if(!(p.equipCad||[]).length&&e.equipCad&&e.equipCad.length)p.equipCad=e.equipCad }
+    p.verif=true;
     if(p.verif===false&&!(p.consolas||[]).length)p.verif=true}
    if(dd&&dd.soDim){let k=0;for(const q of dd.soDim){q.id=-(++k);q.verif=true;sm.postes.push(q)}}
    d2={st:sm,VERS:med.VERS,pd:med.pd}}
@@ -8052,7 +8063,9 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  nmPayload=function(){const extras={},soDim=[];
   for(const p of st.postes){
    if(!NM.medIds.has(p.id)){soDim.push(clone(p));continue}
-   if((p.consolas&&p.consolas.length)||p.dc||(p.equipCad&&p.equipCad.length))extras[p.id]={nome:p.nome,consolas:p.consolas||[],dc:p.dc||null,verif:p.verif,equipCad:p.equipCad||[]}}
+   const o={}; if(p.dc)for(const k of DIMK)if(p.dc[k]!=null&&p.dc[k]!=='')o[k]=p.dc[k];
+   const cs=NM.medCons&&NM.medCons.has(p.id)?[]:(p.consolas||[]);
+   if(cs.length||Object.keys(o).length)extras[p.id]={nome:p.nome,consolas:cs,dc:Object.keys(o).length?o:null,verif:true,equipCad:[]}}
   return {esq:'dim1',extras,soDim,medVer:NM.medVer,gerado:new Date().toISOString()} };
  nmGravaOnline=(0,eval)('('+nmGravaOnline.toString().replace(/'medicao'/g,"'"+APP+"'")+')');
  /* trazer da Medição as alterações de estruturas e montagens, sem mexer no que é do Dimensionamento */
@@ -8108,6 +8121,206 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  const _ef=nmEcraFim;nmEcraFim=function(){_ef();try{document.title='Dimensionamento · '+NM.ob.cc}catch(e){}};
  const sn=document.querySelector('.sname');if(sn)sn.textContent='Dimensionamento · obra';
  const tt=document.getElementById('vTit');
+})();
+</script>
+<script>/* ===== Caderno de montagem por apoio, no formato IP (uma folha por estrutura + pormenor de cada consola) ===== */
+(function(){
+const n2=v=>{ const x=parseFloat(String(v==null?'':v).replace(',','.')); return isFinite(x)?x:null };
+const f2=v=>{ const x=n2(v); return x==null?'':x.toFixed(2).replace('.',',').replace('-','−') };
+const E=s=>esc(s==null?'':String(s));
+/* «H 8,90» · «H2 9,70 L 3,50» · «8,90» */
+function cadCota(s){ const o={}, t=String(s||''), re=/(H2|HFT|H|L|D)\s*=?\s*(-?\d+(?:[.,]\d+)?)/gi; let m; while((m=re.exec(t)))o[m[1].toUpperCase()]=n2(m[2]);
+  if(!Object.keys(o).length){ const x=n2(t); if(x!=null)o.H=x } return o }
+function cadOutros(p){ const cRef=nxRefsConsolas(p), temC=(p.consolas||[]).length>0;
+  const nC=it=>{ if(!cRef.size||!DES[it.di])return 0; const e=cRef.get(DES[it.di][0]+'|'+it.mo); return e?e.n:0 };
+  return (p.itens||[]).filter(it=>DES[it.di]&&(!temC||it.qtd>nC(it))).map(it=>{ const dg=DES[it.di][4]||'';
+    return {des:DES[it.di][0],ref:(it.mo==='0'||it.mo==='')?'':it.mo,dg,q:it.qtd-(temC?nC(it):0),cota:it.cota||'',c:cadCota(it.cota),esp:/espia/i.test(dg)} }) }
+const MONT={tracao:'à tração',compressao:'à compressão',sobrelevado:'FC sobrelevado'};
+const titCons=(c,i,n)=>' CONSOLA'+(n>1?' '+(i+1):'')+((c.montL||c.montD)?(c.montL?' MONT. '+E(c.montL):'')+(c.montD?' (DES. '+E(c.montD)+')':''):' · '+E(MONT[c.mont]||c.mont||''));
+function pz(c,k){ const r=c.pecas&&c.pecas[k]; return r?[r.di||'',r.mo||'']:['',''] }
+function tab(cab,linhas,cls){ return '<table class="ct'+(cls?' '+cls:'')+'"><thead><tr>'+cab.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+linhas.map(l=>'<tr>'+l.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>' }
+const M=x=>'<span class="m">'+E(x)+'</span>';
+const NUM=n=>'<span class="nn">'+n+'</span>';
+function consolaHtml(c,i,n,d){
+  const t=(k,nome)=>{ const [di,mo]=pz(c,k); return [nome,M(di),E(mo)] };
+  let h='<div class="h4">'+NUM(2)+titCons(c,i,n)+'</div>';
+  h+='<div class="g2">'+tab(['TIRANTE','DES.','REF.','TL','TT'],[t('fixTir','Fixação').concat(['','']),t('tir','Tubo '+E(c.tuboTir||'')).concat([M(f2(c.tl)),M(f2(c.tt))])])
+    +tab(['CONSOLA','DES.','REF.','KL','K'],[t('fixPe','Fixação').concat(['','']),t('cons','Tubo '+E(c.tubo||'')).concat([M(f2(c.kl)),M(f2(c.k))])])+'</div>';
+  const an=[t('antib','Tubo '+E(c.tuboAntib||'')).concat([M(f2(c.la))])];
+  if(c.pecas&&c.pecas.pend)an.push(t('pend','Pêndulo antib.').concat(['']));
+  if(c.pecas&&c.pecas.brach)an.push(t('brach','Br/ch').concat(['']));
+  if(c.pecas&&c.pecas.sobr)an.push(t('sobr','FC sobrelevado').concat(['']));
+  for(const x of c.extra||[])an.push([E(x.nome||'Montagem'),M(x.di||''),E(x.mo||''),'']);
+  const ht=n2(c.HFT)!=null?c.HFT:((n2(c.H)!=null&&n2(c.E)!=null)?(n2(c.H)+n2(c.E)+(n2(c.F)||0)):'');
+  h+='<div class="g2b">'+tab(['ANTIB. E BR/CH','DES.','REF.','L'],an)+tab(['H','D','E','F','A','C','B','HFT','VÃO'],[[c.H,c.D,c.E,c.F,c.A,c.C,c.B,ht].map(x=>M(x===''||x==null?'':f2(x))).concat([M(d.va||'—')])],'cot')+'</div>';
+  return h }
+function postesHtml(d){
+  const L=nxPostesL(d).map(x=>{ const ex=x.id==='pri'&&d.ptipo==='ex';
+    const pf=ex?'existente':(x.perfil?(x.perfil+(+x.nperf>1?' (geminado)':'')+(x.alt?' / '+f2(x.alt):'')):'');
+    return [E(x.id==='pri'?(x.fn==='pos'?'Postalete sobrelevado':'Poste principal'):nxFnT(x.fn)),M(pf),M(ex?'':f2(x.I)),M(ex?'':f2(x.cf)),M(ex?'':(x.macico||'')),M(ex?'':f2(x.niv))] });
+  return '<div class="h4">'+NUM(1)+' POSTES E MACIÇOS</div>'+tab(['','PERFIL / ALTURA','IMPLANT.','CF','MACIÇO','NIV.'],L) }
+
+/* família de cada equipamento, para o símbolo do alçado (como os desenhos IP) */
+function famEq(o){ const c=o.des||'', d=String(o.dg||'').toLowerCase();
+  if(o.esp)return 'espia';
+  if(/^(C-160|EC-383|EC-231|EC-384)$/.test(c)||/amarra/.test(d))return 'amarr';
+  if(/^E-6177$/.test(c)||/terra a[ée]reo|cdta/.test(d))return 'cdta';
+  if(/^(E-7171|EC-127|E-6228|EC-298|E-6229)$/.test(c)||/feeder/.test(d))return 'feeder';
+  if(/^EC-27[56]$/.test(c)||/descarregador/.test(d))return 'desc';
+  if(/^(C-884|E-6145|C-3393|C-7239)$/.test(c)||/seccionador/.test(d))return 'secc';
+  if(/^(EC-237|EC-258|E-3214)$/.test(c)||/transformador/.test(d))return 'transf';
+  if(/^E-6178$/.test(c)||/seguran/.test(d))return 'seg';
+  if(/^(EC-227|EC-228|EC-252)$/.test(c)||/aves|ninho|dissuas/.test(d))return 'aves';
+  if(/^(C-2179|EC-138)$/.test(c)||/sinal|placa/.test(d))return 'sinal';
+  if(/^EC-120$/.test(c)||/isolador de apoio/.test(d))return 'iso';
+  return 'outro' }
+/* símbolo em px: x = face do poste do lado do campo, y = nível; pw = largura do poste */
+function simEq(f,x,y,pw){ const R='#9E3B3B', K='#12161C', P=(a,b,c,d,cor,w,ex)=>'<line x1="'+a.toFixed(1)+'" y1="'+b.toFixed(1)+'" x2="'+c.toFixed(1)+'" y2="'+d.toFixed(1)+'" stroke="'+(cor||R)+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+  const iso=(x1,y1,x2,y2)=>{ let o=P(x1,y1,x2,y2,R,2.4); const L=Math.hypot(x2-x1,y2-y1)||1, nx=-(y2-y1)/L*4, ny=(x2-x1)/L*4; for(let k=1;k<=4;k++){ const t=k/5, cx=x1+(x2-x1)*t, cy=y1+(y2-y1)*t; o+=P(cx-nx,cy-ny,cx+nx,cy+ny,R,1.6) } return o };
+  const br=l=>P(x,y,x-l,y);
+  switch(f){
+    case 'amarr': return br(8)+iso(x-8,y,x-30,y)+P(x-30,y,x-48,y,K,1.2,' stroke-dasharray="4 2"');
+    case 'cdta': return br(16)+'<circle cx="'+(x-20)+'" cy="'+(y+4)+'" r="4" fill="#fff" stroke="'+K+'" stroke-width="1.4"/>';
+    case 'feeder': return br(20)+iso(x-20,y,x-30,y+14)+'<circle cx="'+(x-31)+'" cy="'+(y+18)+'" r="4" fill="#fff" stroke="'+K+'" stroke-width="1.4"/>';
+    case 'desc': { let o=br(18)+'<rect x="'+(x-22)+'" y="'+(y-24)+'" width="8" height="24" rx="2" fill="'+R+'"/>'; for(let k=1;k<5;k++)o+=P(x-25,y-k*5,x-11,y-k*5,R,1.4); return o }
+    case 'secc': return br(10)+'<rect x="'+(x-32)+'" y="'+(y-8)+'" width="22" height="14" fill="#fff" stroke="'+R+'" stroke-width="1.6"/>'+P(x-29,y+3,x-14,y-5,R,1.6)+'<circle cx="'+(x-29)+'" cy="'+(y+3)+'" r="1.8" fill="'+R+'"/>';
+    case 'transf': return br(10)+'<rect x="'+(x-30)+'" y="'+(y-12)+'" width="20" height="24" rx="2" fill="#fff" stroke="'+R+'" stroke-width="1.6"/><circle cx="'+(x-20)+'" cy="'+(y-3)+'" r="4.5" fill="none" stroke="'+R+'" stroke-width="1.3"/><circle cx="'+(x-20)+'" cy="'+(y+4)+'" r="4.5" fill="none" stroke="'+R+'" stroke-width="1.3"/>';
+    case 'seg': return '<rect x="'+(x+2)+'" y="'+(y-8)+'" width="'+Math.max(4,pw-4)+'" height="12" fill="#F9D115" stroke="'+K+'" stroke-width=".8"/>';
+    case 'aves': { const c=x+pw/2; return [-10,-5,5,10].map(d=>P(c,y,c+d,y-16,'#555',1.4)).join('') }
+    case 'sinal': { const c=x-22; let pts=''; for(let k=0;k<8;k++){ const a=(k+.5)*Math.PI/4; pts+=(c+9*Math.cos(a)).toFixed(1)+','+(y+9*Math.sin(a)).toFixed(1)+' ' } return br(13)+'<polygon points="'+pts+'" fill="#fff" stroke="'+K+'" stroke-width="1.4"/>' }
+    case 'iso': return br(18)+iso(x-18,y,x-18,y-20);
+    default: return '<rect x="'+(x-14)+'" y="'+(y-2)+'" width="14" height="4" fill="'+R+'"/>' } }
+/* alçado à escala, com as cotas do caderno */
+function alcado(p,d,cs,outros){
+  const I=n2(d.I)||2.2, c0=cs[0]||null;
+  const G=c=>{ const H=n2(c.H)||5.5, Ec=n2(c.E)||1.4, F=n2(c.F)||0, A=n2(c.A)||1.8, D=n2(c.D)||0, B=n2(c.B)||0.3;
+    const HFT=n2(c.HFT)||(H+Ec+F), yPe=HFT-A, xFC=I+D, yCS=H+Ec, yAnt=H+B, t=(yAnt-yPe)/((yCS-yPe)||1);
+    return {H,Ec,F,A,D,B,C:n2(c.C),HFT,yPe,xFC,yCS,yAnt,xAnt:Math.max(0.2,t*xFC)} };
+  const gs=cs.map(G);
+  const todos=outros.map((o,i)=>Object.assign({n:i+3,fam:famEq(o)},o)), eqs=todos.filter(o=>o.c.H!=null||o.c.H2!=null), def=todos.filter(o=>o.c.H==null&&o.c.H2==null&&(o.fam==='seg'||o.fam==='aves'));
+  const hMax=Math.max(7,...gs.map(g=>g.HFT+0.6),...eqs.map(o=>(o.c.H2!=null?o.c.H2:o.c.H)+0.5));
+  const Lmax=Math.max(1.2,...eqs.filter(o=>o.esp).map(o=>(o.c.L!=null?o.c.L:2.5)+0.4));
+  const x0=-Lmax-0.6, x1=I+2.6, y0=-1.6, y1=hMax+0.3, s=Math.min(560/(y1-y0),520/(x1-x0));
+  const X=x=>((x-x0)*s).toFixed(1), Y=y=>((y1-y)*s).toFixed(1), W=((x1-x0)*s).toFixed(0), Hh=((y1-y0)*s).toFixed(0);
+  const CC='#1d5f94', CQ='#2B57C8', RD='#9E3B3B';
+  let g='';
+  const L=(a,b,c,dd,cor,w,ex)=>'<line x1="'+X(a)+'" y1="'+Y(b)+'" x2="'+X(c)+'" y2="'+Y(dd)+'" stroke="'+cor+'" stroke-width="'+w+'"'+(ex||'')+'/>';
+  const T=(x,y,t,o)=>{ o=o||{}; return '<text x="'+(+X(x)+(o.dx||0))+'" y="'+(+Y(y)+(o.dy||0))+'" font-size="'+(o.fs||11)+'" fill="'+(o.c||'#12161C')+'" text-anchor="'+(o.a||'start')+'"'+(o.w?' font-weight="'+o.w+'"':'')+(o.r!=null?' transform="rotate('+o.r+' '+(+X(x)+(o.dx||0))+' '+(+Y(y)+(o.dy||0))+')"':'')+'>'+E(t)+'</text>' };
+  const tk=(x,y,ang)=>{ const a=(ang+45)*Math.PI/180, dx=4*Math.cos(a), dy=4*Math.sin(a); return '<line x1="'+(+X(x)-dx)+'" y1="'+(+Y(y)-dy)+'" x2="'+(+X(x)+dx)+'" y2="'+(+Y(y)+dy)+'" stroke="'+CC+'" stroke-width="1.4"/>' };
+  const dv=(x,ya,yb,t)=>L(x,ya,x,yb,CC,1)+tk(x,ya,-90)+tk(x,yb,-90)+T(x,(ya+yb)/2,t,{c:CC,w:600,a:'middle',dx:-5,r:-90});
+  const dh=(y,xa,xb,t,dy)=>L(xa,y,xb,y,CC,1)+tk(xa,y,0)+tk(xb,y,0)+T((xa+xb)/2,y,t,{c:CC,w:600,a:'middle',dy:dy==null?-5:dy});
+  const ext=(xa,y,xb)=>L(xa,y,xb,y,CC,0.7,' stroke-dasharray="2 2"');
+  /* chão, via e maciço */
+  g+=L(x0,0,x1,0,'#12161C',1.6);
+  g+='<rect x="'+X(-0.55)+'" y="'+Y(0)+'" width="'+(0.85*s).toFixed(1)+'" height="'+(1.3*s).toFixed(1)+'" fill="#C9CCD1"/>'+T(-0.12,-1.3,d.macico||'maciço',{a:'middle',dy:14,fs:10,c:'#555'});
+  if(n2(d.niv)!=null)g+=T(0.4,0,'Niv '+f2(d.niv),{dy:13,fs:10,c:'#555'});
+  g+='<polygon points="'+X(I-1.35)+','+Y(0)+' '+X(I-1.05)+','+Y(0.22)+' '+X(I+1.05)+','+Y(0.22)+' '+X(I+1.35)+','+Y(0)+'" fill="#FDF7DA" stroke="#A8343A" stroke-width="1"/>';
+  for(const r of [-0.7175,0.7175])g+='<rect x="'+X(I+r-0.04)+'" y="'+Y(0.36)+'" width="'+(0.08*s).toFixed(1)+'" height="'+(0.14*s).toFixed(1)+'" fill="#A8343A"/>';
+  g+=L(I,-0.3,I,hMax-0.2,'#9AA0A6',0.8,' stroke-dasharray="4 3"')+T(I,-0.5,p.geo&&p.geo.via?p.geo.via:'eixo da via',{a:'middle',dy:14,fs:12,c:'#777'});
+  /* poste */
+  const top=hMax-0.2;
+  g+='<rect x="'+X(-0.24)+'" y="'+Y(top)+'" width="'+(0.24*s).toFixed(1)+'" height="'+(top*s).toFixed(1)+'" fill="#B4B8BE"/>';
+  const pr=nxPostesL(d)[0];
+  g+=T(-0.12,0.45,p.nome,{a:'start',fs:20,w:700,r:-90,dx:-14});
+  g+=T(-0.12,1.2,d.ptipo==='ex'?'existente':((pr.perfil||'')+(pr.alt?'  '+f2(pr.alt):'')),{fs:10,c:'#555',r:-90,dx:4,a:'start'});
+  /* consolas (a 1.ª cotada; as outras desenhadas a tracejado) */
+  gs.forEach((q,i)=>{ const cor=i?'#8FA6E8':CQ, da=i?' stroke-dasharray="5 3"':'';
+    g+=L(0,q.HFT,q.xFC,q.yCS,cor,2.2,da)+L(0,q.yPe,q.xFC,q.yCS,cor,2.2,da)+L(q.xAnt,q.yAnt,q.xFC+0.35,q.yAnt,cor,2,da)+L(q.xFC+0.3,q.yAnt,q.xFC,q.H,cor,1.6,da);
+    g+=L(q.xFC,q.yCS,q.xFC,q.H,'#777',0.8,' stroke-dasharray="3 3"');
+    g+='<circle cx="'+X(q.xFC)+'" cy="'+Y(q.yCS)+'" r="3.5" fill="#12161C"/><circle cx="'+X(q.xFC)+'" cy="'+Y(q.H)+'" r="3.5" fill="#12161C"/>';
+    if(gs.length>1)g+=T(q.xFC,q.H,'consola '+(i+1),{dx:-14,dy:44+i*12,fs:10,c:cor,a:'end'});
+  });
+  if(gs.length){ const q=gs[0];
+    g+=T(q.xFC,q.yCS,'CS',{dx:-6,dy:-8,fs:10,a:'end'})+T(q.xFC,q.H,'FC',{dx:-6,dy:14,fs:10,a:'end'});
+    g+=ext(0.02,q.HFT,0.42)+ext(0.02,q.yPe,0.42)+dv(0.38,q.yPe,q.HFT,'A '+f2(q.A));
+    g+=ext(q.xFC,q.yCS,q.xFC+0.75)+ext(q.xFC,q.H,q.xFC+0.75)+dv(q.xFC+0.7,q.H,q.yCS,'E '+f2(q.Ec));
+    const lead=(x,y,tx,ty,t)=>L(x,y,tx,ty,CC,0.8)+'<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="2" fill="'+CC+'"/>'+T(tx,ty,t,{c:CC,w:600,dx:3,dy:4});
+    g+=lead(q.xFC*0.98,q.HFT-(q.HFT-q.yCS)*0.5,q.xFC+0.95,q.HFT+0.35,'F '+f2(q.F));
+    g+=lead(q.xFC+0.12,(q.yAnt+q.H)/2,q.xFC+0.95,q.H-0.45,'B '+f2(q.B));
+    if(q.C!=null){ const ux=q.xAnt, uy=q.yAnt-q.yPe, ln=Math.hypot(ux,uy)||1, nx=uy/ln*0.22, ny=-ux/ln*0.22, a=-Math.atan2(uy,ux)*180/Math.PI;
+      g+=L(nx,q.yPe+ny,q.xAnt+nx,q.yAnt+ny,CC,1)+tk(nx,q.yPe+ny,a)+tk(q.xAnt+nx,q.yAnt+ny,a)+T(q.xAnt/2+nx,q.yPe+uy/2+ny,'C '+f2(q.C),{c:CC,w:600,a:'middle',dy:12,r:a}); }
+    if(Math.abs(q.D)>0.001)g+=dh(q.H-0.55,Math.min(I,q.xFC),Math.max(I,q.xFC),'D '+f2(q.D),14);
+    g+=ext(q.xFC,q.H,x1-0.75)+ext(I+0.8,0.36,x1-0.4)+dv(x1-0.8,0.36,q.H,'H '+f2(q.H));
+    g+=ext(0.02,q.HFT,x1-0.35)+dv(x1-0.4,0.36,q.HFT,'HFT '+f2(q.HFT)); }
+  g+=dh(-0.95,0,I,'I '+f2(d.I),-5);
+  /* outros equipamentos com cota: nível no poste; espias até ao maciço */
+  const lado=[];
+  eqs.forEach(o=>{ const h=o.c.H2!=null?o.c.H2:o.c.H;
+    if(o.esp){ const Lx=o.c.L!=null?o.c.L:2.5;
+      g+=L(-0.24,h,-Lx,0,RD,1.4)+'<rect x="'+X(-Lx-0.2)+'" y="'+Y(0)+'" width="'+(0.4*s).toFixed(1)+'" height="'+(0.5*s).toFixed(1)+'" fill="#C9CCD1"/>';
+      if(o.c.L!=null)g+=dh(0.45+lado.filter(x=>x.esp).length*0.4,-Lx,-0.24,'L '+f2(o.c.L),-4); }
+    else g+=simEq(o.fam,+X(-0.24),+Y(h),0.24*s);
+    g+='<polygon points="'+X(-0.24)+','+Y(h)+' '+(+X(-0.24)-5)+','+(+Y(h)-6)+' '+(+X(-0.24)+5)+','+(+Y(h)-6)+'" fill="'+CC+'"/>';
+    lado.push(o) });
+  def.forEach(o=>{ const h=o.fam==='aves'?top:2.3, xp=+X(-0.24), yp=+Y(h);
+    g+=simEq(o.fam,xp,yp,0.24*s)+'<circle cx="'+(xp+0.24*s+12)+'" cy="'+(yp-(o.fam==='aves'?8:2))+'" r="8" fill="#12161C"/><text x="'+(xp+0.24*s+12)+'" y="'+(yp-(o.fam==='aves'?8:2)+3.5)+'" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">'+o.n+'</text>' });
+  /* rótulos dos níveis, à esquerda, sem se sobreporem */
+  let yl=-1e9; lado.slice().sort((a,b)=>(b.c.H2!=null?b.c.H2:b.c.H)-(a.c.H2!=null?a.c.H2:a.c.H)).forEach(o=>{ const h=o.c.H2!=null?o.c.H2:o.c.H; let yp=+Y(h); if(yp<yl+15)yp=yl+15; yl=yp;
+    const tx=+X(-0.24)-52, t=(o.c.H2!=null?'H2 ':'▽ ')+f2(h);
+    g+='<line x1="'+X(-0.26)+'" y1="'+Y(h)+'" x2="'+(tx+2)+'" y2="'+(yp-4)+'" stroke="'+CC+'" stroke-width=".6"/>'
+      +'<text x="'+tx+'" y="'+yp+'" font-size="11" font-weight="600" fill="'+CC+'" text-anchor="end">'+E(t)+'</text>'
+      +'<circle cx="'+(tx-(t.length*6.6)-10)+'" cy="'+(yp-4)+'" r="8" fill="#12161C"/><text x="'+(tx-(t.length*6.6)-10)+'" y="'+(yp-0.5)+'" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">'+o.n+'</text>' });
+  return '<svg viewBox="0 0 '+W+' '+Hh+'" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" font-family="IBM Plex Mono, Consolas, monospace">'+g+'</svg>' }
+
+/* no pormenor: sem percentagens de cálculo; a fixação do pé com a referência das Medições */
+function fixSvg(sv,c){ sv=sv.replace(/ \d{1,3} %</g,'<'); const f=c.pecas&&c.pecas.fixPe; sv=sv.replace(/E-6161 · 42001|EC-360 · EC-359/g,f&&f.di?E(f.di+(f.mo&&f.mo!=='0'?'/'+f.mo:'')):''); return sv }
+/* pormenor cotado de cada consola, desenhado pelo motor do Software Consolas */
+const DR=new Map(); let DRn=0;
+window.addEventListener('message',ev=>{ const m=ev.data; if(m&&m.de==='consola'&&m.tipo==='desenho'){ const r=DR.get(m.reqId); if(r){ DR.delete(m.reqId); r(m.res||{}) } } });
+function desenho(caso){ return ncMotor().then(ok=>{ if(!ok)return {erro:'O motor do Software Consolas não arrancou.'};
+  return new Promise(res=>{ const id=++DRn; DR.set(id,res); NC.f.contentWindow.postMessage({cmd:'desenho',reqId:id,caso},'*'); setTimeout(()=>{ if(DR.has(id)){ DR.delete(id); res({erro:'Sem resposta do motor.'}) } },12000) }) }) }
+
+function cab(ob,p,folha,sub){ return '<div class="ph"><div class="lg">SOMAFEL</div><div><b>Caderno de montagem · '+E(sub||('Poste '+p.nome))+'</b><span>'+E(ob)+'</span></div><div><span>'+E(new Date().toLocaleDateString('pt-PT'))+'</span><b>'+E(folha)+'</b></div></div>' }
+async function folhas(ps,ob){
+  let out='', k=0;
+  for(const p of ps){ k++; const d=ncDc(p), cs=p.consolas||[], ot=cadOutros(p);
+    const zona=d.zona==='ZM'?'Zona marítima':'Zona terrestre';
+    let h='<section class="pg">'+cab(ob+' · '+zona,p,'Folha '+k+' / '+ps.length);
+    h+='<div class="corpo"><div class="esq"><div class="id"><b>'+E(p.nome)+'</b>'+(p.geo&&p.geo.via?'<span>Via <b>'+E(p.geo.via)+'</b></span>':'')+(p.geo&&p.geo.linha?'<span>Linha <b>'+E(p.geo.linha)+'</b></span>':'')+'<span>i = <b class="m">'+E(f2(d.I))+' m</b></span><span>Esc = <b class="m">'+E(f2(d.d))+' m</b></span></div>';
+    cs.forEach((c,i)=>{ h+=consolaHtml(c,i,cs.length,d) });
+    if(ot.length)h+='<div class="h4">OUTROS EQUIPAMENTOS</div>'+tab(['','EQUIPAMENTO','DES.','REF.','COTA','QTD.'],ot.map((o,i)=>[NUM(i+3),E(o.dg),M(o.des),E(o.ref),M(o.cota),M(o.q)]));
+    h+=postesHtml(d)+'</div><div class="dir"><div class="desenho">'+alcado(p,d,cs,ot)+'</div><div class="nota">Alçado à escala (aproximada) · os números são as linhas da tabela</div></div></div>';
+    h+='<div class="ft"><span>Gerado das Medições CAT</span><span>Os desenhos e a norma da IP prevalecem.</span></div></section>';
+    out+=h;
+    /* pormenor das consolas: 2 por página */
+    for(let i=0;i<cs.length;i+=2){ const par=cs.slice(i,i+2); const ds=[];
+      for(const c of par){ let r; try{ r=await desenho(ncCaso(p,c)) }catch(e){ r={erro:String(e)} } ds.push(r) }
+      out+='<section class="pg">'+cab(ob,p,'Folha '+k+' / '+ps.length+' (cont.)','Poste '+p.nome+' · consolas')+'<div class="pm'+(par.length>1?' dois':'')+'">'
+        +par.map((c,j)=>{ const r=ds[j]; return '<div class="pmc"><div class="h4">'+NUM(2)+titCons(c,i+j,2)+'</div><div class="desenho">'+(r.svg?fixSvg(r.svg,c):'<p class="sem">Sem desenho: '+E(r.erro||'faltam cotas')+'</p>')+'</div></div>' }).join('')
+        +'</div><div class="ft"><span>Pormenor desenhado pelo motor do Software Consolas</span><span>Os desenhos e a norma da IP prevalecem.</span></div></section>' }
+  }
+  return out }
+const CSS='@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{margin:0;background:#E9ECEF;font-family:"IBM Plex Sans",system-ui,sans-serif;color:#12161C}.m{font-family:"IBM Plex Mono",Consolas,monospace}'
+ +'.pg{width:281mm;height:194mm;background:#fff;margin:8mm auto;padding:6mm 7mm 4mm;display:flex;flex-direction:column;gap:2.5mm;box-shadow:0 2px 12px rgba(0,0,0,.18);page-break-after:always;overflow:hidden;font-size:8.6pt}'
+ +'.ph{display:grid;grid-template-columns:32mm 1fr 42mm;border:1.2px solid #12161C}.ph>div{padding:1.5mm 3mm;border-right:1.2px solid #12161C;display:flex;flex-direction:column;justify-content:center}.ph>div:last-child{border-right:0;text-align:right}.ph .lg{font-weight:800;background:#F9D115;align-items:center;font-size:12pt}.ph b{font-size:10pt}.ph span{font-size:7.5pt;color:#5a6773}'
+ +'.corpo{display:grid;grid-template-columns:150mm 1fr;gap:4mm;flex:1;min-height:0}.esq{display:flex;flex-direction:column;gap:1.6mm;min-height:0;overflow:hidden}.dir{display:flex;flex-direction:column;gap:1mm;min-height:0}.desenho{flex:1;min-height:0;border:1px solid #cfd5db;padding:1.5mm;display:flex}.desenho svg{width:100%;height:100%}'
+ +'.id{display:flex;gap:4mm;align-items:baseline;font-size:9pt}.id>b{font-size:15pt}.nota{font-size:7pt;color:#5a6773}'
+ +'.h4{font-weight:700;font-size:9pt;display:flex;align-items:center;gap:2mm;margin-top:1mm}.h4:after{content:"";flex:1;height:1px;background:#cfd5db}'
+ +'.nn{display:inline-flex;width:4.2mm;height:4.2mm;border-radius:50%;background:#12161C;color:#fff;font-size:7pt;font-weight:700;align-items:center;justify-content:center}'
+ +'.ct{width:100%;border-collapse:collapse;font-size:8.2pt}.ct th{background:#12161C;color:#fff;text-align:left;font-weight:600;padding:.7mm 1.5mm;font-size:7.4pt;white-space:nowrap}.ct td{border:1px solid #cfd5db;padding:.45mm 1.5mm;white-space:nowrap}.ct.cot td{text-align:center}'
+ +'.g2{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm}.g2b{display:grid;grid-template-columns:1fr 1.35fr;gap:1.5mm;align-items:start}'
+ +'.pm{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:4mm}.pm.dois{grid-template-columns:1fr 1fr}.pmc{display:flex;flex-direction:column;min-height:0;gap:1mm}.sem{color:#8a949d;margin:auto}'
+ +'.ft{display:flex;justify-content:space-between;font-size:7pt;color:#5a6773;border-top:1px solid #cfd5db;padding-top:1mm}'
+ +'.barra{position:sticky;top:0;background:#12161C;color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center;font-size:13px;z-index:2}.barra button{font:inherit;background:#F9D115;border:0;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer}'
+ +'@media print{body{background:#fff}.barra{display:none}.pg{margin:0;box-shadow:none}}';
+async function abreCaderno(ps,titulo){
+  if(!ps.length){ toast('Não há estruturas para o caderno.'); return }
+  const w=window.open('','_blank'); if(!w){ toast('O navegador bloqueou a janela do caderno. Autoriza janelas deste site.'); return }
+  w.document.write('<!doctype html><meta charset="utf-8"><title>Caderno de montagem</title><p style="font:15px sans-serif;padding:20px">A preparar o caderno ('+ps.length+' estruturas)…</p>');
+  const ob=(NM&&NM.ob?((NM.ob.cc?NM.ob.cc+' · ':'')+(NM.ob.nome||'')):'')||'Obra';
+  let corpo; try{ corpo=await folhas(ps,ob) }catch(e){ corpo='<p style="padding:20px">Erro ao preparar o caderno: '+E(e&&e.message||e)+'</p>' }
+  const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
+  w.document.open(); w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Caderno de montagem · '+E(titulo)+'</title><style>'+ff.join('\n')+CSS+'</style></head><body><div class="barra"><b>Caderno de montagem</b><span>'+E(titulo)+' · '+ps.length+(ps.length===1?' estrutura':' estruturas')+'</span><span style="margin-left:auto">Para PDF: Imprimir › Guardar como PDF (A4 horizontal)</span><button onclick="print()">Imprimir</button></div>'+corpo+'</body></html>'); w.document.close();
+  /* a coluna das tabelas encolhe se não couber na folha */
+  try{ w.document.querySelectorAll('.esq').forEach(e=>{ let z=1; while(e.scrollHeight>e.clientHeight+1&&z>0.6){ z-=0.02; e.style.zoom=z.toFixed(2) } }) }catch(e){} }
+window.__cadIP={cadCota,cadOutros,alcado,folhas,abreCaderno};
+document.addEventListener('click',async e=>{ if(!e.target.closest('#bCadIP'))return;
+  const m=$('#pMenu'); if(m)m.hidden=true; const p=poste(); if(!p)return;
+  const t=grupoDe(p), doG=st.postes.filter(x=>grupoDe(x)===t);
+  const v=await nmModal({titulo:'Caderno de montagem',corpo:'<p class="cdP">Uma folha por estrutura no formato do caderno da IP (consolas, outros equipamentos, postes e maciços, alçado cotado), seguida do pormenor de cada consola. As cotas das amarrações e espias escrevem-se na coluna «Cota» do ③.</p>',
+    botoes:[{t:'Cancelar',v:null},{t:'Todas ('+st.postes.length+')',v:'obra'},{t:t+' ('+doG.length+')',v:'grupo'},{t:'Só '+p.nome,v:'um',p:true}],cancela:null});
+  if(!v)return;
+  abreCaderno(v==='um'?[p]:v==='grupo'?doG:st.postes.slice(), v==='um'?p.nome:v==='grupo'?t:'obra') });
 })();
 </script>
 <script>/* movimento: enquanto se edita, as linhas não voltam a animar */
