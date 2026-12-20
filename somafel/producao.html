@@ -4128,7 +4128,7 @@ function phAbreDia(moId,data){
   if(au&&!pt){ toast(AUS_T[au.tipo].nome+' neste dia. Para pôr horas, pinta primeiro um horário (ou «Apagar»).'); return }
   var ex=pt?(Array.isArray(pt.exH)?pt.exH.map(function(z){return {e:z.e,s:z.s,n:z.n||''}}):(num(pt.extra)?[{e:'',s:'',n:'(antes: '+fmtH(pt.extra)+' h sem horas de entrada e saída)'}]:[])):[];
   if(!ex.length)ex.push({e:'',s:'',n:''});
-  ptoDiaW={bloq:pt&&pdBloqId(pt.pdId)?pt.pdId:'',turnoB:pt?pt.turno:'',moId:moId,data:data,hor:pt?(pt.hor==='-'?'-':horCod(pt)):'-',ex:ex,de:pt?fmtH(pt.deslocacao):'',km:pt?fmtH(pt.km):'',nota:pt?pt.nota||'':'',pdId:pt?pt.pdId||'':'',localId:pt?pt.localId||'':(escDe(moId,data)||{}).localId||'',novo:!pt};
+  ptoDiaW={bloq:pt&&pdBloqId(pt.pdId)?pt.pdId:'',turnoB:pt?pt.turno:'',horB:pt?(pt.hor==='-'?'-':horCod(pt)):'-',moId:moId,data:data,hor:pt?(pt.hor==='-'?'-':horCod(pt)):'-',ex:ex,de:pt?fmtH(pt.deslocacao):'',km:pt?fmtH(pt.km):'',nota:pt?pt.nota||'':'',pdId:pt?pt.pdId||'':'',localId:pt?pt.localId||'':(escDe(moId,data)||{}).localId||'',novo:!pt};
   phDiaRender();
 }
 function phDiaLe(){
@@ -4146,7 +4146,7 @@ function phDiaRender(){
   var pds=pdsNaData(dataAlvoPD(w.data,tN)), ed=0, en=0;
   var hx='<div class="phDia"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3 style="margin:0">'+esc(m?(m.nome||m.cat):'')+'</h3><div class="hint">'+esc(diaSem(w.data))+', '+ptbr(w.data)+'</div></div><button data-pdx="1" aria-label="Fechar">×</button></div>';
   if(w.bloq){ var pB=porId(ST.pd,w.bloq); hx+='<div class="hint" style="margin:8px 0;padding:8px 10px;border-radius:8px;background:#FFF4C2;color:#5C4A00">🔒 Parte diária '+esc(pB&&pB.num||'')+' bloqueada: o turno fica de <b>'+(w.turnoB==='noite'?'noite':'dia')+'</b> e a parte diária não muda. O resto (horas extra, deslocação, km, local, observações) pode-se alterar.</div>' }
-  hx+='<div class="phSec">Horário normal</div><div class="phChips">'+horLista().map(function(x){ return '<button class="phChip'+(w.hor===x.k?' on':'')+'"'+(w.bloq&&horTurno(x)!==w.turnoB?' disabled title="Outro turno: a parte diária está bloqueada"':'')+' data-pdh="'+esc(x.k)+'" style="background:'+horCor(x.k)+'" title="'+esc(horTxt(x))+'"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(x.e+'–'+x.s)+'</span></button>' }).join('')+
+  hx+='<div class="phSec">Horário normal</div><div class="phChips">'+horLista().map(function(x){ return '<button class="phChip'+(w.hor===x.k?' on':'')+'"'+(w.bloq&&x.k!==w.horB&&horTurno(x)!==w.turnoB?' disabled title="Outro turno: a parte diária está bloqueada"':'')+' data-pdh="'+esc(x.k)+'" style="background:'+horCor(x.k)+'" title="'+esc(horTxt(x))+'"><b>'+esc(x.k)+'</b> <span class="mono">'+esc(x.e+'–'+x.s)+'</span></button>' }).join('')+
     '<button class="phChip'+(w.hor==='-'?' on':'')+'" data-pdh="-">Sem horário</button></div>';
   hx+='<div class="phConta">'+(q?'Horário '+esc(hh.k)+' ('+esc(horTxt(hh))+') = <b>'+f2(q.d+q.n)+' h</b> normais: <span class="phCd">'+f2(q.d)+' diurnas</span> e <span class="phCn">'+f2(q.n)+' noturnas</span>.':'Sem turno normal neste dia (por exemplo um sábado). Só contam as horas extra.')+'</div>';
   hx+='<div class="phSec">Horas extra</div>';
@@ -4171,12 +4171,13 @@ function phDiaGuarda(){
   if(!pt&&w.hor==='-'&&!exs.length&&!num(w.de)&&!num(w.km)&&!w.nota){ ptoDiaW=null; phDiaRender(); return }
   if(pt&&pdBloqId(pt.pdId)){
     if((w.pdId||'')!==(pt.pdId||'')){ avisoBloq(porId(ST.pd,pt.pdId)); return }
-    if(ptTurnoAuto({hor:w.hor,turno:pt.turno,exH:exs})!==pt.turno){ avisoBloqT(porId(ST.pd,pt.pdId),pt.turno); return } }
+    /* só um horário novo do outro turno é recusado; as horas extra nunca mudam o turno de uma PD bloqueada */
+    var hN=w.hor==='-'?null:horPor(w.hor); if(w.hor!==w.horB&&hN&&horTurno(hN)!==pt.turno){ avisoBloqT(porId(ST.pd,pt.pdId),pt.turno); return } }
   else if(w.pdId&&pdBloqId(w.pdId)){ avisoBloq(porId(ST.pd,w.pdId)); return }
   if(!pt){ pt={id:uid(),moId:w.moId,data:w.data,turno:'dia',hor:w.hor,exH:[],extra:0,deslocacao:0,nota:'',pdId:'',localId:''}; ST.ponto.push(pt); ausTira(w.moId,w.data) }
   var deAntes=num(pt.deslocacao), pdAntes=pt.pdId, locAntes=pt.localId||'';
   pt.hor=w.hor; pt.exH=exs.map(function(z){ return {e:z.e,s:z.s,n:z.n||''} }); ptSyncExtra(pt);
-  pt.turno=ptTurnoAuto(pt); pt.pdId=w.pdId; pt.localId=w.localId||''; pt.km=num(w.km); pt.nota=w.nota;
+  if(!(w.bloq&&pdBloqId(pt.pdId)))pt.turno=ptTurnoAuto(pt); pt.pdId=w.pdId; pt.localId=w.localId||''; pt.km=num(w.km); pt.nota=w.nota;
   if(num(w.de)!==deAntes){ pt.deslocacao=num(w.de); pt.deslManual=true } else if(pt.pdId!==pdAntes||pt.localId!==locAntes)aplicaDeslPt(pt);
   ptoDiaW=null; phDiaRender(); render();
 }
