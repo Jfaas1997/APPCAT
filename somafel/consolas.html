@@ -613,7 +613,7 @@ var OBRA_ID=new URLSearchParams(location.search).get('obra');
 function carregaEstr(ver){ var f=document.getElementById('if-estr'); if(!f) return; ver=ver||'consolas';
   if(f.dataset.ok) return;
   var id=new URLSearchParams(location.search).get('obra')||'livre'; /* sem obra: cálculos livres */
-  f.src='medicao.html?modo=dim&v=20261221a&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
+  f.src='medicao.html?modo=dim&v=20261221b&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
 /* com obra, Consolas e Postes abrem as estruturas da obra (o «Cálculo livre» abre a ferramenta sem obra) */
 function vai(v,o){ var vv=(v==='poste')?'consola':v; if((v==='consola'||v==='poste')&&!(o&&o.livre)) vv='estr'; VISTA=v; marcaNav(v);
   document.querySelectorAll('.vista').forEach(function(s){ s.classList.toggle('on',s.id==='v-'+vv); });

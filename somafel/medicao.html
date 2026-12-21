@@ -8521,6 +8521,163 @@ window.__dimU={copia,altera,envia,cancela,ED,pormenor,poeP,aplicaP,dimCons,expor
 desenha();
 })();
 </script>
+<script>/* ===== Bobines (versão nova): escolher a partir dos lanços ===== */
+(function(){
+if(typeof rBob!=='function')return;
+const BOB={cod:null,sel:new Set(),drag:null};
+const EST={prev:'Prevista',rec:'Recebida',uso:'Em uso',gasta:'Gasta'};
+const COR=['#2B57C8','#17744a','#9E3B3B','#7A4FB5','#B7791F','#0E7C86','#B83280','#4A5568','#2F855A','#C05621','#2C5282','#702459'];
+const fix=b=>b.est==='rec'||b.est==='uso'||b.est==='gasta';
+const m1=v=>fmt(+(+v).toFixed(1));
+const css=document.createElement('style'); css.textContent=`
+#barBob #bobCod,#barBob #bobM{display:none}
+.b2Tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}.b2Tabs button{border:1px solid var(--rule);background:var(--sheet);border-radius:9px;padding:6px 12px;font:600 12.5px var(--sans,inherit);cursor:pointer;color:var(--ink)}.b2Tabs button[aria-pressed=true]{background:#12161C;color:#fff;border-color:#12161C}
+.b2Kp{display:flex;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule)}.b2K{border:1px solid var(--rule);border-radius:10px;padding:6px 12px;min-width:120px}.b2K small{display:block;color:var(--muted);font-size:11.5px}.b2K b{font:600 17px var(--mono)}.b2K.w{background:#FDEDE4;border-color:#F3C4A8}.b2K.w b{color:#9A3412}
+.b2Cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}@media(max-width:1100px){.b2Cols{grid-template-columns:1fr}}
+.b2L{border-right:1px solid var(--rule)}.b2Sel{display:flex;gap:8px;align-items:center;padding:8px 14px;background:#FFF4C2;border-bottom:1px solid #EED27A;font-size:12.5px;position:sticky;top:0;z-index:2}.b2Sel select{margin-left:auto}
+table.b2T{width:100%;border-collapse:collapse;font-size:12.5px}.b2T th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}.b2T td{padding:5px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}.b2T td.n{text-align:right;font-family:var(--mono)}
+.b2T tr.fo td{background:#FFF8F2}.b2T tr.ck td{background:#FFFBE6}.b2T tr[draggable=true]{cursor:grab}.b2T input[type=checkbox]{width:auto}
+.b2Ch{border:1px solid;border-radius:999px;padding:2px 8px;font:600 12px var(--sans,inherit);background:var(--sheet);max-width:210px}.b2Ch.fo{color:#9A3412;border-color:#F3C4A8;background:#FDEDE4}
+.b2R{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-content:start}
+.b2C{background:var(--sheet);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.b2C.ov{outline:2px dashed #2B57C8;outline-offset:2px}.b2C.ov.no{outline-color:#b3261e}
+.b2H{display:flex;gap:6px;align-items:center}.b2H input[data-bf=nome]{font-weight:700;width:90px;border:0;background:transparent;padding:2px}.b2H input[data-bf=m]{width:62px;text-align:right;font-family:var(--mono);padding:2px 4px}.b2H select{margin-left:auto;font-size:11.5px;padding:2px 4px}
+.b2Bar{display:flex;height:14px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(45deg,#E3F4EA 0 4px,#d1ebd9 4px 8px)}.b2Bar span{background:var(--c);opacity:.85;border-right:2px solid #fff}.b2Bar.ex{outline:2px solid #b3261e}
+.b2It{display:flex;gap:6px;align-items:center;font-size:12px;padding:2px 0}.b2It[draggable=true]{cursor:grab}.b2It .o{color:var(--muted);width:14px}.b2It .k{margin-left:auto;display:flex;gap:2px}.b2It .k button{border:0;background:transparent;cursor:pointer;color:var(--muted);padding:0 3px;font-size:13px}
+.b2F{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--muted)}.b2F input{width:100px;font-size:11.5px;padding:2px 5px}.b2F .s{margin-left:auto}.b2F .s b{color:#17663A}.b2F .s b.er{color:#b3261e}
+.b2Nova{border:1.5px dashed var(--rule);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:600;min-height:70px;grid-column:1/-1;cursor:pointer}.b2Nova.ov{border-color:#2B57C8;color:#2B57C8;background:#F3F7FF}
+.b2Pv{background:#F4F5F7;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-top:8px}.b2Op{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.b2Op label{display:flex;gap:6px;align-items:center;font-size:12.5px}.b2Op input{width:auto}`;
+document.head.appendChild(css);
+const bobNomeC=c=>bobDes(c)||({CS:'Cabo de suporte',FC:'Fio de contacto'}[bobPref(c)])||'Cabo';
+function cods(P){ return [...new Set([...P.map(x=>x.cod),...st.bobines.map(b=>b.cod)])].sort((a,b)=>(bobPref(a)+a).localeCompare(bobPref(b)+b)) }
+function cor(b){ const bs=st.bobines.filter(z=>z.cod===b.cod); return COR[Math.max(0,bs.indexOf(b))%COR.length] }
+function livre(b,K){ return (+b.m||0)-bobUsado(b,K) }
+/* ---------- desenho ---------- */
+rBob=function(){
+  if(vista!=='lanco'||sub!=='bob')return; garante(); bobGarante();
+  for(const b of st.bobines)if(!b.est)b.est='prev';
+  const P=bobPecas(), K=bobLimpa(P), em=new Map(); st.bobines.forEach(b=>b.it.forEach(k=>em.set(k,b)));
+  const CS=cods(P), w=$('#bWrap');
+  if(!CS.length){ w.innerHTML='<div class="empty" style="padding:30px 18px"><b>Sem cabos para distribuir</b>Os lanços de catenária, os outros cabos e as pontas aparecem aqui por tipo de cabo.</div>'; $('#bN').textContent=''; return }
+  if(BOB.cod!=='pontas'&&!CS.includes(BOB.cod))BOB.cod=CS[0];
+  let h='<div class="b2Tabs">'+CS.map(c=>'<button type="button" data-b2cod="'+esc(c)+'" aria-pressed="'+(c===BOB.cod)+'">'+esc(bobNomeC(c))+' · '+esc(c)+'</button>').join('')+'<button type="button" data-b2cod="pontas" aria-pressed="'+(BOB.cod==='pontas')+'">Pontas ('+st.pontas.length+')</button></div>';
+  if(BOB.cod==='pontas'){ h+=pontasHtml(K,em); w.innerHTML=h; $('#bN').textContent=st.bobines.length+' bobines · '+st.pontas.length+' pontas'; return }
+  const c=BOB.cod, ps=P.filter(x=>x.cod===c), bs=st.bobines.filter(b=>b.cod===c), mp=ps.reduce((s,x)=>s+x.m,0), mb=bs.reduce((s,b)=>s+(+b.m||0),0),
+    so=bs.reduce((s,b)=>s+Math.max(0,livre(b,K)),0), fora=ps.filter(x=>!em.has(x.key));
+  for(const k of [...BOB.sel])if(!K.has(k)||K.get(k).cod!==c)BOB.sel.delete(k);
+  h+='<div class="b2Kp"><div class="b2K"><small>Necessário (c/ folga)</small><b>'+m1(mp)+' m</b></div><div class="b2K"><small>Bobines</small><b>'+bs.length+'</b> <span class="xhint">· '+m1(mb)+' m</span></div><div class="b2K"><small>Sobra</small><b style="color:#17663A">'+m1(so)+' m</b>'+(mb?' <span class="xhint">'+Math.round(so/mb*100)+' %</span>':'')+'</div>'
+    +(fora.length?'<div class="b2K w"><small>Por distribuir</small><b>'+fora.length+'</b> <span class="xhint">'+m1(fora.reduce((s,x)=>s+x.m,0))+' m</span></div>':'<div class="b2K"><small>Por distribuir</small><b style="color:#17663A">0</b></div>')+'</div>';
+  /* lista */
+  let L='<div class="b2L">';
+  if(BOB.sel.size){ const ms=[...BOB.sel].reduce((s,k)=>s+K.get(k).m,0), cab=bs.filter(b=>!fix(b)||true);
+    L+='<div class="b2Sel"><b>'+BOB.sel.size+' selecionado'+(BOB.sel.size>1?'s':'')+'</b> · '+m1(ms)+' m<select data-b2poe aria-label="Pôr os selecionados numa bobine"><option value="">Pôr em…</option>'+bs.map(b=>{ const li=livre(b,K)+[...BOB.sel].filter(k=>em.get(k)===b).reduce((s,k)=>s+K.get(k).m,0); return '<option value="'+b.id+'"'+(li+1e-6<ms?' disabled':'')+'>'+esc(b.nome)+' · fica '+m1(li-ms)+' m</option>' }).join('')+'<option value="fora">— tirar das bobines</option></select><button type="button" class="pri" data-b2nsel>Nova bobine com estes</button><button type="button" data-b2lim>Limpar</button></div>' }
+  const ord=[...fora,...ps.filter(x=>em.has(x.key))];
+  L+='<table class="b2T"><thead><tr><th><input type="checkbox" data-b2all aria-label="Selecionar todos"'+(BOB.sel.size&&BOB.sel.size===ps.length?' checked':'')+'></th><th>'+(ps.some(x=>x.tp==='l')?'Lanço':'Peça')+'</th><th style="text-align:right">c/ folga</th><th>Bobine</th></tr></thead><tbody>';
+  for(const x of ord){ const b=em.get(x.key), ck=BOB.sel.has(x.key);
+    const op=bs.map(z=>{ const li=livre(z,K)+(z===b?x.m:0); return '<option value="'+z.id+'"'+(z===b?' selected':'')+(li+1e-6<x.m&&z!==b?' disabled':'')+'>'+esc(z.nome)+(z===b?'':' · fica '+m1(li-x.m)+' m')+(fix(z)?' 🔒':'')+'</option>' }).join('');
+    L+='<tr draggable="true" data-b2k="'+esc(x.key)+'" class="'+(b?'':'fo ')+(ck?'ck':'')+'"><td><input type="checkbox" data-b2ck="'+esc(x.key)+'"'+(ck?' checked':'')+' aria-label="Selecionar '+esc(x.rot)+'"></td><td>'+esc(x.rot)+(x.tp==='p'?' <span class="xhint">ponta</span>':'')+'</td><td class="n"><b>'+m1(x.m)+'</b></td>'
+      +'<td><select class="b2Ch'+(b?'':' fo')+'" data-b2set="'+esc(x.key)+'"'+(b?' style="border-color:'+cor(b)+';color:'+cor(b)+'"':'')+' aria-label="Bobine de '+esc(x.rot)+'"><option value="">— por distribuir</option>'+op+'<option value="novo">+ Nova bobine…</option></select></td></tr>' }
+  L+='</tbody></table></div>';
+  /* bobines */
+  let R='<div class="b2R">';
+  for(const b of bs){ const tot=+b.m||0, us=bobUsado(b,K), s=tot-us, base=Math.max(tot,us)||1, cr=cor(b);
+    R+='<div class="b2C" data-b="'+b.id+'" data-b2drop="'+b.id+'" style="--c:'+cr+'"><div class="b2H"><input data-bf="nome" value="'+esc(b.nome)+'" aria-label="Nome da bobine">'+(fix(b)?'<span title="Recebida ou em uso: a distribuição automática não lhe mexe">🔒</span>':'')+'<input data-bf="m" value="'+esc(b.m)+'" inputmode="decimal" aria-label="Metros da bobine"><span class="xhint">m</span>'
+      +'<select data-b2est="'+b.id+'" aria-label="Estado da bobine">'+Object.keys(EST).map(k=>'<option value="'+k+'"'+(b.est===k?' selected':'')+'>'+EST[k]+'</option>').join('')+'</select><button class="xb" data-bd="'+b.id+'" aria-label="Apagar bobine">×</button></div>'
+      +'<div class="b2Bar'+(s<-0.05?' ex':'')+'">'+b.it.map(k=>'<span style="flex:0 0 '+(K.get(k).m/base*100).toFixed(2)+'%" title="'+esc(K.get(k).rot)+' · '+m1(K.get(k).m)+' m"></span>').join('')+'</div>'
+      +(b.it.length?b.it.map((k,i)=>{ const x=K.get(k); return '<div class="b2It" draggable="true" data-b2k="'+esc(k)+'"><span class="o">'+(i+1)+'</span><span>'+esc(x.rot)+'</span><span class="xhint mono">'+m1(x.m)+' m</span><span class="k"><button type="button" data-b2up="'+esc(k)+'" title="Mais cedo na desbobinagem"'+(i?'':' disabled')+'>↑</button><button type="button" data-b2dn="'+esc(k)+'" title="Mais tarde"'+(i<b.it.length-1?'':' disabled')+'>↓</button><button type="button" data-bx="'+esc(k)+'" title="Devolver à lista">×</button></span></div>' }).join(''):'<div class="xhint">Vazia: arrasta lanços para aqui.</div>')
+      +'<div class="b2F"><input data-bf="lote" value="'+esc(b.lote||'')+'" placeholder="lote / n.º" aria-label="Lote da bobine"><span class="s">'+(s<-0.05?'<b class="er">excede '+m1(-s)+' m</b>':'sobra <b>'+m1(s)+' m</b>')+'</span></div></div>' }
+  R+='<div class="b2Nova" data-b2drop="nova" data-b2novab>+ Bobine nova'+(fora.length?' (larga lanços aqui para criar)':'')+'</div></div>';
+  h+='<div class="b2Cols">'+L+R+'</div>';
+  h+='<p class="xhint" style="padding:6px 14px 16px">Os metros de cada bobine são os que se compram: é isso que vai para o material (mais o que ainda estiver por distribuir). Bobines recebidas, em uso ou gastas ficam com 🔒: a distribuição automática não lhes mexe.</p>';
+  const y=w.scrollTop; w.innerHTML=h; w.scrollTop=y;
+  $('#bN').textContent=st.bobines.length+(st.bobines.length===1?' bobine':' bobines')+' · '+st.pontas.length+(st.pontas.length===1?' ponta':' pontas') };
+function pontasHtml(K,em){ const postes=(st.postes||[]).map(p=>p.nome), cl=bobCodsLista();
+  let h='<section class="bobSec"><div class="bobSH"><b>Pontas</b><span class="xhint">pontos fixos, antideslizamentos e outras pontas · vão para a sobra de uma bobine ou para uma bobine só de pontas · «+ Ponta» em cima</span></div>'
+    +(st.pontas.length?'<table class="lan"><thead><tr><th>Tipo</th><th>Onde</th><th class="cab">Cabo</th><th>Qtd</th><th>m cada</th><th>Total</th><th>Bobine</th><th></th></tr></thead><tbody>'+st.pontas.map((p,i)=>{ const x=K.get('P'+p.id), b=x?em.get(x.key):null, bs=st.bobines.filter(z=>z.cod===p.cod);
+        return '<tr data-pt="'+i+'"><td><input data-pf="tipo" class="am" value="'+esc(p.tipo||'')+'" list="ptTipos"></td><td><input data-pf="onde" value="'+esc(p.onde||'')+'" list="postesLista" placeholder="poste"></td>'
+          +'<td class="cab"><select data-pf="cod" class="cod wide">'+cl.map(c=>'<option value="'+esc(c)+'"'+(c===p.cod?' selected':'')+'>'+esc(c)+' · '+esc(bobDes(c))+'</option>').join('')+'</select></td>'
+          +'<td><input class="num" data-pf="q" value="'+esc(p.q||'')+'" inputmode="numeric" style="width:50px"></td><td><input class="num" data-pf="m" value="'+esc(p.m||'')+'" inputmode="decimal"></td><td class="mono"><b>'+(x?m1(x.m):'0')+' m</b></td>'
+          +'<td><select data-ptb="'+i+'"><option value="">— por distribuir</option>'+bs.map(z=>'<option value="'+z.id+'"'+(b&&b.id===z.id?' selected':'')+'>'+esc(z.nome)+'</option>').join('')+'</select></td><td><button class="xb" data-ptd="'+i+'" aria-label="Apagar ponta">×</button></td></tr>' }).join('')+'</tbody></table>'
+      :'<div class="bobVaz">Sem pontas. Carrega em «+ Ponta».</div>')+'</section>';
+  h+='<datalist id="ptTipos">'+[...new Set([...PONTA_TIPOS,...st.pontas.map(p=>p.tipo).filter(Boolean)])].map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist><datalist id="postesLista">'+postes.map(p=>'<option value="'+esc(p)+'">').join('')+'</datalist>';
+  return h }
+/* ---------- ações ---------- */
+function poe(keys,bid){ const b=st.bobines.find(z=>z.id===bid); st.bobines.forEach(z=>{ z.it=z.it.filter(k=>!keys.includes(k)) }); if(b)b.it.push(...keys) }
+async function tamanho(cod,min){
+  const r=await nmModal({titulo:'Bobine nova · '+esc(bobNomeC(cod)),corpo:'<p class="xhint">Metros desta bobine (o que se vai comprar)'+(min?' · os lanços escolhidos somam '+m1(min)+' m':'')+'</p>'+(min?'<div class="b2Op"><button type="button" onclick="document.getElementById(\'b2Tm\').value=\''+String(Math.ceil(min))+'\'">À medida: '+fmt(Math.ceil(min))+' m</button></div>':'')+'<input id="b2Tm" inputmode="decimal" value="" placeholder="metros" style="width:140px" autofocus>',
+    botoes:[{t:'Cancelar',v:null},{t:'Criar',p:true,v:c=>+String(c.querySelector('#b2Tm').value).replace(',','.')||0}],cancela:null});
+  if(r==null)return null; if(!(r>0)){ toast('Escreve os metros da bobine.'); return null } if(min&&r+1e-6<min)toast('A bobine fica com menos metros do que os lanços: aparece «excede».',4000); return r }
+async function novaCom(keys){ const P=bobPecas(), K=bobLimpa(P), xs=keys.map(k=>K.get(k)).filter(Boolean); if(!xs.length)return; const cod=xs[0].cod, tot=xs.reduce((s,x)=>s+x.m,0);
+  const m=await tamanho(cod,tot); if(m==null)return; const b=bobNova(cod,m); b.est='prev'; poe(xs.map(x=>x.key),b.id); BOB.sel.clear(); apply(); toast(b.nome+' criada.') }
+/* distribuição automática: plano sem mexer em nada; aplica-se só no fim */
+function plano(cod,tam,regra,refaz){ const P=bobPecas(), K=bobLimpa(P);
+  const bs=st.bobines.filter(b=>b.cod===cod).map(b=>({b,fix:fix(b),cap:+b.m||0,it:(refaz&&!fix(b))?[]:b.it.slice()}));
+  const em=new Set(bs.flatMap(o=>o.it)), ps=P.filter(x=>x.cod===cod&&!em.has(x.key));
+  const via=x=>String(x.rot).split(/[\/ ·]/)[0];
+  let L=ps.slice(); if(regra==='menos')L.sort((a,b)=>b.m-a.m); else if(regra==='via')L.sort((a,b)=>via(a).localeCompare(via(b))||b.m-a.m);
+  const usado=o=>o.it.reduce((s,k)=>s+K.get(k).m,0), novas=[]; let n=0;
+  for(const x of L){ if(tam===-1){ const o={b:null,fix:false,cap:Math.ceil(x.m),it:[x.key]}; bs.push(o); novas.push(o); n++; continue }
+    let cand=bs.filter(o=>!o.fix&&o.cap-usado(o)+1e-6>=x.m);
+    if(regra==='via')cand=cand.filter(o=>!o.it.length||o.it.every(k=>via(K.get(k))===via(x)));
+    if(regra==='ordem'){ const ult=bs.filter(o=>!o.fix).slice(-1)[0]; cand=ult&&ult.cap-usado(ult)+1e-6>=x.m?[ult]:[] }
+    cand.sort((a,b)=>(a.cap-usado(a))-(b.cap-usado(b)));
+    if(cand.length){ cand[0].it.push(x.key); n++; continue }
+    const o={b:null,fix:false,cap:tam>0?Math.max(tam,Math.ceil(x.m)):Math.ceil(x.m),it:[x.key],semM:!(tam>0)}; bs.push(o); novas.push(o); n++ }
+  const vazias=bs.filter(o=>o.b&&!o.fix&&!o.it.length);
+  const tot=bs.filter(o=>o.it.length||o.fix).reduce((s,o)=>s+o.cap,0), sobra=bs.filter(o=>o.it.length||o.fix).reduce((s,o)=>s+Math.max(0,o.cap-usado(o)),0);
+  return {bs,novas,n,vazias,nb:bs.filter(o=>o.it.length||o.fix).length,tot,sobra,ps:ps.length} }
+async function distribui(){ garante(); bobGarante(); const P=bobPecas(), CS=cods(P); let cod=BOB.cod&&BOB.cod!=='pontas'?BOB.cod:CS[0]; if(!cod){ toast('Não há cabos para distribuir.'); return }
+  const corpo='<div class="b2Op"><label>Cabo <select id="b2dC">'+CS.map(c=>'<option value="'+esc(c)+'"'+(c===cod?' selected':'')+'>'+esc(bobNomeC(c))+' · '+esc(c)+'</option>').join('')+'</select></label></div>'
+    +'<p class="xhint" style="margin:0">Metros de cada bobine nova (o que se vai comprar)</p><div class="b2Op"><input id="b2tO" inputmode="decimal" style="width:140px" placeholder="metros" value=""><label><input type="checkbox" id="b2Med">à medida (uma bobine por lanço, com os metros do lanço)</label></div>'
+    +'<p class="xhint" style="margin:0">Regra</p><div class="b2Op" style="flex-direction:column"><label><input type="radio" name="b2r" value="menos" checked>Menos bobines e menos sobra</label><label><input type="radio" name="b2r" value="via">Lanços da mesma via juntos</label><label><input type="radio" name="b2r" value="ordem">Pela ordem da lista (montagem)</label></div>'
+    +'<div class="b2Op"><label><input type="checkbox" id="b2rf">Refazer também as bobines previstas (as 🔒 recebidas / em uso ficam como estão)</label></div><div class="b2Pv" id="b2Pv">…</div>';
+  const ler=c=>({cod:c.querySelector('#b2dC').value,tam:c.querySelector('#b2Med').checked?-1:(+String(c.querySelector('#b2tO').value).replace(',','.')||0),regra:c.querySelector('[name=b2r]:checked').value,refaz:c.querySelector('#b2rf').checked});
+  const pinta=c=>{ const o=ler(c), pv=c.querySelector('#b2Pv'); c.querySelector('#b2tO').disabled=o.tam===-1; const p=plano(o.cod,o.tam,o.regra,o.refaz); if(p.novas.some(x=>x.semM)){ pv.textContent='São precisas bobines novas: escreve os metros de cada uma (ou escolhe «à medida»).'; return }
+    pv.innerHTML=p.ps?'<b>Pré-visualização</b><br>'+p.ps+' peça(s) por distribuir → ficam <b>'+p.nb+'</b> bobines ('+(p.novas.length?p.novas.length+' nova'+(p.novas.length>1?'s':''):'nenhuma nova')+')'+(p.vazias.length?' · '+p.vazias.length+' prevista(s) ficam vazias e saem':'')+' · sobra total <b>'+m1(p.sobra)+' m</b>':'Nada por distribuir neste cabo'+(o.refaz?'':' (marca «Refazer» para reorganizar as previstas)')+'.' };
+  setTimeout(()=>{ const c=document.getElementById('b2Pv'); if(!c)return; const box=c.parentNode; box.addEventListener('input',()=>pinta(box)); box.addEventListener('change',()=>pinta(box)); pinta(box) },30);
+  const r=await nmModal({titulo:'Distribuir automaticamente',corpo,botoes:[{t:'Cancelar',v:null},{t:'Aplicar',p:true,v:c=>ler(c.querySelector('#b2Pv').parentNode)}],cancela:null});
+  if(!r)return;
+  const p=plano(r.cod,r.tam,r.regra,r.refaz); if(!p.ps){ toast('Nada por distribuir.'); return } if(p.novas.some(x=>x.semM)){ toast('São precisas bobines novas: escreve os metros.',4000); return }
+  for(const o of p.bs){ if(o.b){ o.b.it=o.it } else { const b=bobNova(r.cod,o.cap); b.est='prev'; b.it=o.it } }
+  if(p.vazias.length)st.bobines=st.bobines.filter(b=>!p.vazias.some(o=>o.b===b));
+  BOB.cod=r.cod; apply(); toast(p.n+' peça(s) distribuída(s)'+(p.novas.length?' · '+p.novas.length+' bobine(s) nova(s)':'')+'.',3500) }
+bobDistribui=distribui;
+$('#bobDist').onclick=distribui; $('#bobDist').textContent='Distribuir automaticamente…';
+$('#bobAdd').onclick=async()=>{ garante(); bobGarante(); const P=bobPecas(), cod=BOB.cod&&BOB.cod!=='pontas'?BOB.cod:(cods(P)[0]||$('#bobCod').value); if(!cod){ toast('Escolhe o cabo.'); return } const m=await tamanho(cod,0); if(m==null)return; const b=bobNova(cod,m); b.est='prev'; BOB.cod=cod; apply() };
+/* ---------- eventos ---------- */
+const W=$('#bWrap');
+W.onclick=async e=>{ const t=e.target;
+  const tb=t.closest('[data-b2cod]'); if(tb){ BOB.cod=tb.dataset.b2cod; BOB.sel.clear(); rBob(); return }
+  if(t.closest('[data-b2nsel]')){ novaCom([...BOB.sel]); return }
+  if(t.closest('[data-b2lim]')){ BOB.sel.clear(); rBob(); return }
+  if(t.closest('[data-b2novab]')){ $('#bobAdd').onclick(); return }
+  const up=t.closest('[data-b2up],[data-b2dn]'); if(up){ const k=up.dataset.b2up||up.dataset.b2dn, b=st.bobines.find(z=>z.it.includes(k)); if(!b)return; const i=b.it.indexOf(k), j=up.dataset.b2up?i-1:i+1; if(j<0||j>=b.it.length)return; [b.it[i],b.it[j]]=[b.it[j],b.it[i]]; apply(); return }
+  const bx=t.closest('[data-bx]'); if(bx){ const k=bx.dataset.bx; st.bobines.forEach(z=>{ z.it=z.it.filter(x=>x!==k) }); apply(); return }
+  const bd=t.closest('[data-bd]'); if(bd){ const b=st.bobines.find(z=>z.id===+bd.dataset.bd); if(!b)return; if((b.it.length||fix(b))&&!await nmSim('Apagar a bobine '+esc(b.nome)+'?'+(b.it.length?' O que está nela volta a ficar por distribuir.':'')+(fix(b)?' Está marcada como '+EST[b.est].toLowerCase()+'.':''),'Apagar'))return; st.bobines=st.bobines.filter(z=>z!==b); apply(); return }
+  const pd=t.closest('[data-ptd]'); if(pd){ const p=st.pontas[+pd.dataset.ptd]; if(!p)return; st.bobines.forEach(z=>{ z.it=z.it.filter(x=>x!=='P'+p.id) }); st.pontas.splice(+pd.dataset.ptd,1); apply(); return } };
+W.onchange=async e=>{ const t=e.target;
+  if(t.dataset.b2ck!=null){ t.checked?BOB.sel.add(t.dataset.b2ck):BOB.sel.delete(t.dataset.b2ck); rBob(); return }
+  if(t.dataset.b2all!=null){ const P=bobPecas(); if(t.checked)P.filter(x=>x.cod===BOB.cod).forEach(x=>BOB.sel.add(x.key)); else BOB.sel.clear(); rBob(); return }
+  if(t.dataset.b2set!=null){ const k=t.dataset.b2set, v=t.value; if(v==='novo'){ await novaCom([k]); rBob(); return } if(!v){ poe([k],null) } else poe([k],+v); apply(); return }
+  if(t.dataset.b2poe!=null){ const v=t.value; if(!v)return; poe([...BOB.sel],v==='fora'?null:+v); BOB.sel.clear(); apply(); return }
+  if(t.dataset.b2est!=null){ const b=st.bobines.find(z=>z.id===+t.dataset.b2est); if(b){ b.est=t.value; apply() } return }
+  if(t.dataset.ptb!=null){ const p=st.pontas[+t.dataset.ptb]; if(!p)return; const k='P'+p.id; st.bobines.forEach(z=>{ z.it=z.it.filter(x=>x!==k) }); if(t.value)bobPoe(k,+t.value); apply(); return }
+  const pr=t.closest('[data-pt]'); if(pr&&t.dataset.pf==='cod'){ st.pontas[+pr.dataset.pt].cod=t.value; apply(); return }
+  if(t.dataset.bf||t.dataset.pf)bobApplyFoco() };
+/* arrastar: da lista ou de outra bobine para um cartão (ou para «Bobine nova») */
+W.addEventListener('dragstart',e=>{ const r=e.target.closest('[data-b2k]'); if(!r)return; const k=r.dataset.b2k; BOB.drag=BOB.sel.has(k)?[...BOB.sel]:[k]; try{ e.dataTransfer.setData('text/plain',k); e.dataTransfer.effectAllowed='move' }catch(x){} });
+W.addEventListener('dragend',()=>{ BOB.drag=null; W.querySelectorAll('.ov').forEach(x=>x.classList.remove('ov','no')) });
+W.addEventListener('dragover',e=>{ const d=e.target.closest('[data-b2drop]'); if(!d||!BOB.drag)return; e.preventDefault();
+  W.querySelectorAll('.ov').forEach(x=>{ if(x!==d)x.classList.remove('ov','no') }); d.classList.add('ov');
+  if(d.dataset.b2drop!=='nova'){ const P=bobPecas(), K=bobLimpa(P), b=st.bobines.find(z=>z.id===+d.dataset.b2drop), ms=BOB.drag.filter(k=>!b.it.includes(k)).reduce((s,k)=>s+(K.get(k)||{m:0}).m,0); d.classList.toggle('no',livre(b,K)+1e-6<ms) } });
+W.addEventListener('dragleave',e=>{ const d=e.target.closest('[data-b2drop]'); if(d&&!d.contains(e.relatedTarget))d.classList.remove('ov','no') });
+W.addEventListener('drop',async e=>{ const d=e.target.closest('[data-b2drop]'); if(!d||!BOB.drag)return; e.preventDefault(); const ks=BOB.drag; BOB.drag=null;
+  if(d.dataset.b2drop==='nova'){ await novaCom(ks); return }
+  const b=st.bobines.find(z=>z.id===+d.dataset.b2drop); if(!b)return; const P=bobPecas(), K=bobLimpa(P), ms=ks.filter(k=>!b.it.includes(k)).reduce((s,k)=>s+(K.get(k)||{m:0}).m,0);
+  if(K.get(ks[0])&&K.get(ks[0]).cod!==b.cod){ toast('Esta bobine é de outro cabo.'); rBob(); return }
+  poe(ks,b.id); BOB.sel.clear(); apply(); if(livre(b,K)+1e-6<ms)toast(b.nome+' passa a exceder os metros. Ajusta os metros ou tira um lanço.',4000) });
+window.__bob={BOB,plano,distribui,novaCom};
+})();
+</script>
 <script>/* movimento: enquanto se edita, as linhas não voltam a animar */
 (function(){var t;function c(){var d=document.documentElement;d.classList.add('mv-calmo');clearTimeout(t);t=setTimeout(function(){d.classList.remove('mv-calmo')},700)}
 ['input','change','keydown'].forEach(function(e){document.addEventListener(e,c,true)});
