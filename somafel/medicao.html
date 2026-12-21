@@ -6600,7 +6600,9 @@ async function nmAppGrava(){ try{ if(!NM.ob||!NM.ob.id||NM.livre)return; const j
     const r=await sb.storage.from('documentos').upload(NM.ob.id+'/app/medicao.json',new Blob([JSON.stringify(j)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
     if(!r.error)NM_APPH=t }catch(e){ console.warn('app medicao',e) } }
 function nmResumoMed(){ const ps=st.postes||[], ex=st.exec||[], s=new Set(ex.map(r=>r.p));
-  return Object.assign({app:'medicao',postes:ps.length,executados:ps.filter(p=>s.has(p.nome)).length,linhasExec:ex.length,seg:ps.map(p=>s.has(p.nome)?'1':'0').join(''),nomes:ps.map(p=>p.nome)},nmFaltaPostes()) }
+  const o=Object.assign({app:'medicao',postes:ps.length,executados:ps.filter(p=>s.has(p.nome)).length,linhasExec:ex.length,seg:ps.map(p=>s.has(p.nome)?'1':'0').join(''),nomes:ps.map(p=>p.nome)},nmFaltaPostes());
+  try{ if(window.__postes&&window.__postes.linhas){ const L=window.__postes.linhas(); o.postesL=L.R.map(r=>({p:r.p,ln:r.ln,pf:r.perfil,alt:r.alt,np:r.np,fn:r.fn,mont:!!r.mont})); o.postesEx=L.ex; o.postesSem=L.sem.length } }catch(e){}
+  return o }
 const _guardar=guardar;
 guardar=async function(novo){
   if(NM.ob&&novo){ try{ descarrega(XLSX.write(construirLivro(),{bookType:'xlsx',type:'array'}),nomeFich().replace(/\.xlsx$/,'')+'_copia.xlsx') }catch(e){ nmDiz('Não consegui exportar: '+esc(e.message)) } return }
@@ -8920,8 +8922,18 @@ function linhas(){ const R=[], sem=[], ex=[];
       R.push({p:p.nome,pid:p.id,ln:x.id,perfil:nxPerfilN(pf),alt:n2(x.alt),altT:String(x.alt||'').trim(),fn,pr,np,mont}) }) }
   return {R,sem:[...new Set(sem)],ex:[...new Set(ex)]} }
 const chave=r=>r.perfil+'|'+(r.alt==null?'':f2(r.alt));
-function rPostesC(){ if(vista!=='postes')return; garante(); if(!st.postesCompra)st.postesCompra={};
-  const {R,sem,ex}=linhas(), w=$('#vPostes'), C=st.postesCompra, kP=r=>r.p+'|'+r.ln;
+/* compra: encomendado e recebido vêm dos Materiais (NE e guias com o código «POSTE perfil altura»); reparte-se pelos postes por ordem */
+const MATP={d:null,lendo:false,erro:''};
+async function leMatP(){ if(MATP.lendo||MATP.d)return; if(typeof NM==='undefined'||!NM.ob||!NM.ob.id||typeof sb==='undefined'){ MATP.erro='sem obra'; return }
+  MATP.lendo=true; try{ const r=await sb.from('dados_apps').select('p:dados->resumo->postes').eq('obra_id',NM.ob.id).eq('app','materiais').maybeSingle(); MATP.d=(r.data&&r.data.p)||{} }catch(e){ MATP.erro=String(e.message||e); MATP.d={} }
+  MATP.lendo=false; if(vista==='postes')rPostesC() }
+const codP=r=>('POSTE '+r.perfil+(r.alt!=null?' '+f2(r.alt):'')).toUpperCase();
+function estMat(R){ const D=MATP.d||{}, out={}, G=new Map(); for(const r of R){ const k=codP(r); if(!G.has(k))G.set(k,[]); G.get(k).push(r) }
+  for(const [k,rs] of G){ let rec=+((D[k]||{}).rec||0), enc=+((D[k]||{}).enc||0);
+    rs.slice().sort((a,b)=>String(a.p).localeCompare(String(b.p),'pt',{numeric:true})).forEach(r=>{ let e='por'; if(rec>=r.np-1e-9){ e='rec'; rec-=r.np; enc-=r.np } else if(enc>=r.np-1e-9){ e='enc'; enc-=r.np } out[r.p+'|'+r.ln]=e }) }
+  return out }
+function rPostesC(){ if(vista!=='postes')return; garante(); leMatP();
+  const {R,sem,ex}=linhas(), w=$('#vPostes'), C=estMat(R), kP=r=>r.p+'|'+r.ln; PV.C=C;
   const G=new Map(); for(const r of R){ const k=chave(r); const g=G.get(k)||{k,perfil:r.perfil,alt:r.alt,fns:[],n:0,mont:0,est:[]}; g.n+=r.np; if(r.mont)g.mont+=r.np; if(!g.fns.includes(r.fn))g.fns.push(r.fn); g.est.push(r); G.set(k,g) }
   for(const g of G.values())g.fn=g.fns.join(' · ');
   const Gs=[...G.values()].sort((a,b)=>a.perfil.localeCompare(b.perfil,'pt',{numeric:true})||((a.alt==null?1e9:a.alt)-(b.alt==null?1e9:b.alt)));
@@ -8934,7 +8946,7 @@ function rPostesC(){ if(vista!=='postes')return; garante(); if(!st.postesCompra)
   h+='<div class="psKp"><div class="psK"><small>Perfis a comprar</small><b>'+tot+'</b> <span class="xhint">· '+R.length+' postes</span></div><div class="psK"><small>Metros de perfil</small><b>'+String(+mt.toFixed(1)).replace('.',',')+' m</b></div><div class="psK"><small>Peso estimado</small><b>'+(kg/1000).toFixed(1).replace('.',',')+' t</b></div><div class="psK"><small>Montados (executado)</small><b>'+mon+'</b> <span class="xhint">de '+tot+'</span></div>'
     +'<div class="psK"><small>Compra</small><b>'+nEst('rec')+'</b> <span class="xhint">recebidos · '+nEst('enc')+' encomendados · '+nEst('por')+' por comprar</span></div><div class="psK g"><small>Existentes (não se compram)</small><b>'+ex.length+'</b></div>'+(sem.length?'<div class="psK w"><small>Estruturas sem perfil</small><b>'+sem.length+'</b> <span class="xhint">não entram</span></div>':'')+'</div>';
   const fil=r=>(!PV.fp||r.perfil===PV.fp)&&(!PV.fe||(C[kP(r)]||'por')===PV.fe);
-  const selC=(key,e)=>'<select class="psEst '+e+'" data-pse="'+esc(key)+'" aria-label="Estado da compra">'+Object.keys(EST).map(x=>'<option value="'+x+'"'+(x===e?' selected':'')+'>'+EST[x]+'</option>').join('')+'</select>';
+  const selC=(key,e)=>'<span class="psEst '+e+'" title="Lido dos Materiais (NE e guias)">'+EST[e]+'</span>';
   const linha=(r,comEst)=>{ const m=r.alt?r.np*r.alt:0, k=kgM(r.perfil), e=C[kP(r)]||'por';
     return '<tr>'+(comEst?'<td><span class="psCh" data-psp="'+esc(r.p)+'" title="Abrir a estrutura">'+esc(r.p)+'</span></td>':'<td></td>')+'<td>'+esc(r.fn)+'</td><td><b>'+esc(r.perfil)+'</b>'+(r.np>1?' <span class="xhint">geminado (2 perfis)</span>':'')+'</td><td class="n">'+(r.alt!=null?f2(r.alt):'<span class="psFalta">falta</span>')+'</td><td class="n">'+(m?String(+m.toFixed(1)).replace('.',','):'—')+'</td><td class="n">'+(m&&k?fmt(Math.round(m*k)):'—')+'</td><td>'+(r.mont?'<span style="color:#17744a;font-weight:700">✓ montado</span>':'<span class="xhint">—</span>')+'</td><td>'+selC(kP(r),e)+'</td></tr>' };
   const cab='<thead><tr><th>Estrutura</th><th>Onde vai</th><th>Perfil</th><th style="text-align:right">Altura</th><th style="text-align:right">m</th><th style="text-align:right">kg</th><th>Montado</th><th>Compra</th></tr></thead>';
@@ -8949,13 +8961,13 @@ function rPostesC(){ if(vista!=='postes')return; garante(); if(!st.postesCompra)
       t+='<tr><td><b>'+esc(g.perfil)+'</b></td><td class="n">'+(g.alt!=null?f2(g.alt):'<span class="psFalta">falta</span>')+'</td><td>'+esc(g.fn)+'</td><td class="n"><b>'+n+'</b></td><td class="n">'+(m?String(+m.toFixed(1)).replace('.',','):'—')+'</td><td class="n">'+(m&&k?fmt(Math.round(m*k)):'—')+'</td>'
         +'<td>'+es.slice(0,5).map(x=>'<span class="psCh" data-psp="'+esc(x)+'" title="Abrir a estrutura">'+esc(x)+'</span>').join('')+(es.length>5?'<span class="xhint"> +'+(es.length-5)+'</span>':'')+'</td>'
         +'<td><div class="psEx"><i><em style="width:'+(mo/n*100).toFixed(0)+'%"></em></i><span class="xhint mono">'+mo+'/'+n+'</span></div></td>'
-        +'<td><select class="psEst '+(ests.length===1?ests[0]:'')+'" data-pseg="'+esc(g.k)+'" aria-label="Estado da compra de todos">'+(ests.length>1?'<option value="">vários…</option>':'')+Object.keys(EST).map(x=>'<option value="'+x+'"'+(ests.length===1&&x===ests[0]?' selected':'')+'>'+EST[x]+'</option>').join('')+'</select></td></tr>' }
+        +'<td>'+(()=>{ const ne=rs.filter(r=>(C[kP(r)]||'por')==='enc').reduce((s,r)=>s+r.np,0), nr=rs.filter(r=>(C[kP(r)]||'por')==='rec').reduce((s,r)=>s+r.np,0); return nr===n?'<span class="psEst rec">Recebido</span>':(nr||ne)?'<span class="psEst enc">'+(nr?nr+' rec. · ':'')+(ne?ne+' enc. · ':'')+(n-nr-ne)+' por comprar</span>':'<span class="psEst">Por comprar</span>' })()+'</td></tr>' }
     t+='</tbody></table>' }
   let s='<div class="psSide">';
   if(sem.length)s+='<div class="psBox"><b>⚠ '+sem.length+' estrutura'+(sem.length>1?'s':'')+' sem perfil</b><div class="xhint">Não entram na lista até se preencher o perfil e a altura no ① Poste.</div><div style="margin-top:6px">'+sem.slice(0,12).map(n=>'<span class="psCh" data-psp="'+esc(n)+'">'+esc(n)+'</span>').join('')+(sem.length>12?'<span class="xhint"> +'+(sem.length-12)+'</span>':'')+'</div></div>';
   if(semAlt.length)s+='<div class="psBox"><b>'+semAlt.length+' perfil'+(semAlt.length>1?'is':'')+' sem altura</b><div class="xhint">Contam os perfis, mas sem metros nem peso: '+semAlt.map(g=>esc(g.perfil)+' em '+[...new Set(g.est.map(r=>r.p))].map(esc).join(', ')).join(' · ')+'.</div></div>';
   if(ex.length)s+='<div class="psBox"><b>Existentes</b><div class="xhint">'+ex.slice(0,15).map(esc).join(', ')+(ex.length>15?'…':'')+': poste existente, não se compra (as consolas e os postaletes contam).</div></div>';
-  s+='<div class="psBox"><b>Compra</b><div class="xhint">Marca-se em cada poste (ou em todos os de um perfil e altura, na vista «Por perfil e altura»). Nos Materiais os postes não têm código IP (vão para «Outros Custos – Postes de Catenária»). Geminado conta 2 perfis. Peso estimado pelas tabelas HEA/HEB.</div></div></div>';
+  s+='<div class="psBox"><b>Compra</b><div class="xhint">Lida dos Materiais: as NE e as guias com o código do poste (ex.: POSTE HE 300B 10,00), na verba «Outros Custos – Postes de Catenária». Reparte-se pelos postes por ordem. Geminado conta 2 perfis. Peso estimado pelas tabelas HEA/HEB.'+(MATP.erro&&MATP.erro!=='sem obra'?' <b>Não consegui ler os Materiais.</b>':'')+'</div></div></div>';
   w.innerHTML=h+'<div class="psCols"><div>'+t+'</div>'+s+'</div>';
   PV.G=Gs; PV.R=R }
 function abre(){ vista='postes'; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===bt));
@@ -8968,10 +8980,10 @@ document.querySelectorAll('.tab').forEach(b=>{ if(b!==bt)b.addEventListener('cli
 $('#vPostes').onclick=e=>{ const t=e.target;
   const m=t.closest('[data-psm]'); if(m){ PV.modo=m.dataset.psm; rPostesC(); return }
   const c=t.closest('[data-psp]'); if(c){ const p=st.postes.find(x=>x.nome===c.dataset.psp); if(p){ st.sel=p.id; document.querySelector('.tab[data-v="lista"]').click(); try{ rAll() }catch(x){} } return }
-  if(t.closest('[data-pscsv]')){ const C=st.postesCompra||{}, a=[['Estrutura','Onde vai','Perfil','Perfis','Altura (m)','Metros','kg (estimado)','Montado','Compra']];
+  if(t.closest('[data-pscsv]')){ const C=PV.C||{}, a=[['Estrutura','Onde vai','Perfil','Perfis','Altura (m)','Metros','kg (estimado)','Montado','Compra']];
     for(const r of (PV.R||[]).slice().sort((x,y)=>String(x.p).localeCompare(String(y.p),'pt',{numeric:true}))){ const m=r.alt?r.np*r.alt:0, k=kgM(r.perfil); a.push([r.p,r.fn,r.perfil,r.np,r.alt!=null?f2(r.alt):'',m?f2(m):'',m&&k?Math.round(m*k):'',r.mont?'sim':'',EST[C[r.p+'|'+r.ln]||'por']]) }
     const csv='\ufeff'+a.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n'); const x=document.createElement('a'); x.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); x.download='postes.csv'; document.body.appendChild(x); x.click(); x.remove(); return }
-  if(t.closest('[data-psimp]')){ const w=window.open('','_blank'); if(!w){ toast('O navegador bloqueou a janela.'); return } const C=st.postesCompra||{};
+  if(t.closest('[data-psimp]')){ const w=window.open('','_blank'); if(!w){ toast('O navegador bloqueou a janela.'); return } const C=PV.C||{};
     const L=(PV.R||[]).slice().sort((x,y)=>String(x.p).localeCompare(String(y.p),'pt',{numeric:true}));
     w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Postes</title><style>body{font:12px system-ui,sans-serif;margin:12mm}h1{font-size:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd;padding:4px 6px;text-align:left}td.n{text-align:right}@page{size:A4;margin:10mm}</style></head><body><h1>Postes a comprar · '+esc((NM&&NM.ob&&(NM.ob.cc+' '+NM.ob.nome))||'')+'</h1><table><thead><tr><th>Estrutura</th><th>Onde vai</th><th>Perfil</th><th>Perfis</th><th>Altura</th><th>Montado</th><th>Compra</th></tr></thead><tbody>'
       +L.map(r=>'<tr><td>'+esc(r.p)+'</td><td>'+esc(r.fn)+'</td><td><b>'+esc(r.perfil)+'</b></td><td class="n">'+r.np+'</td><td class="n">'+(r.alt!=null?f2(r.alt):'falta')+'</td><td>'+(r.mont?'✓':'')+'</td><td>'+EST[C[r.p+'|'+r.ln]||'por']+'</td></tr>').join('')+'</tbody></table></body></html>');
@@ -8983,7 +8995,7 @@ $('#vPostes').onchange=e=>{ const t=e.target; if(!st.postesCompra)st.postesCompr
   if(t.dataset.pseg!=null){ if(!t.value)return; for(const r of (PV.R||[]).filter(r=>chave(r)===t.dataset.pseg&&(!PV.fp||r.perfil===PV.fp)))put(r.p+'|'+r.ln,t.value); apply(); return } };
 /* atualiza-se sempre que a medição muda */
 const _ra=rAll; rAll=function(){ const r=_ra.apply(this,arguments); try{ if(vista==='postes')rPostesC() }catch(e){ console.error(e) } return r };
-window.__postes={linhas,rPostesC,abre};
+window.__postes={linhas,rPostesC,abre,MATP,estMat};
 })();
 </script>
 <script>/* movimento: enquanto se edita, as linhas não voltam a animar */
