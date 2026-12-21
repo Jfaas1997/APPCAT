@@ -8678,83 +8678,207 @@ W.addEventListener('drop',async e=>{ const d=e.target.closest('[data-b2drop]'); 
 window.__bob={BOB,plano,distribui,novaCom};
 })();
 </script>
-<script>/* ===== Agrupador de tubos: cortes das consolas (TT, K, L) juntos em varas ===== */
+<script>/* ===== Agrupador de tubos: cortes das consolas (TT, K, L) em varas; sobras em stock; cortado e montado; varas nos materiais ===== */
 (function(){
 if(typeof mostraSub!=='function')return;
 const T={tubo:null};
 const n2=v=>{ const x=parseFloat(String(v==null?'':v).replace(',','.')); return isFinite(x)?x:null };
 const f2=v=>(+v).toFixed(2).replace('.',',');
+const f3=v=>(+v).toFixed(3).replace('.',',');
 const css=document.createElement('style'); css.textContent=`
-.tgBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tgBar label{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}.tgBar input{width:70px;font-family:var(--mono);text-align:right}
+.tgBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tgBar label{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}.tgBar input{width:62px;font-family:var(--mono);text-align:right}
+.tgSeg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}.tgSeg button{border:0;border-right:1px solid var(--rule);background:var(--sheet);padding:5px 10px;font:600 12px var(--sans,inherit);color:var(--muted);cursor:pointer}.tgSeg button:last-child{border-right:0}.tgSeg button[aria-pressed=true]{background:#12161C;color:#fff}
 .tgTabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}.tgTabs button{border:1px solid var(--rule);background:var(--sheet);border-radius:9px;padding:6px 12px;font:600 12.5px var(--sans,inherit);cursor:pointer;color:var(--ink)}.tgTabs button[aria-pressed=true]{background:#12161C;color:#fff;border-color:#12161C}
-.tgKp{display:flex;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule)}.tgK{border:1px solid var(--rule);border-radius:10px;padding:6px 12px;min-width:120px}.tgK small{display:block;color:var(--muted);font-size:11.5px}.tgK b{font:600 17px var(--mono)}.tgK.w{background:#FDEDE4;border-color:#F3C4A8}.tgK.w b{color:#9A3412}
-.tgV{display:grid;grid-template-columns:70px 1fr 90px;gap:10px;align-items:center;padding:5px 14px;border-bottom:1px solid var(--rule);font-size:12px}.tgV>b{font-family:var(--mono)}
+.tgKp{display:flex;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule)}.tgK{border:1px solid var(--rule);border-radius:10px;padding:6px 12px;min-width:120px}.tgK small{display:block;color:var(--muted);font-size:11.5px}.tgK b{font:600 17px var(--mono)}.tgK.w{background:#FDEDE4;border-color:#F3C4A8}.tgK.w b{color:#9A3412}.tgK.g{background:#F4F5F7}
+.tgCols{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start}.tgSide{border-left:1px solid var(--rule);padding:12px;display:flex;flex-direction:column;gap:10px;min-height:100%}
+.tgBox{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--sheet);font-size:12.5px}.tgBox>b{display:block;margin-bottom:6px}
+.tgV{display:grid;grid-template-columns:96px 1fr 128px;gap:10px;align-items:center;padding:5px 14px;border-bottom:1px solid var(--rule);font-size:12px}.tgV>div:first-child b{font-family:var(--mono)}.tgV>div:first-child small{display:block;color:var(--muted)}
 .tgB{display:flex;height:26px;border-radius:5px;overflow:hidden;border:1px solid var(--rule);background:repeating-linear-gradient(45deg,#F4F5F7 0 4px,#E9ECEF 4px 8px)}
 .tgB span{display:flex;align-items:center;justify-content:center;font-size:10.5px;white-space:nowrap;overflow:hidden;border-right:2px solid #fff;color:#fff}
-.tgB span.tt{background:#2B57C8}.tgB span.k{background:#17744a}.tgB span.l{background:#B7791F}.tgB span.so{background:#E3F4EA;color:#17663A;font-weight:600}.tgB span.so.pe{background:transparent;color:var(--muted)}
-.tgS{text-align:right;font-family:var(--mono)}.tgS small{display:block;color:var(--muted);font-family:var(--sans,inherit)}
-.tgLeg{display:flex;gap:12px;font-size:11.5px;color:var(--muted);padding:8px 14px}.tgLeg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tgB span.tt{background:#2B57C8}.tgB span.k{background:#17744a}.tgB span.l{background:#B7791F}.tgB span.mt{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 5px,transparent 5px 10px)}.tgB span.so{background:#E3F4EA;color:#17663A;font-weight:600}.tgB span.so.pe{background:transparent;color:var(--muted)}
+.tgA{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.tgA small{color:var(--muted);font-family:var(--mono)}.tgA button{font-size:11.5px;padding:3px 8px}
+.tgPill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#E3F4EA;color:#17663A}
+.tgH{padding:10px 14px 4px;font-weight:700;font-size:12.5px}
+.tgLeg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:8px 14px}.tgLeg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 table.tgP{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}.tgP th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;padding:4px 8px;border-bottom:1px solid var(--rule)}.tgP td{padding:4px 8px;border-bottom:1px solid var(--rule)}.tgP td.n{text-align:right;font-family:var(--mono)}`;
 document.head.appendChild(css);
-/* DOM: separador próprio no menu (depois de «Postes»), com a barra e a área */
+/* DOM: separador próprio no menu (depois de «Postes»), com ícone próprio, a barra e a área */
 const tl=document.querySelector('.tab[data-v="postes"]')||document.querySelector('.tab[data-v="lanco"]'); if(!tl)return;
-tl.insertAdjacentHTML('afterend','<button class="tab" data-v="tubos"><svg class="ic" aria-hidden="true"><use href="#i-span"/></svg><span>Tubos</span></button>');
-(document.getElementById('vPostes')||document.getElementById('vLanco')).insertAdjacentHTML('afterend','<div id="vTubos" style="display:none;flex:1 1 auto;min-height:0;flex-direction:column"><div class="lBar tgBar" id="barTub"><b>Tubos</b><span class="xhint">agrupador: os cortes das consolas em varas</span><label style="margin-left:12px">Vara <input id="tgVara" inputmode="decimal"> m</label><label>Perda por corte <input id="tgPerda" inputmode="decimal"> mm</label><label>Sobra aproveitável a partir de <input id="tgApr" inputmode="decimal"> m</label><button id="tgImp">Imprimir plano de corte</button><button id="tgCsv">Exportar CSV</button><span id="tgN" style="margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--mono)"></span></div><div id="tWrap" style="flex:1 1 auto;overflow:auto;min-height:0"></div></div>');
+tl.insertAdjacentHTML('afterend','<button class="tab" data-v="tubos"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="4" rx="1.5"/><rect x="3" y="14" width="11" height="4" rx="1.5"/><path d="M17 14v4M20 14v4"/></svg><span>Tubos</span></button>');
+(document.getElementById('vPostes')||document.getElementById('vLanco')).insertAdjacentHTML('afterend','<div id="vTubos" style="display:none;flex:1 1 auto;min-height:0;flex-direction:column"><div class="lBar tgBar" id="barTub"><b>Tubos</b><label>Vara <input id="tgVara" inputmode="decimal"> m</label><label>Perda por corte <input id="tgPerda" inputmode="decimal"> mm</label><label title="Acerto da ponta de cada vara nova (esquadrar)">Acerto da ponta <input id="tgPonta" inputmode="decimal"> mm</label><label>Sobra aproveitável ≥ <input id="tgApr" inputmode="decimal"> m</label><label>Plano <select id="tgAmb"><option value="">todas as estruturas</option><option value="int">de … até …</option></select></label><span id="tgAmbI" style="display:none;gap:6px;align-items:center"><select id="tgDe"></select> até <select id="tgAte"></select></span><span class="xhint">Ordem</span><span class="tgSeg" id="tgOrd"><button type="button" data-tgo="apr">Melhor aproveitamento</button><button type="button" data-tgo="post">Pela ordem dos postes</button></span><button id="tgImp" style="margin-left:auto">Imprimir plano de corte</button><button id="tgCsv">Exportar CSV</button><span id="tgN" style="font-size:12px;color:var(--muted);font-family:var(--mono)"></span></div><div id="tWrap" style="flex:1 1 auto;overflow:auto;min-height:0"></div></div>');
 const btT=document.querySelector('.tab[data-v="tubos"]');
-const cfg=()=>{ if(!st.tubos)st.tubos={vara:6,perda:0,apr:0.5}; return st.tubos };
-/* peças: uma por consola e por tubo (tirante TT, consola K, antibalançante L) */
-function pecas(){ const P=[];
-  for(const p of st.postes||[]){ const cs=p.consolas||[];
-    cs.forEach((c,i)=>{ const nm=p.nome+(cs.length>1?' · c'+(i+1):'');
-      [['tt','tuboTir','Tirante','tt'],['k','tubo','Consola','k'],['la','tuboAntib','Antib.','l']].forEach(([f,tb,nome,cl])=>{ const m=n2(c[f]); if(!(m>0))return; if(f==='la'&&c.pecas&&c.pecas.sobr&&!c.pecas.antib)return;
-        P.push({tubo:c[tb]||'?',m,rot:nm+' '+nome,cl,poste:p.nome,peca:nome}) }) }) }
+const cfg=()=>{ if(!st.tubos)st.tubos={vara:6,perda:3,ponta:0,apr:0.5}; const c=st.tubos;
+  if(!c.v2){ if(!(+c.perda>0))c.perda=3; if(c.ponta==null)c.ponta=0; if(!c.ordem)c.ordem='apr'; if(c.mat==null)c.mat=true; c.cort=c.cort||[]; c.sob=c.sob||[]; c.seqS=c.seqS||0; c.seqC=c.seqC||0; c.v2=1 }
+  c.cort=c.cort||[]; c.sob=c.sob||[]; c.stock=c.stock||{}; c.amb=c.amb||null; return c };
+const PECAS=[['tt','tuboTir','Tirante','tt','TT','tir'],['k','tubo','Consola','k','K','cons'],['la','tuboAntib','Antibalançante','l','L','antib']];
+/* consola montada? pelo executado da montagem da consola (ou do tirante) desse poste; com várias consolas iguais conta por ordem */
+function montada(p,c,i){ try{ const cs=p.consolas||[];
+  for(const papel of ['cons','tir']){ const r=c.pecas&&c.pecas[papel]; if(!r)continue; const di=desIx.get(r.di); if(di===undefined)continue;
+    const k=chM(di,r.mo), ex=exDe(p.nome,k); let ord=0; for(let j=0;j<i;j++){ const r2=cs[j].pecas&&cs[j].pecas[papel]; if(r2&&r2.di===r.di&&r2.mo===r.mo)ord++ }
+    return ex>ord+1e-9 }
+  }catch(e){} return false }
+/* peças: uma por consola e por tubo (tirante TT, consola K, antibalançante L), com chave estável */
+function pecas(){ const P=[]; (st.postes||[]).forEach((p,ip)=>{ const cs=p.consolas||[];
+    cs.forEach((c,i)=>{ const nm=p.nome+(cs.length>1?' · c'+(i+1):''), mt=montada(p,c,i);
+      PECAS.forEach(([f,tb,nome,cl,ab],io)=>{ const m=n2(c[f]); if(!(m>0))return; if(f==='la'&&c.pecas&&c.pecas.sobr&&!c.pecas.antib)return;
+        P.push({k:p.id+'|'+(c.id||i)+'|'+f,tubo:c[tb]||'?',m,rot:nm+' '+nome,cl,ab,poste:p.nome,peca:nome,cons:'consola '+(i+1),ord:ip*100+i*3+io,mont:mt}) }) }) });
   return P }
-/* varas: maior primeiro, na vara onde sobra menos (cada corte gasta também a perda) */
-function plano(L,vara,perda){ const V=[], fora=[];
-  for(const x of L.slice().sort((a,b)=>b.m-a.m)){ if(x.m>vara+1e-9){ fora.push(x); continue }
-    let best=null; for(const v of V){ const li=vara-v.us-(v.it.length?perda:0); if(li+1e-9>=x.m&&(!best||li<best.li))best={v,li} }
-    if(best){ best.v.us+=x.m+(best.v.it.length?perda:0); best.v.it.push(x) } else V.push({us:x.m,it:[x]}) }
-  return {V,fora} }
+/* plano: as sobras livres do stock primeiro; cada corte gasta a perda (o último só se ficar sobra); as varas novas perdem o acerto da ponta */
+function plano(L,c,tubo,ordem){ const vara=+c.vara||6, perda=(+c.perda||0)/1000, ponta=(+c.ponta||0)/1000, B=[], fora=[];
+  for(const s of c.sob) if(s.tubo===tubo&&s.est==='livre'&&+s.m>0)B.push({tipo:'sob',id:s.id,cap:+s.m,us:0,it:[]});
+  const cabe=(b,x)=>b.us+x.m<=b.cap+1e-9, poe=(b,x)=>{ b.us+=x.m+perda; b.it.push(x) }, nova=()=>{ const b={tipo:'vara',cap:vara,us:ponta,it:[]}; B.push(b); return b };
+  const xs=L.slice().sort(ordem==='post'?(a,b)=>a.ord-b.ord:(a,b)=>b.m-a.m);
+  for(const x of xs){ if(x.m+ponta>vara+1e-9){ fora.push(x); continue }
+    if(ordem==='post'){ let bs=null; for(const b of B) if(b.tipo==='sob'&&cabe(b,x)&&(!bs||b.cap-b.us<bs.cap-bs.us))bs=b;
+      if(bs){ poe(bs,x); continue } const ab=B.filter(b=>b.tipo==='vara').slice(-3); let bv=null; for(const b of ab) if(cabe(b,x)){ bv=b; break }
+      poe(bv||nova(),x) }
+    else { let best=null; for(const b of B) if(cabe(b,x)){ const li=b.cap-b.us-x.m; if(!best||li<best.li)best={b,li} } poe(best?best.b:nova(),x) } }
+  const U=B.filter(b=>b.it.length); for(const b of U){ b.so=Math.max(0,b.cap-b.us); }
+  return {B:U,fora,nv:U.filter(b=>b.tipo==='vara').length} }
+/* o que entra num plano novo: não cortado, não montado e dentro do âmbito escolhido */
+function noAmbito(c,x){ const a=c.amb; if(!a||!a.de||!a.ate)return true; const ps=st.postes||[], i=ps.findIndex(p=>p.nome===a.de), j=ps.findIndex(p=>p.nome===a.ate); if(i<0||j<0)return true; const lo=Math.min(i,j), hi=Math.max(i,j), ip=Math.floor(x.ord/100); return ip>=lo&&ip<=hi }
+function aPlanear(c,P,E,t){ return P.filter(x=>x.tubo===t&&!E.has(x.k)&&!x.mont&&noAmbito(c,x)) }
+function cortadasDe(c,tubo){ return c.cort.filter(x=>x.tubo===tubo) }
+function emCort(c){ const s=new Set(); for(const x of c.cort)for(const y of x.it)s.add(y.k); return s }
+/* por tubo: varas novas a comprar = cortadas (vara nova) + planeadas */
+function resumoTubos(){ const c=cfg(), P=pecas(), E=emCort(c), out=new Map(); const tubos=[...new Set([...P.map(x=>x.tubo),...c.cort.map(x=>x.tubo)])].sort();
+  for(const t of tubos){ const L=P.filter(x=>x.tubo===t&&!E.has(x.k)), R=plano(L,c,t,c.ordem), cv=c.cort.filter(x=>x.tubo===t&&x.orig==='vara').length;
+    out.set(t,{plan:R.nv,cort:cv,varas:R.nv+cv,R}) }
+  return out }
 function rTub(){ if(vista!=='tubos')return; garante(); const c=cfg();
-  for(const [id,k] of [['tgVara','vara'],['tgPerda','perda'],['tgApr','apr']]){ const e=$('#'+id); if(document.activeElement!==e)e.value=String(k==='perda'?c[k]:c[k]).replace('.',',') }
-  const P=pecas(), w=$('#tWrap');
-  if(!P.length){ w.innerHTML='<div class="empty" style="padding:30px 18px"><b>Sem cortes de tubo</b>Os comprimentos de corte vêm das consolas de cada estrutura (TT do tirante, K da consola e L do antibalançante). Preenche-os nas consolas ou importa o caderno.</div>'; $('#tgN').textContent=''; return }
-  const tubos=[...new Set(P.map(x=>x.tubo))].sort(); if(!tubos.includes(T.tubo))T.tubo=tubos[0];
-  const vara=+c.vara||6, perda=(+c.perda||0)/1000, apr=+c.apr||0;
-  let h='<div class="tgTabs">'+tubos.map(t=>{ const n=P.filter(x=>x.tubo===t).length; return '<button type="button" data-tgt="'+esc(t)+'" aria-pressed="'+(t===T.tubo)+'">Tubo '+esc(t)+' · '+n+' cortes</button>' }).join('')+'</div>';
-  const L=P.filter(x=>x.tubo===T.tubo), R=plano(L,vara,perda), tot=R.V.length*vara, cort=L.filter(x=>x.m<=vara).reduce((s,x)=>s+x.m,0),
-    sob=R.V.map(v=>vara-v.us), aprov=sob.filter(s=>s+1e-9>=apr&&apr>0).reduce((s,x)=>s+x,0), perdaT=tot-cort-aprov;
-  h+='<div class="tgKp"><div class="tgK"><small>Varas a comprar ('+f2(vara)+' m)</small><b>'+R.V.length+'</b> <span class="xhint">· '+fmt(+tot.toFixed(1))+' m</span></div><div class="tgK"><small>Cortes</small><b>'+L.length+'</b> <span class="xhint">· '+f2(cort)+' m</span></div>'
-    +'<div class="tgK"><small>Aproveitamento</small><b>'+(tot?Math.round(cort/tot*100):0)+' %</b></div><div class="tgK"><small>Sobras aproveitáveis (≥ '+f2(apr)+' m)</small><b style="color:#17663A">'+f2(aprov)+' m</b></div><div class="tgK"><small>Desperdício</small><b>'+f2(Math.max(0,perdaT))+' m</b></div>'
-    +(R.fora.length?'<div class="tgK w"><small>Maiores do que a vara</small><b>'+R.fora.length+'</b> <span class="xhint">ver em baixo</span></div>':'')+'</div>';
-  h+='<div class="tgLeg"><span><i style="background:#2B57C8"></i>tirante (TT)</span><span><i style="background:#17744a"></i>consola (K)</span><span><i style="background:#B7791F"></i>antibalançante (L)</span><span><i style="background:#E3F4EA;border:1px solid #9CC9AE"></i>sobra aproveitável</span><span><i style="background:#E9ECEF"></i>desperdício</span></div>';
-  R.V.forEach((v,i)=>{ const s=vara-v.us;
-    h+='<div class="tgV"><b>Vara '+(i+1)+'</b><div class="tgB">'+v.it.map(x=>'<span class="'+x.cl+'" style="flex:0 0 '+(x.m/vara*100).toFixed(2)+'%" title="'+esc(x.rot)+' · '+f2(x.m)+' m">'+esc(x.poste)+' '+f2(x.m)+'</span>').join('')
-      +(s>0.005?'<span class="so'+(s+1e-9>=apr&&apr>0?'':' pe')+'" style="flex:1 1 auto">'+f2(s)+'</span>':'')+'</div><div class="tgS">'+f2(s)+' m<small>'+(s+1e-9>=apr&&apr>0?'aproveitável':'sobra')+'</small></div></div>' });
-  if(R.fora.length)h+='<div style="padding:10px 14px"><b style="color:#9A3412">Cortes maiores do que a vara de '+f2(vara)+' m</b><div class="xhint">Precisam de vara mais comprida ou de outro tubo.</div><table class="tgP"><tbody>'+R.fora.map(x=>'<tr><td>'+esc(x.rot)+'</td><td class="n">'+f2(x.m)+' m</td></tr>').join('')+'</tbody></table></div>';
-  h+='<details style="padding:6px 14px 16px"><summary class="xhint" style="cursor:pointer">Lista dos '+L.length+' cortes deste tubo</summary><table class="tgP"><thead><tr><th>Estrutura</th><th>Peça</th><th style="text-align:right">Corte</th><th style="text-align:right">Vara</th></tr></thead><tbody>'
-    +L.slice().sort((a,b)=>naturalCmpS(a.poste,b.poste)).map(x=>{ const vi=R.V.findIndex(v=>v.it.includes(x)); return '<tr><td>'+esc(x.rot.replace(/ (Tirante|Consola|Antib\.)$/,''))+'</td><td>'+esc(x.peca)+'</td><td class="n">'+f2(x.m)+'</td><td class="n">'+(vi<0?'—':vi+1)+'</td></tr>' }).join('')+'</tbody></table></details>';
-  h+='<p class="xhint" style="padding:0 14px 16px">Os cortes vêm dos comprimentos de corte das consolas (TT, K e L). O material da obra continua a contar os tubos como até aqui; este plano diz quantas varas comprar e como cortá-las.</p>';
-  const y=w.scrollTop; w.innerHTML=h; w.scrollTop=y; $('#tgN').textContent=P.length+' cortes · '+tubos.length+' tubos';
-  T.ult={R,L,vara,tubo:T.tubo} }
+  for(const [id,k] of [['tgVara','vara'],['tgPerda','perda'],['tgPonta','ponta'],['tgApr','apr']]){ const e=$('#'+id); if(document.activeElement!==e)e.value=String(c[k]).replace('.',',') }
+  { const am=$('#tgAmb'), ai=$('#tgAmbI'), op=(st.postes||[]).map(p=>'<option>'+esc(p.nome)+'</option>').join(''); if(am.dataset.h!==op){ $('#tgDe').innerHTML=op; $('#tgAte').innerHTML=op; am.dataset.h=op }
+    am.value=c.amb&&c.amb.de?'int':''; ai.style.display=c.amb&&c.amb.de?'inline-flex':'none'; if(c.amb&&c.amb.de){ $('#tgDe').value=c.amb.de; $('#tgAte').value=c.amb.ate } }
+  document.querySelectorAll('#tgOrd [data-tgo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tgo===c.ordem)));
+  const P=pecas(), w=$('#tWrap'), E=emCort(c);
+  const tubos=[...new Set([...P.map(x=>x.tubo),...c.cort.map(x=>x.tubo),...c.sob.filter(s=>s.est==='livre').map(s=>s.tubo)])].sort();
+  if(!tubos.length){ w.innerHTML='<div class="empty" style="padding:30px 18px"><b>Sem cortes de tubo</b>Os comprimentos de corte vêm do caderno de montagem de cada consola (TT do tirante, K da consola e L do antibalançante). Preenche-os nas consolas ou importa o caderno.</div>'; $('#tgN').textContent=''; return }
+  if(!tubos.includes(T.tubo))T.tubo=tubos[0];
+  const vara=+c.vara||6, apr=+c.apr||0, t=T.tubo;
+  let h='<div class="tgTabs">'+tubos.map(x=>{ const n=P.filter(y=>y.tubo===x).length; return '<button type="button" data-tgt="'+esc(x)+'" aria-pressed="'+(x===t)+'">Tubo '+esc(x)+' · '+n+' cortes</button>' }).join('')+'</div>';
+  const Lt=P.filter(x=>x.tubo===t), L=aPlanear(c,P,E,t), R=plano(L,c,t,c.ordem), Ro=c.ordem==='post'?plano(L,c,t,'apr'):null, CT=cortadasDe(c,t);
+  const capT=R.B.reduce((s,b)=>s+b.cap,0), cortM=R.B.reduce((s,b)=>s+b.it.reduce((a,x)=>a+x.m,0),0), apv=cap=>cap?Math.round(cortM/cap*100):0;
+  const capO=Ro?Ro.B.reduce((s,b)=>s+b.cap,0):0, cortO=Ro?Ro.B.reduce((s,b)=>s+b.it.reduce((a,x)=>a+x.m,0),0):0;
+  const nSob=R.B.filter(b=>b.tipo==='sob').reduce((s,b)=>s+b.it.length,0), soNovas=R.B.filter(b=>b.so+1e-9>=apr&&apr>0).reduce((s,b)=>s+b.so,0), desp=R.B.filter(b=>!(b.so+1e-9>=apr&&apr>0)).reduce((s,b)=>s+b.so,0)+R.B.reduce((s,b)=>s+(b.it.length-(b.so>0.0005?0:1))*(+c.perda||0)/1000+(b.tipo==='vara'?(+c.ponta||0)/1000:0),0);
+  const mont=Lt.filter(x=>x.mont).length, cvN=CT.filter(x=>x.orig==='vara').length, montFora=Lt.filter(x=>x.mont&&!E.has(x.k)).length, foraAmb=Lt.filter(x=>!E.has(x.k)&&!x.mont&&!noAmbito(c,x)).length, emObra=Math.max(0,+(c.stock[t]||0)), usaObra=Math.min(emObra,R.nv), compra=R.nv-usaObra;
+  h+='<div class="tgKp"><div class="tgK"><small>Varas a comprar ('+f2(vara)+' m)</small><b>'+compra+'</b> <span class="xhint">'+(usaObra?'+ '+usaObra+' em obra':'')+(nSob?' · '+nSob+' corte'+(nSob>1?'s':'')+' de sobras':'')+'</span></div>'
+    +'<div class="tgK"><small>Varas em obra (por usar)</small><b><input id="tgStock" value="'+emObra+'" inputmode="numeric" style="width:46px;font:600 16px var(--mono);text-align:right;border:1px solid var(--rule);border-radius:6px"></b> <span class="xhint">usadas primeiro</span></div>'
+    +'<div class="tgK"><small>Por cortar</small><b>'+R.B.length+'</b> <span class="xhint">'+R.nv+' varas novas'+(R.B.length-R.nv?' + '+(R.B.length-R.nv)+' sobra'+(R.B.length-R.nv>1?'s':''):'')+' · '+L.length+' cortes</span></div>'
+    +'<div class="tgK"><small>Aproveitamento</small><b>'+apv(capT)+' %</b>'+(Ro?' <span class="xhint">pela ordem dos postes (melhor: '+(capO?Math.round(cortO/capO*100):0)+' %)</span>':'')+'</div>'
+    +'<div class="tgK"><small>Já cortadas</small><b>'+CT.length+'</b> <span class="xhint">'+CT.reduce((s,x)=>s+x.it.length,0)+' cortes</span></div>'
+    +'<div class="tgK"><small>Montados (executado)</small><b>'+mont+'</b> <span class="xhint">de '+Lt.length+' cortes'+(montFora?' · '+montFora+' fora do plano':'')+'</span></div>'+(foraAmb?'<div class="tgK g"><small>Fora deste plano</small><b>'+foraAmb+'</b> <span class="xhint">cortes de outras estruturas</span></div>':'')
+    +'<div class="tgK g"><small>Sobras novas</small><b>'+f2(soNovas)+' m</b> <span class="xhint">desperdício '+f2(desp)+' m</span></div>'
+    +(R.fora.length?'<div class="tgK w"><small>Maiores do que a vara</small><b>'+R.fora.length+'</b></div>':'')+'</div>';
+  h+='<div class="tgCols"><div>';
+  h+='<div class="tgLeg"><span><i style="background:#2B57C8"></i>tirante (TT)</span><span><i style="background:#17744a"></i>consola (K)</span><span><i style="background:#B7791F"></i>antibalançante (L)</span><span>▨ ✓ montado</span><span><i style="background:#E3F4EA;border:1px solid #9CC9AE"></i>sobra para o stock (≥ '+f2(apr)+' m)</span><span><i style="background:#E9ECEF"></i>desperdício</span></div>';
+  const seg=(b,cap)=>b.it.map(x=>'<span class="'+x.cl+(x.mont?' mt':'')+'" style="flex:0 0 '+(x.m/cap*100).toFixed(2)+'%" title="'+esc(x.rot)+' · '+f3(x.m)+' m'+(x.mont?' · montado':'')+'">'+esc(x.poste)+' '+f2(x.m)+(x.mont?' ✓':'')+'</span>').join('')
+      +(b.so>0.005?'<span class="so'+(b.so+1e-9>=apr&&apr>0?'':' pe')+'" style="flex:1 1 auto">'+f2(b.so)+'</span>':'');
+  let nv=0; const larg=cap=>Math.max(14,Math.min(100,cap/vara*100)).toFixed(1)+'%';
+  h+='<div class="xhint" style="padding:2px 14px 4px">Plano novo: só os cortes ainda não cortados nem montados'+(c.amb&&c.amb.de?', de '+esc(c.amb.de)+' até '+esc(c.amb.ate):', de todas as estruturas')+'. As consolas já montadas (executado) ficam de fora, mesmo sem vara marcada.</div>';
+  if(R.B.length)h+='<div class="tgH">Por cortar</div>';
+  R.B.forEach((b,i)=>{ const nome=b.tipo==='sob'?'Sobra '+b.id:'Vara '+(++nv);
+    h+='<div class="tgV"><div><b>'+nome+'</b><small>'+(b.tipo==='sob'?'do stock · '+f2(b.cap)+' m':(nv<=usaObra?'em obra':'a comprar')+' · '+f2(b.cap)+' m')+'</small></div><div><div class="tgB" style="width:'+larg(b.cap)+'">'+seg(b,b.cap)+'</div></div><div class="tgA"><small>'+(b.so+1e-9>=apr&&apr>0?'sobra '+f2(b.so)+' m':'resto '+f2(b.so)+' m')+'</small><button type="button" data-tgc="'+i+'">Marcar cortada</button></div></div>' });
+  if(R.fora.length)h+='<div style="padding:10px 14px"><b style="color:#9A3412">Cortes maiores do que a vara de '+f2(vara)+' m</b><div class="xhint">Precisam de vara mais comprida ou de outro tubo.</div><table class="tgP"><tbody>'+R.fora.map(x=>'<tr><td>'+esc(x.rot)+'</td><td class="n">'+f3(x.m)+' m</td></tr>').join('')+'</tbody></table></div>';
+  if(CT.length){ h+='<div class="tgH">Já cortadas ('+CT.length+')</div>';
+    CT.forEach(x=>{ const it=x.it.map(y=>{ const q=P.find(z=>z.k===y.k); return Object.assign({},y,{mont:!!(q&&q.mont)}) }), b={it,so:x.so||0};
+      h+='<div class="tgV"><div><b>'+esc(x.nome)+'</b><small>'+(x.orig==='vara'?'vara nova':'sobra '+esc(x.orig))+' · '+esc(x.em||'')+'</small></div><div><div class="tgB" style="width:'+larg(x.comp)+'">'+seg(b,x.comp)+'</div></div><div class="tgA"><span class="tgPill">✓ cortada</span>'+(x.sobra?'<small>sobra → '+esc(x.sobra)+'</small>':'')+'<button type="button" data-tgd="'+esc(x.id)+'">Desfazer</button></div></div>' }) }
+  h+='<details style="padding:6px 14px 16px"><summary class="xhint" style="cursor:pointer">Lista dos '+Lt.length+' cortes deste tubo</summary><table class="tgP"><thead><tr><th>Estrutura</th><th>Peça</th><th style="text-align:right">Corte (caderno)</th><th>Onde</th><th>Montado</th></tr></thead><tbody>'
+    +Lt.slice().sort((a,b)=>a.ord-b.ord).map(x=>{ const ct=c.cort.find(z=>z.it.some(y=>y.k===x.k)); let onde='—'; if(ct)onde='✓ '+ct.nome; else { let n=0; for(const b of R.B){ if(b.tipo==='vara')n++; if(b.it.includes(x)){ onde=b.tipo==='sob'?'Sobra '+b.id:'Vara '+n; break } } }
+      return '<tr><td>'+esc(x.poste)+' · '+esc(x.cons)+'</td><td>'+esc(x.peca)+'</td><td class="n">'+f3(x.m)+'</td><td>'+esc(onde)+'</td><td>'+(x.mont?'✓':'')+'</td></tr>' }).join('')+'</tbody></table></details>';
+  h+='</div>';
+  /* lado: materiais, sobras em stock */
+  const RS=resumoTubos();
+  let s='<div class="tgSide"><div class="tgBox"><b>Nos Materiais</b><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12px"><input type="checkbox" id="tgMat"'+(c.mat?' checked':'')+'> contar os tubos das consolas em varas</label><table class="tgP"><tbody>'
+    +[...RS].map(([x,r])=>'<tr><td>Tubo '+esc(x)+'</td><td class="n">'+r.varas+' varas</td><td class="n">'+fmt(+(r.varas*vara).toFixed(1))+' m</td></tr>').join('')+'</tbody></table><div class="xhint">'+(c.mat?'Nos Materiais, os tubos das montagens das consolas são trocados pelas varas (cortadas + por cortar). Encomendado e recebido vêm das NE e guias.':'Os Materiais contam os tubos como vêm nas montagens.')+'</div></div>';
+  const SL=c.sob.filter(x=>x.tubo===t);
+  s+='<div class="tgBox"><b>Sobras em stock · tubo '+esc(t)+'</b>'+(SL.length?'<table class="tgP"><tbody>'+SL.map(x=>'<tr><td class="n" style="text-align:left">'+esc(x.id)+'</td><td class="n">'+f2(x.m)+' m</td><td><span class="xhint">'+(x.est==='livre'?'livre':x.est==='usada'?'usada'+(x.usada?' → '+esc(x.usada):''):'gasta')+'</span></td><td>'+(x.est==='livre'?'<button type="button" data-tgg="'+esc(x.id)+'" style="font-size:11px;padding:2px 6px">Gasta</button>':x.est==='gasta'?'<button type="button" data-tgr="'+esc(x.id)+'" style="font-size:11px;padding:2px 6px">Repor</button>':'')+'</td></tr>').join('')+'</tbody></table>':'<div class="xhint">Sem sobras deste tubo.</div>')
+    +'<div style="margin-top:6px"><button type="button" id="tgSobAdd" style="font-size:12px">+ Sobra</button></div><div class="xhint" style="margin-top:6px">As sobras ≥ '+f2(apr)+' m das varas cortadas entram aqui sozinhas e são usadas primeiro.</div></div>';
+  s+='<div class="tgBox"><b>Perdas</b><div class="xhint">Corte: '+f2(+c.perda||0)+' mm por corte (o último corte de uma vara só conta se ficar sobra). Acerto da ponta: '+f2(+c.ponta||0)+' mm em cada vara nova. O comprimento de cada peça é o do caderno, sem folga.</div></div></div>';
+  h+=s+'</div>';
+  const y=w.scrollTop; w.innerHTML=h; w.scrollTop=y; $('#tgN').textContent='';
+  T.ult={R,L,tubo:t} }
+/* marcar cortada: congela a vara/sobra com os cortes; a sobra usada passa a usada; a sobra nova entra no stock */
+function corta(i){ const c=cfg(), R=T.ult&&T.ult.R; if(!R||!R.B[i])return; const b=R.B[i], t=T.ult.tubo, apr=+c.apr||0;
+  let nv=0; for(let j=0;j<=i;j++)if(R.B[j].tipo==='vara')nv++;
+  const id='C'+(++c.seqC), nVara=c.cort.filter(x=>x.tubo===t&&x.orig==='vara').length+1;
+  const rec={id,tubo:t,orig:b.tipo==='sob'?b.id:'vara',nome:b.tipo==='sob'?'Sobra '+b.id:'Vara '+nVara+' (cortada)',comp:b.cap,so:+b.so.toFixed(4),em:new Date().toLocaleDateString('pt-PT'),it:b.it.map(x=>({k:x.k,poste:x.poste,peca:x.peca,cl:x.cl,ab:x.ab,m:x.m,rot:x.rot,cons:x.cons})),sobra:null};
+  if(b.tipo==='sob'){ const s=c.sob.find(x=>x.id===b.id); if(s){ s.est='usada'; s.usada=b.it.map(x=>x.poste).join(', ') } }
+  if(b.so+1e-9>=apr&&apr>0){ const sid='S-'+String(++c.seqS).padStart(2,'0'); c.sob.push({id:sid,tubo:t,m:+b.so.toFixed(3),est:'livre',de:id}); rec.sobra=sid }
+  if(b.tipo==='vara'&&(+c.stock[t]||0)>0){ c.stock[t]=(+c.stock[t])-1; rec.deObra=true }
+  c.cort.push(rec); invalida(); apply(); rTub(); toast(rec.nome+' marcada como cortada'+(rec.sobra?' · sobra '+f2(b.so)+' m → '+rec.sobra:'')+'.') }
+function desfaz(id){ const c=cfg(), x=c.cort.find(y=>y.id===id); if(!x)return;
+  if(x.sobra){ const s=c.sob.find(y=>y.id===x.sobra); if(s&&s.est!=='livre'){ toast('A sobra '+x.sobra+' já foi usada; desfaz primeiro o corte que a usou.'); return } c.sob=c.sob.filter(y=>y.id!==x.sobra) }
+  if(x.orig!=='vara'){ const s=c.sob.find(y=>y.id===x.orig); if(s){ s.est='livre'; delete s.usada } }
+  if(x.deObra)c.stock[x.tubo]=(+c.stock[x.tubo]||0)+1;
+  c.cort=c.cort.filter(y=>y.id!==id); invalida(); apply(); rTub() }
 const naturalCmpS=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
 btT.onclick=()=>{ vista='tubos'; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===btT));
-  const mn=document.querySelector('main'); mn.classList.remove('vres'); mn.classList.add('vlan');
+  const mn=document.querySelector('main'); mn.classList.remove('vlan'); mn.classList.add('vres');
   ['#vResumo','#vLista','#vGrelha','#vLanco','#vBase','#vPend','#vPostes'].forEach(q=>{ const e=$(q); if(e)e.style.display='none' });
   try{ exAberta=false; $('#exWin').hidden=true }catch(e){}
   $('#vTubos').style.display='flex'; try{ $('#vTit').textContent='Tubos' }catch(e){} rTub() };
 document.querySelectorAll('.tab').forEach(b=>{ if(b!==btT)b.addEventListener('click',()=>{ $('#vTubos').style.display='none' }) });
 { const _ra=rAll; rAll=function(){ const r=_ra.apply(this,arguments); try{ rTub() }catch(e){ console.error(e) } return r } }
-$('#tWrap').onclick=e=>{ const b=e.target.closest('[data-tgt]'); if(b){ T.tubo=b.dataset.tgt; rTub() } };
-$('#barTub').onchange=e=>{ const t=e.target, c=cfg(), v=n2(t.value); if(t.id==='tgVara'){ if(!(v>0)){ toast('Escreve o comprimento da vara.'); rTub(); return } c.vara=v } else if(t.id==='tgPerda'){ c.perda=v>0?v:0 } else if(t.id==='tgApr'){ c.apr=v>0?v:0 } else return; apply(); rTub() };
-$('#tgCsv').onclick=()=>{ const P=pecas(), c=cfg(), vara=+c.vara||6, perda=(+c.perda||0)/1000, linhas=[['Tubo','Vara','Estrutura','Peça','Corte (m)','Sobra da vara (m)']];
-  for(const t of [...new Set(P.map(x=>x.tubo))].sort()){ const R=plano(P.filter(x=>x.tubo===t),vara,perda); R.V.forEach((v,i)=>v.it.forEach((x,j)=>linhas.push([t,i+1,x.poste,x.peca,f2(x.m),j===v.it.length-1?f2(vara-v.us):'']))); R.fora.forEach(x=>linhas.push([t,'maior que a vara',x.poste,x.peca,f2(x.m),''])) }
+$('#tWrap').onclick=async e=>{ const t=e.target, c=cfg();
+  const b=t.closest('[data-tgt]'); if(b){ T.tubo=b.dataset.tgt; rTub(); return }
+  const k=t.closest('[data-tgc]'); if(k){ corta(+k.dataset.tgc); return }
+  const d=t.closest('[data-tgd]'); if(d){ desfaz(d.dataset.tgd); return }
+  const g=t.closest('[data-tgg]'); if(g){ const s=c.sob.find(x=>x.id===g.dataset.tgg); if(s){ s.est='gasta'; invalida(); apply(); rTub() } return }
+  const r=t.closest('[data-tgr]'); if(r){ const s=c.sob.find(x=>x.id===r.dataset.tgr); if(s){ s.est='livre'; invalida(); apply(); rTub() } return }
+  if(t.closest('#tgSobAdd')){ const v=prompt('Comprimento da sobra do tubo '+T.tubo+' (m):',''); const m=n2(v); if(!(m>0))return; const sid='S-'+String(++c.seqS).padStart(2,'0'); c.sob.push({id:sid,tubo:T.tubo,m,est:'livre',de:'mão'}); invalida(); apply(); rTub(); toast('Sobra '+sid+' juntada ao stock.') } };
+$('#tWrap').onchange=e=>{ if(e.target.id==='tgStock'){ const c=cfg(), v=Math.max(0,Math.round(n2(e.target.value)||0)); c.stock[T.tubo]=v; invalida(); apply(); rTub(); return } if(e.target.id==='tgMat'){ cfg().mat=e.target.checked; invalida(); apply(); rTub() } };
+$('#tgOrd').onclick=e=>{ const b=e.target.closest('[data-tgo]'); if(!b)return; cfg().ordem=b.dataset.tgo; invalida(); apply(); rTub() };
+$('#barTub').onchange=e=>{ const t=e.target, c=cfg(), v=n2(t.value);
+  if(t.id==='tgAmb'){ const ps=st.postes||[]; c.amb=t.value==='int'&&ps.length?{de:ps[0].nome,ate:ps[ps.length-1].nome}:null; invalida(); apply(); rTub(); return }
+  if(t.id==='tgDe'||t.id==='tgAte'){ c.amb={de:$('#tgDe').value,ate:$('#tgAte').value}; invalida(); apply(); rTub(); return }
+  if(t.id==='tgVara'){ if(!(v>0)){ toast('Escreve o comprimento da vara.'); rTub(); return } c.vara=v } else if(t.id==='tgPerda'){ c.perda=v>0?v:0 } else if(t.id==='tgPonta'){ c.ponta=v>0?v:0 } else if(t.id==='tgApr'){ c.apr=v>0?v:0 } else return; invalida(); apply(); rTub() };
+/* Materiais: os tubos das montagens das consolas passam a contar em varas (cortadas + por cortar) */
+const TUBRE=/^Tubo de aço (\d+x\d+)/i;
+function tubAjuste(out){ const c=cfg(); if(!c.mat)return out; const P=pecas(); if(!P.length&&!c.cort.length)return out;
+  const vara=+c.vara||6, rem=new Map(), piDe=new Map();
+  for(const p of st.postes||[]) for(const cc of p.consolas||[]) for(const papel of ['tir','cons','antib']){ const r=cc.pecas&&cc.pecas[papel]; if(!r)continue; const di=desIx.get(r.di); if(di===undefined)continue;
+    for(const l of bomU(di,r.mo)){ const m=TUBRE.exec(PEC[l.pi][3]||''); if(!m)continue; const key=l.pi+'|'+l.u, o=p.nome+' · '+label(di,r.mo);
+      const e=rem.get(key)||{q:0,o:new Map()}; e.q+=l.qty; e.o.set(o,(e.o.get(o)||0)+l.qty); rem.set(key,e); if(!piDe.has(m[1]))piDe.set(m[1],{pi:l.pi,u:l.u}) } }
+  const map=new Map(out.map(e=>[e.pi+'|'+e.u,{pi:e.pi,u:e.u,qty:e.qty,orig:new Map(e.orig)}]));
+  for(const [key,r] of rem){ const e=map.get(key); if(!e)continue; e.qty-=r.q; for(const [o,q] of r.o){ const v=(e.orig.get(o)||0)-q; if(v>1e-9)e.orig.set(o,v); else e.orig.delete(o) } }
+  for(const [t,r] of resumoTubos()){ if(!r.varas)continue; let d=piDe.get(t);
+    if(!d){ const pi=PEC.findIndex(x=>{ const m=TUBRE.exec(x[3]||''); return m&&m[1]===t }); if(pi<0)continue; d={pi,u:unDe(PEC[pi][0])||'m'} }
+    const key=d.pi+'|'+d.u, q=d.u==='m'?r.varas*vara:r.varas; let e=map.get(key); if(!e){ e={pi:d.pi,u:d.u,qty:0,orig:new Map()}; map.set(key,e) }
+    e.qty+=q; e.orig.set('Tubo '+t+' · '+r.varas+' varas de '+f2(vara)+' m (plano de corte)',q) }
+  return [...map.values()].filter(e=>e.qty>1e-9).sort((a,b)=>PEC[a.pi][0].localeCompare(PEC[b.pi][0],'pt',{numeric:true})) }
+{ const _ag=agregado0, cache=new WeakMap(); agregado0=function(scope){ const o=_ag.apply(this,arguments); if(scope!=='obra')return o; let r=cache.get(o); if(!r){ try{ r=tubAjuste(o) }catch(e){ console.error(e); r=o } cache.set(o,r) } return r } }
+$('#tgCsv').onclick=()=>{ const c=cfg(), P=pecas(), E=emCort(c), linhas=[['Tubo','Vara','Estado','Estrutura','Consola','Peça','Corte (m)','Montado','Sobra da vara (m)']];
+  for(const t of [...new Set([...P.map(x=>x.tubo),...c.cort.map(x=>x.tubo)])].sort()){
+    for(const x of c.cort.filter(y=>y.tubo===t)) x.it.forEach((y,j)=>linhas.push([t,x.nome,'cortada',y.poste,y.cons||'',y.peca,f3(y.m),(P.find(z=>z.k===y.k)||{}).mont?'sim':'',j===x.it.length-1?f2(x.so||0):'']));
+    const R=plano(aPlanear(c,P,E,t),c,t,c.ordem); let n=0; R.B.forEach(b=>{ const nm=b.tipo==='sob'?'Sobra '+b.id:'Vara '+(++n); b.it.forEach((x,j)=>linhas.push([t,nm,'por cortar',x.poste,x.cons,x.peca,f3(x.m),x.mont?'sim':'',j===b.it.length-1?f2(b.so):''])) });
+    R.fora.forEach(x=>linhas.push([t,'maior que a vara','',x.poste,x.cons,x.peca,f3(x.m),'',''])) }
   const csv='\ufeff'+linhas.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='plano-de-corte-tubos.csv'; document.body.appendChild(a); a.click(); a.remove() };
-$('#tgImp').onclick=()=>{ const P=pecas(), c=cfg(), vara=+c.vara||6, perda=(+c.perda||0)/1000; const w=window.open('','_blank'); if(!w){ toast('O navegador bloqueou a janela.'); return }
-  let h='<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Plano de corte de tubos</title><style>body{font:12px system-ui,sans-serif;margin:14mm}h1{font-size:16px}h2{font-size:13px;margin:14px 0 4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd;padding:3px 6px;text-align:left}td.n{text-align:right;font-family:monospace}@page{size:A4;margin:12mm}</style></head><body><h1>Plano de corte de tubos · '+esc((NM&&NM.ob&&NM.ob.cc)||'')+' · varas de '+f2(vara)+' m</h1>';
-  for(const t of [...new Set(P.map(x=>x.tubo))].sort()){ const R=plano(P.filter(x=>x.tubo===t),vara,perda); h+='<h2>Tubo '+esc(t)+' · '+R.V.length+' varas</h2><table><thead><tr><th>Vara</th><th>Cortes (estrutura · peça · m)</th><th>Sobra</th><th>✓</th></tr></thead><tbody>'+R.V.map((v,i)=>'<tr><td class="n">'+(i+1)+'</td><td>'+v.it.map(x=>esc(x.poste)+' · '+esc(x.peca)+' · <b>'+f2(x.m)+'</b>').join(' &nbsp;|&nbsp; ')+'</td><td class="n">'+f2(vara-v.us)+'</td><td></td></tr>').join('')+'</tbody></table>'+(R.fora.length?'<p><b>Maiores do que a vara:</b> '+R.fora.map(x=>esc(x.rot)+' '+f2(x.m)+' m').join(', ')+'</p>':'') }
-  w.document.write(h+'</body></html>'); w.document.close(); setTimeout(()=>{ try{ w.print() }catch(e){} },300) };
-window.__tub={pecas,plano,rTub,T};
+/* plano de corte impresso: A4 ao alto, uma folha por tubo, só o que falta cortar */
+function planoHtml(sóAberto){ const c=cfg(), P=pecas(), E=emCort(c), vara=+c.vara||6, apr=+c.apr||0;
+  const COR={tt:'#2B57C8',k:'#17744a',l:'#B7791F'}, logo=(document.querySelector('header img.logo')||{}).src||'', ob=(NM&&NM.ob)?(NM.ob.cc||'')+' · '+(NM.ob.nome||''):(st.nome||'');
+  let tubos=[...new Set(P.filter(x=>!E.has(x.k)&&!x.mont&&noAmbito(c,x)).map(x=>x.tubo))].sort(); if(sóAberto)tubos=tubos.filter(t=>t===T.tubo);
+  const hoje=new Date().toLocaleDateString('pt-PT'); let seqS=c.seqS, h='';
+  tubos.forEach((t,ti)=>{ const L=aPlanear(c,P,E,t), R=plano(L,c,t,c.ordem), uo=Math.min(Math.max(0,+(c.stock[t]||0)),R.nv), cap=R.B.reduce((s,b)=>s+b.cap,0), cm=R.B.reduce((s,b)=>s+b.it.reduce((a,x)=>a+x.m,0),0), nc=R.B.reduce((s,b)=>s+b.it.length-(b.so>0.0005?0:1),0);
+    h+='<section class="pg"><div class="cab">'+(logo?'<img src="'+logo+'">':'')+'<div class="tt"><b>PLANO DE CORTE DE TUBOS</b><span>Direcção de Produção · Catenária</span></div><div class="fl">Folha '+(ti+1)+' de '+tubos.length+'<br>'+hoje+'</div></div>'
+      +'<table class="id"><tr><td class="l">Obra</td><td>'+esc(ob)+'</td><td class="l">Tubo</td><td>'+esc(t)+' (vara '+f2(vara)+' m)</td><td class="l">Perda por corte</td><td>'+f2(+c.perda||0)+' mm'+(+c.ponta?' · ponta '+f2(+c.ponta)+' mm':'')+'</td></tr></table>'
+      +(c.amb&&c.amb.de?'<div class="rs"><b>Plano parcial: de '+esc(c.amb.de)+' até '+esc(c.amb.ate)+'</b></div>':'')+'<div class="rs"><b>'+R.nv+' varas'+(uo?' ('+uo+' em obra, '+(R.nv-uo)+' a comprar)':'')+(R.B.length-R.nv?' + '+(R.B.length-R.nv)+' sobra'+(R.B.length-R.nv>1?'s':'')+' do stock':'')+'</b><span>'+L.length+' cortes · '+f2(cm)+' m</span><span>Aproveitamento '+(cap?Math.round(cm/cap*100):0)+' %</span><span>Perdas de corte: '+nc+' × '+f2(+c.perda||0)+' mm = '+Math.round(nc*(+c.perda||0))+' mm</span><span>Ordem: '+(c.ordem==='post'?'pela ordem dos postes':'melhor aproveitamento')+'</span></div>';
+    let nv=0; R.B.forEach(b=>{ const nm=b.tipo==='sob'?'Sobra '+b.id:'Vara '+(++nv), W=100*b.cap/vara;
+      h+='<div class="vr"><div class="vh"><b>'+nm+'</b><span>'+(b.tipo==='sob'?'Sobra do stock':nv<=uo?'Vara em obra':'Vara nova')+' · '+f2(b.cap)+' m</span><span class="ck">☐ cortada &nbsp; Por: __________ &nbsp; Data: ___/___</span></div>'
+        +'<div class="bar" style="width:'+W.toFixed(1)+'%">'+b.it.map((x,i)=>'<span style="width:'+(x.m/b.cap*100).toFixed(2)+'%;background:'+COR[x.cl]+'22">'+(i+1)+' · '+f2(x.m)+'</span>').join('')+(b.so>0.005?'<span class="so" style="flex:1">'+(b.so>=0.3?f2(b.so)+' m':'')+'</span>':'')+'</div>'
+        +'<table class="cs"><thead><tr><th>N.º</th><th>Poste</th><th>Peça</th><th>Consola</th><th class="n">Comprimento</th><th>Etiqueta</th><th>✓</th></tr></thead><tbody>'
+        +b.it.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.poste)+'</b></td><td><i style="background:'+COR[x.cl]+'"></i>'+esc(x.peca)+' ('+x.ab+')</td><td>'+esc(x.cons)+'</td><td class="n">'+f3(x.m)+' m</td><td class="m">'+esc(x.poste)+'-'+x.ab+'</td><td class="c">☐</td></tr>').join('')
+        +(b.so+1e-9>=apr&&apr>0?'<tr><td colspan="7" class="sb">Sobra '+f2(b.so)+' m → guardar como <b>S-'+String(++seqS).padStart(2,'0')+'</b> (escrever o código no tubo)</td></tr>':'')+'</tbody></table></div>' });
+    if(R.fora.length)h+='<p class="fo"><b>Maiores do que a vara:</b> '+R.fora.map(x=>esc(x.rot)+' '+f3(x.m)+' m').join(', ')+'</p>';
+    h+='<div class="rp"><span>Cortar pela ordem dos números. Marcar cada peça com a etiqueta (poste-peça).</span><span>Verificado: ____________</span></div></section>' });
+  return '<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Plano de corte de tubos</title><style>body{font:11.5px system-ui,sans-serif;color:#111;margin:0}@page{size:A4 portrait;margin:10mm}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}'
+    +'.cab{display:flex;border:1.5px solid #111;align-items:stretch}.cab img{height:52px;border-right:1.5px solid #111}.cab .tt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}.cab .tt b{font-size:14px}.cab .fl{border-left:1.5px solid #111;padding:6px 10px;font-size:10.5px;line-height:1.5}'
+    +'table{border-collapse:collapse;width:100%}.id{margin-top:8px}.id td{border:1px solid #111;padding:4px 6px}.id td.l{background:#F2F2F2;font-weight:700;white-space:nowrap;width:1%}.rs{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 2px}'
+    +'.vr{margin-top:9px;border:1px solid #111;page-break-inside:avoid}.vh{display:flex;gap:10px;align-items:center;background:#F2F2F2;padding:4px 8px;border-bottom:1px solid #111}.vh .ck{margin-left:auto}.bar{display:flex;height:22px;border:1.5px solid #111;margin:6px 8px}.bar span{border-right:1.5px solid #111;display:flex;align-items:center;justify-content:center;font:10px monospace;overflow:hidden;white-space:nowrap}.bar span.so{border-right:0;background:repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 6px)}'
+    +'.cs th{text-align:left;font-size:10.5px;border-top:1px solid #999;padding:3px 8px;background:#FAFAFA}.cs td{border-top:1px solid #ddd;padding:3px 8px}.cs .n{text-align:right;font-family:monospace}.cs .m{font-family:monospace}.cs .c{text-align:center}.cs i{display:inline-block;width:8px;height:8px;margin-right:5px}.cs td.sb{background:#F6FBF8}.fo{margin-top:8px}'
+    +'.rp{margin-top:12px;display:flex;justify-content:space-between;font-size:10.5px;border-top:1px solid #111;padding-top:6px}</style></head><body>'+(h||'<p>Nada por cortar.</p>')+'</body></html>' }
+$('#tgImp').onclick=async()=>{ const r=await nmModal({titulo:'Imprimir plano de corte',corpo:'<p>Só o que falta cortar, uma folha A4 por tubo, com o desenho das varas e as sobras.</p>',botoes:[{t:'Cancelar',v:null},{t:'Só o tubo '+esc(T.tubo||''),v:'um'},{t:'Todos os tubos',v:'todos',p:true}],cancela:null}); if(!r)return;
+  const w=window.open('','_blank'); if(!w){ toast('O navegador bloqueou a janela.'); return } w.document.write(planoHtml(r==='um')); w.document.close(); setTimeout(()=>{ try{ w.print() }catch(e){} },400) };
+window.__tub={aPlanear,noAmbito,pecas,plano,rTub,T,cfg,resumoTubos,planoHtml,corta,desfaz,tubAjuste};
 })();
 </script>
 <script>/* ===== Separador «Postes»: postes a comprar, lidos na hora do ① Poste de cada estrutura ===== */
