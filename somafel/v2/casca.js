@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261220c';
+const APPV = '20261221a';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -90,7 +90,7 @@ const MOD = {
   mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]]] },
   cmp: { n: 'Compras', ic: 'cart', off: 'mat', app: 'mat', g: [['Compras', [['cmp', 'Necessidades', 'list'], ['mc', 'Comparativos', 'bars'], ['ne', 'Notas de encomenda', 'file'], ['gr', 'Guias de remessa', 'truck']]], ['Qualidade', [['bame', 'BAME', 'check'], ['acp', 'Acompanhamento', 'list']]]] },
   prod: { n: 'Produção', ic: 'fact', off: 'prod', app: 'prod', g: [['Obra', [['res', 'Resumo', 'dash'], ['pd', 'Partes diárias', 'file'], ['int', 'Interdições', 'clock']]], ['Equipa', [['rec', 'MO e EQ', 'users'], ['pto', 'Ponto', 'cal']]], ['Produção', [['map', 'Mapa de produção', 'grid'], ['art', 'Artigos do contrato', 'list'], ['pla', 'Plano', 'linha'], ['sr', 'Sem rubrica', 'flag']]], ['Faturação', [['aut', 'Autos', 'rec'], ['ana', 'Análise', 'bars'], ['mat', 'Materiais', 'box']]], ['Ambiente', [['amb', 'Resíduos', 'leaf']]]] },
-  cons: { n: 'Dimensionamento CAT', ic: 'calc', off: 'cons', app: 'cons', livre: 1, g: [['Cálculo', [['obra', 'Obra', 'home'], ['estr', 'Estruturas da obra', 'poste'], ['consola', 'Consolas', 'calc'], ['poste', 'Postes', 'poste'], ['portico', 'Pórticos', 'portico'], ['rigido', 'Pórticos rígidos', 'portico'], ['caderno', 'Caderno', 'book']]]] }
+  cons: { n: 'Dimensionamento CAT', ic: 'calc', off: 'cons', app: 'cons', livre: 1, g: [['Cálculo', [['obra', 'Obra', 'home'], ['consola', 'Dimensionar', 'calc'], ['portico', 'Pórticos', 'portico'], ['rigido', 'Pórticos rígidos', 'portico'], ['caderno', 'Caderno', 'book']]]] }
 };
 const BIB = [['normas', 'Normas', 'Normas IP e especificações técnicas', 'file'], ['desenhos', 'Catálogo e desenhos', 'Peças, montagens e desenhos tipo', 'grid'], ['esq', 'Esquemas', 'Esquemas elétricos e de sinalização', 'linha'], ['sgr', 'SGR', 'Rubricas da IP e dicionário (Catenária)', 'sgr'], ['livro', 'Livro de instruções', 'Como usar a aplicação', 'book']];
 

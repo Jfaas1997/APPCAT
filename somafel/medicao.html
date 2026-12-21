@@ -862,7 +862,7 @@ html[data-modo=dim] [data-n=copias],html[data-modo=dim] [data-n=passa],html[data
 html[data-modo=dim] .nxSw{display:none}
 html[data-modo=dim] #bDup,html[data-modo=dim] #bRen,html[data-modo=dim] #bDelP{display:none}
 html[data-modo=dim] #pAct{display:none}
-html[data-modo=dim] #vLista .pad::before{content:"Tudo vem das Medições CAT (estruturas, consolas, cotas e comprimentos), só para leitura. Aqui calcula-se e verifica-se.";display:block;margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd);font-size:13px}
+html[data-modo=dim] #vLista .pad::before{content:"Estrutura das Medições CAT: aqui verifica-se. Para mudar, «Alterar» (se nada estiver executado) ou «Copiar para nova», no painel da direita.";display:block;margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd);font-size:13px}
 html[data-modo=dim] .dimF{list-style:none;margin:0;padding:0}html[data-modo=dim] .dimF li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--rule)}html[data-modo=dim] .dimE{margin-left:auto;font-weight:600}
 html[data-modo=dim] .dimJ{display:flex;gap:12px;align-items:center;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd)}html[data-modo=dim] .dimJ button{margin-left:auto;background:#F9D115;color:#2B3038;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
 html:not([data-modo=dim]) #dimFolhas{display:none}
@@ -6872,7 +6872,7 @@ garante=function(){ _garante(); try{ ncMigra() }catch(e){ console.error(e) } };
 /* --- ecrã: painel das consolas --- */
 const NX={sel:{},dados:{},aberto:true};
 function nxSel(p){ const L=p.consolas||[]; let c=L.find(x=>x.id===NX.sel[p.id]); if(!c&&L.length){ c=L[0]; NX.sel[p.id]=c.id } return c||null }
-function nxIn(attr,k,v,w,ph){ return '<div class="nxF"><label>'+k[1]+(k[2]?' <i>'+k[2]+'</i>':'')+'</label><input '+attr+'="'+k[0]+'" value="'+esc(v)+'" inputmode="decimal" autocomplete="off" '+(ph?'placeholder="'+ph+'"':'')+(w?' style="width:'+w+'px"':'')+'></div>' }
+function nxIn(attr,k,v,w,ph){ return '<div class="nxF"><label>'+k[1]+(k[2]?' <i>'+k[2]+'</i>':'')+'</label><input '+attr+'="'+k[0]+'" value="'+esc(v==null?'':v)+'" inputmode="decimal" autocomplete="off" '+(ph?'placeholder="'+ph+'"':'')+(w?' style="width:'+w+'px"':'')+'></div>' }
 function nxPecaHtml(p,c,s){ const r=c.pecas[s.k]; let sub='';
   if(r){ const di=desIx.get(r.di); sub=di===undefined?'<span class="nxW">desenho não existe na base</span>':(DES[di][4]||'');
     if(s.k==='cons'||s.k==='tir'||s.k==='antib'){ const t=ncTuboDe(r); if(t)sub='tubo '+t.replace('x','×') }
@@ -8098,11 +8098,11 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
   const fs=(NM.folhas||[]).filter(f=>String(f.estrutura||'').trim().toLowerCase()===nome);
   const cor={ok:'var(--ok,#2E7D32)',nok:'var(--bad,#C62828)'};
   let h='<div class="ph"><h3>Folhas do caderno desta estrutura</h3></div>';
-  if(p.id<0)h+='<div class="dimJ"><span>Esta estrutura só existe no Dimensionamento.</span><button type="button" id="dimJuntar">Juntar à medição</button></div>';
+  
   h+=fs.length?'<ul class="dimF">'+fs.map(f=>'<li><b>'+esc(f.titulo||'')+'</b> <span class="cdN">'+esc(TIPO[f.app]||f.app||'')+(f.subt?' · '+esc(f.subt):'')+'</span><span class="dimE" style="color:'+(cor[f.estado]||'inherit')+'">'+esc(ROTE[f.estado]||f.estado||'')+(f.util!=null&&f.util!==''?' · '+esc(f.util)+' %':'')+'</span></li>').join('')+'</ul>'
    :'<p class="cdN" style="margin:6px 0">Nenhuma folha enviada. Na app Dimensionamento, vista «Obra», escreve «'+esc(p.nome)+'» no campo Estrutura da folha.</p>';
   c.innerHTML=h;
-  const b=c.querySelector('#dimJuntar');if(b)b.onclick=()=>juntaMedicao(p)}
+  if(!fs.length){c.style.display='none';return} c.style.display=''}
  async function juntaMedicao(p){
   if(NM.soLeitura){toast('Não tem permissão para alterar a Medição.');return}
   if(!await nmSim('Junto «'+esc(p.nome)+'» à Medição, como estrutura nova e sem montagens. As consolas e a verificação continuam no Dimensionamento. Continuar?','Juntar'))return;
@@ -8313,7 +8313,7 @@ async function abreCaderno(ps,titulo){
   w.document.open(); w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Caderno de montagem · '+E(titulo)+'</title><style>'+ff.join('\n')+CSS+'</style></head><body><div class="barra"><b>Caderno de montagem</b><span>'+E(titulo)+' · '+ps.length+(ps.length===1?' estrutura':' estruturas')+'</span><span style="margin-left:auto">Para PDF: Imprimir › Guardar como PDF (A4 horizontal)</span><button onclick="print()">Imprimir</button></div>'+corpo+'</body></html>'); w.document.close();
   /* a coluna das tabelas encolhe se não couber na folha */
   try{ w.document.querySelectorAll('.esq').forEach(e=>{ let z=1; while(e.scrollHeight>e.clientHeight+1&&z>0.6){ z-=0.02; e.style.zoom=z.toFixed(2) } }) }catch(e){} }
-window.__cadIP={cadCota,cadOutros,alcado,folhas,abreCaderno};
+window.__cadIP={cadCota,cadOutros,alcado,folhas,abreCaderno,consolaHtml,postesHtml,tab,NUM,M,E,f2,desenho,fixSvg};
 document.addEventListener('click',async e=>{ if(!e.target.closest('#bCadIP'))return;
   const m=$('#pMenu'); if(m)m.hidden=true; const p=poste(); if(!p)return;
   const t=grupoDe(p), doG=st.postes.filter(x=>grupoDe(x)===t);
@@ -8321,6 +8321,204 @@ document.addEventListener('click',async e=>{ if(!e.target.closest('#bCadIP'))ret
     botoes:[{t:'Cancelar',v:null},{t:'Todas ('+st.postes.length+')',v:'obra'},{t:t+' ('+doG.length+')',v:'grupo'},{t:'Só '+p.nome,v:'um',p:true}],cancela:null});
   if(!v)return;
   abreCaderno(v==='um'?[p]:v==='grupo'?doG:st.postes.slice(), v==='um'?p.nome:v==='grupo'?t:'obra') });
+})();
+</script>
+<script>/* ===== Dimensionamento único: a estrutura num só ecrã (poste + consolas), resultado e alçado à direita ===== */
+(function(){
+const H=document.documentElement; if(H.getAttribute('data-modo')!=='dim'&&new URLSearchParams(location.search).get('modo')!=='dim')return;
+const C=window.__cadIP, E=C.E, clone=x=>JSON.parse(JSON.stringify(x));
+const st0=document.createElement('style'); st0.textContent=
+ 'html[data-modo=dim] #vLista .pad{display:grid;grid-template-columns:minmax(0,1fr) 450px;column-gap:16px;align-items:start}html[data-modo=dim] #vLista .pad>*{grid-column:1}html[data-modo=dim] #vLista .pad::before{grid-column:1/-1}'
++'@media(max-width:1250px){html[data-modo=dim] #vLista .pad{grid-template-columns:1fr}html[data-modo=dim] #dimDir{grid-column:1!important;grid-row:auto!important;position:static!important}}'
++'#dimDir{grid-column:2!important;grid-row:2/span 40;position:sticky;top:8px;display:flex;flex-direction:column;gap:10px}'
++'#dimDir .dpCab{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border:1px solid var(--line,#E2E5EA);border-left:6px solid var(--dpc,#8a949d);border-radius:10px;background:var(--sheet,#fff)}'
++'#dimDir .dpCab b.v{font-size:17px;color:var(--dpc)}#dimDir .dpL{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px}#dimDir .dpL b{font-family:var(--f-mono,monospace)}'
++'#dimDir .dpBar{height:6px;border-radius:3px;background:var(--line,#E2E5EA);overflow:hidden}#dimDir .dpBar i{display:block;height:100%;background:var(--dpc)}'
++'html[data-modo=dim] #nx .ncT{white-space:normal}html[data-modo=dim] #nx .nxLe{display:none}'+'#dimDir .dpD{border:1px solid var(--line,#E2E5EA);border-radius:10px;background:#fff;padding:6px;height:min(52vh,600px);display:flex;flex-direction:column}#dimDir .dpD svg{flex:1;min-height:0}'
++'#dimDir .dpAc{display:flex;flex-wrap:wrap;gap:6px}#dimDir .dpAc button{flex:1 1 auto}#dimDir .dpAc .pri{background:#12161C;color:#fff;border-color:#12161C}'
++'#dimDir .dpN{font-size:12px;color:var(--muted)}#dimDir .dpEx{font-size:12px;padding:6px 10px;border-radius:8px;background:var(--line,#EEF0F3)}'
++'.dimEdBar{grid-column:1;display:flex;gap:10px;align-items:center;padding:9px 14px;border-radius:10px;background:#FFF4C2;border:1px solid #E8C84A;margin-bottom:10px;font-size:13px}.dimEdBar button{margin-left:auto}.dimEdBar button+button{margin-left:0}'
+/* edição: estrutura nova (só aqui) ou «Alterar» de uma estrutura das Medições */
++'html[data-modo=dim][data-dimed] #nx input,html[data-modo=dim][data-dimed] #nx select,html[data-modo=dim][data-dimed] #nx .nxP,html[data-modo=dim][data-dimed] #nx [data-nxnova],html[data-modo=dim][data-dimed] #nx [data-nxtirar],html[data-modo=dim][data-dimed] #nx [data-nxcopiaant],html[data-modo=dim][data-dimed] #nx [data-nxcopiaoutro],html[data-modo=dim][data-dimed] #nx [data-nxcola],html[data-modo=dim][data-dimed] #nx [data-nxjunta],html[data-modo=dim][data-dimed] #nx [data-nxaplica],html[data-modo=dim][data-dimed] #nx [data-nxbracoauto],html[data-modo=dim][data-dimed] #nx [data-nxeq],html[data-modo=dim][data-dimed] #nx [data-nxdc],html[data-modo=dim][data-dimed] #nx [data-nxdados],html[data-modo=dim][data-dimed] #nx .nxPap,html[data-modo=dim][data-dimed] #nx .nxMq,html[data-modo=dim][data-dimed] #itens input,html[data-modo=dim][data-dimed] #itens .xb,html[data-modo=dim][data-dimed] .itCota{pointer-events:auto;opacity:1}'
++'html[data-modo=dim][data-dimed] #nx .nxMq0,html[data-modo=dim][data-dimed] #nx [data-nxmdel],html[data-modo=dim][data-dimed] #itens [data-del]{display:revert}html[data-modo=dim][data-dimed] #vLista .entry{display:flex!important}'
++'html[data-modo=dim][data-dimed] .itCota{border-color:var(--line,#E2E5EA);background:var(--sheet,#fff)}'
++'html[data-modo=dim][data-dimed] #vLista .pad::before{content:"Estrutura editável: as alterações ficam no Dimensionamento até enviares para as Medições CAT."}'
++'.dimSeg{display:inline-flex;border:1px solid var(--line,#D5D9E0);border-radius:8px;overflow:hidden;margin-left:10px;vertical-align:middle}.dimSeg button{border:0;border-right:1px solid var(--line,#D5D9E0);background:var(--sheet,#fff);padding:4px 10px;font:600 12px inherit;color:var(--muted);cursor:pointer}.dimSeg button:last-child{border-right:0}.dimSeg button[aria-pressed=true]{background:#12161C;color:#fff}.dimSeg[aria-disabled=true]{opacity:.55;pointer-events:none}'
++'.dimAuto{font-size:12px;color:#17663A;background:#E3F4EA;border-radius:6px;padding:2px 8px;margin-left:8px}'
++'.dimLivre{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;background:#E6EEFB;border:1px solid #B9CBEE;margin-bottom:10px;font-size:13px}.dimLivre span{margin-right:auto}'
++'html[data-modo=dim][data-dimlivre] #vLista .pad::before{display:none}';
+document.head.appendChild(st0);
+H.removeAttribute('data-dimver');
+const ED={id:null,snap:null};
+const exec=p=>(st.exec||[]).some(r=>r.p===p.nome);
+const daMed=p=>NM.medIds&&NM.medIds.has(p.id);
+const podeEd=p=>p&&(!daMed(p)||ED.id===p.id);
+function res0(p){ for(const c of p.consolas||[]){ const r=c.res; if(r&&r.poste&&r.k===ncChave(p,c))return r.poste } return null }
+function consAtual(p){ const el=document.querySelector('#nx [data-nxres]'); const id=el&&el.dataset.nxres; return (p.consolas||[]).find(c=>String(c.id)===String(id))||(p.consolas||[])[0]||null }
+/* ---------- painel da direita ---------- */
+function desenha(){
+  document.querySelectorAll('#nx > .nxSec').forEach(x=>{ const n=x.querySelector('.nxNum'); x.dataset.cap=n?n.textContent.trim():'' });
+  try{ livreBarra() }catch(e){}
+  const p=poste(); if(p&&podeEd(p))H.setAttribute('data-dimed','1'); else H.removeAttribute('data-dimed');
+  if(p)try{ segs(p) }catch(e){ console.error(e) }
+  const pad=document.querySelector('#vLista .pad'); if(!pad)return;
+  let box=document.getElementById('dimDir'); if(!box){ box=document.createElement('div'); box.id='dimDir'; pad.appendChild(box) }
+  let bar=document.getElementById('dimEdBar');
+  if(p&&ED.id===p.id){ if(!bar){ bar=document.createElement('div'); bar.id='dimEdBar'; bar.className='dimEdBar'; pad.insertBefore(bar,pad.firstChild) }
+    bar.innerHTML='<span>✎ A alterar <b>'+E(p.nome)+'</b>, que está nas Medições CAT. As alterações só passam para a medição quando guardares.</span><button type="button" class="nxGh" data-dpcanc>Cancelar</button><button type="button" class="nxGh pri" data-dpgrava style="background:#12161C;color:#fff">Guardar nas Medições</button>';
+    bar.querySelector('[data-dpcanc]').onclick=cancela; bar.querySelector('[data-dpgrava]').onclick=()=>envia(p) }
+  else if(bar)bar.remove();
+  if(!p){ box.innerHTML=''; return }
+  const d=ncDc(p), cs=p.consolas||[], ot=C.cadOutros(p), pj=res0(p), ex=d.ptipo==='ex', ec=ncEstadoPoste(p);
+  let cor='#8a949d', v='Por verificar';
+  const consNok=ec.nok>0, consOk=ec.n>0&&ec.ok===ec.n, posNok=pj&&pj.nok&&pj.nok.length, posOk=pj&&!posNok&&pj.estado==='ok';
+  if(consNok||posNok){ cor='#b3261e'; v='✕ Não verifica' } else if(consOk&&(posOk||ex||!pj)){ cor='#17744a'; v='✓ Verifica' }
+  if(!cs.length&&!pj){ v='Sem consolas'; cor='#8a949d' }
+  let h='<div class="dpCab" style="--dpc:'+cor+'"><b class="v">'+v+'</b><div class="dpL">';
+  if(ec.n)h+='<span>Consolas</span><b>'+(ec.ok)+' de '+ec.n+' verificam'+(ec.nok?' · '+ec.nok+' não':'')+'</b>';
+  if(ex)h+='<span>Poste</span><b>existente · não se calcula</b>';
+  else if(pj&&pj.perfil){ h+='<span>Poste'+(pj.auto&&pj.auto!==pj.perfil?' (o mais leve: '+E(pj.auto)+')':'')+'</span><b>'+E(pj.perfil)+(pj.L?' / '+C.f2(pj.L):'')+' · '+pj.util+' %</b>';
+    if(pj.macico)h+='<span>Maciço calculado'+(pj.macicoProj?' (projeto '+E(pj.macicoProj)+')':'')+'</span><b>'+E(pj.macico.tipo)+(pj.macico.uso!=null?' · '+Math.round(pj.macico.uso*100)+' %':'')+'</b>' }
+  else if(pj)h+='<span>Poste</span><b>'+E(pj.erro||'sem resultado')+'</b>';
+  h+='</div>'+(pj&&pj.util!=null?'<div class="dpBar"><i style="width:'+Math.min(100,pj.util)+'%"></i></div>':'');
+  if(pModo(p)==='dim'&&pj&&pj.perfil&&podeEd(p))h+='<button type="button" class="nxGh" data-dpapl title="Passa o perfil, a altura e o maciço calculados para o poste">Aplicar ao poste: '+E(pj.perfil)+(pj.L?' / '+C.f2(pj.L):'')+(pj.macico?' · '+E(pj.macico.tipo):'')+'</button>';
+  h+='</div>';
+  h+='<div class="dpD">'+C.alcado(p,d,cs,ot)+'<div class="dpN">Alçado à escala (aproximada) · os números são as linhas do caderno</div></div>';
+  h+='<div class="dpAc"><button type="button" class="nxGh" data-dpcad>Imprimir folha</button><button type="button" class="nxGh" data-dpcop>Copiar para nova</button>';
+  if(daMed(p)&&ED.id!==p.id){ if(exec(p))h+='</div><div class="dpEx">🔒 Tem trabalho executado: só se lê ou copia.</div>'; else h+='<button type="button" class="nxGh" data-dpalt>Alterar</button></div>' }
+  else if(NM.livre)h+='<button type="button" class="nxGh pri" data-dpass>Associar a uma obra…</button></div><div class="dpN">Cálculo livre: não fica guardado.</div>';
+  else if(!daMed(p))h+='<button type="button" class="nxGh pri" data-dpenv>Enviar para as Medições CAT</button></div><div class="dpN">Estrutura só do Dimensionamento: ainda não conta no material.</div>';
+  else h+='</div>';
+  h+='<button type="button" class="nxGh" data-dplivre style="align-self:flex-start">Cálculo livre ↗</button>';
+  box.innerHTML=h;
+  const on=(k,f)=>{ const x=box.querySelector('[data-'+k+']'); if(x)x.onclick=f };
+  on('dpcad',()=>C.abreCaderno([p],p.nome)); on('dpcop',()=>copia(p)); on('dpalt',()=>altera(p)); on('dpenv',()=>envia(p));
+  on('dpass',()=>associa()); on('dpapl',()=>{ if(aplicaP(p,res0(p))){ nmMudou(); apply(); toast('Perfil, altura e maciço calculados passaram para o poste.') } });
+  on('dplivre',()=>{ try{ parent.postMessage({de:'medicao',tipo:'livre',ver:'consolas'},'*') }catch(e){} });
+  /* «Ver pormenor» em cada consola */
+  const ac=document.querySelector('#nx .nxAcs'); if(ac&&!ac.querySelector('[data-dppor]')){ const x=document.createElement('button'); x.type='button'; x.className='nxGh'; x.dataset.dppor='1'; x.textContent='Ver pormenor ↗'; x.title='Abre o pormenor cotado desta consola numa página à parte'; x.onclick=()=>{ const pp=poste(), c=pp&&consAtual(pp); if(c)pormenor(pp,c) }; ac.insertBefore(x,ac.firstChild) }
+  if(POR.w&&!POR.w.closed)pintaPor();
+}
+/* ---------- pormenor da consola numa página à parte (atualiza-se) ---------- */
+const POR={w:null,pid:null,cid:null,t:null};
+function pormenor(p,c){ if(!POR.w||POR.w.closed){ POR.w=window.open('','dimPormenor'); if(!POR.w){ toast('O navegador bloqueou a janela. Autoriza janelas deste site.'); return } }
+  POR.pid=p.id; POR.cid=c.id; pintaPor(true); try{ POR.w.focus() }catch(e){} }
+function pintaPor(ja){ clearTimeout(POR.t); POR.t=setTimeout(async()=>{ const w=POR.w; if(!w||w.closed)return;
+  const p=st.postes.find(x=>x.id===POR.pid); if(!p)return; const cs=p.consolas||[]; const c=cs.find(x=>x.id===POR.cid)||cs[0]; if(!c)return;
+  const r=await C.desenho(ncCaso(p,c)); const sv=r.svg?C.fixSvg(r.svg,c):'<p style="padding:30px;color:#888">Sem desenho: '+E(r.erro||'faltam cotas')+'</p>';
+  const cot=(r.cotas||[]).filter(x=>['H','D','E','F','A','B','C','TL','KL'].includes(x[0])).map(x=>'<span>'+E(x[0])+'</span><b>'+E(x[1])+'</b>').join('');
+  const tabs=cs.length>1?cs.map((x,i)=>'<button onclick="opener&&opener.__dimPor&&opener.__dimPor('+JSON.stringify(x.id)+')" style="'+(x.id===c.id?'background:#12161C;color:#fff;':'')+'border:1px solid #ccd;border-radius:999px;padding:4px 10px;cursor:pointer">Consola '+(i+1)+'</button>').join(' '):'';
+  w.document.open(); w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Pormenor · '+E(p.nome)+'</title><style>body{margin:0;font-family:system-ui,sans-serif;color:#12161C;background:#fff;display:flex;flex-direction:column;height:100vh}.t{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #e2e5ea}.t b.l{background:#F9D115;padding:3px 7px;border-radius:5px;font-size:12px}.c{flex:1;display:grid;grid-template-columns:1fr 240px;gap:12px;padding:12px;min-height:0}.d{border:1px solid #e2e5ea;border-radius:10px;padding:6px;display:flex;min-height:0}.d svg{width:100%;height:100%}.r{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;align-content:start}.r b{font-family:monospace}@media print{.t button{display:none}}</style></head><body><div class="t"><b class="l">SOMAFEL</b><b>Pormenor da consola · '+E(p.nome)+' · Consola '+(cs.indexOf(c)+1)+'</b>'+tabs+'<button onclick="print()" style="margin-left:auto">Imprimir</button></div><div class="c"><div class="d">'+sv+'</div><div class="r"><b style="grid-column:1/-1;font-family:inherit">Cotas (m)</b>'+cot+'<b style="grid-column:1/-1;font-family:inherit;margin-top:8px">Comprimentos de corte</b><span>Tirante TT</span><b>'+E(C.f2(c.tt))+'</b><span>Consola K</span><b>'+E(C.f2(c.k))+'</b><span>Antib. L</span><b>'+E(C.f2(c.la))+'</b><span style="grid-column:1/-1;color:#667;font-size:12px;margin-top:10px">Atualiza-se quando mudas valores no Dimensionamento.</span></div></div></body></html>'); w.document.close() },ja?0:400) }
+window.__dimPor=id=>{ POR.cid=id; pintaPor(true) };
+/* ---------- copiar, alterar, enviar ---------- */
+function nomeLivre(base){ const ns=new Set(st.postes.map(x=>String(x.nome).toLowerCase())); for(let k=2;k<100;k++){ const n=base+'-v'+k; if(!ns.has(n.toLowerCase()))return n } return base+'-'+Date.now() }
+function copia(p){ const n=clone(p); n.id=Math.min(0,...st.postes.map(x=>x.id))-1; n.nome=nomeLivre(p.nome); n.verif=true;
+  for(const c of n.consolas||[]){ c.id=ncCons0(null).id; delete c.res }
+  st.postes.push(n); st.sel=n.id; nmMudou(); rAll(); toast('«'+n.nome+'» criada só no Dimensionamento: podes alterá-la e depois enviar para as Medições CAT.',4500) }
+async function altera(p){
+  if(NM.soLeitura){ toast('Não tem permissão para alterar a Medição.'); return }
+  if(exec(p)){ await nmDiz('«'+esc(p.nome)+'» tem trabalho executado: não se altera. Podes copiá-la para uma estrutura nova.'); return }
+  if(!await nmSim('A estrutura <b>'+esc(p.nome)+'</b> está nas Medições CAT e conta no material. Alterar aqui vai mudar a medição (poste, consolas e montagens) quando guardares. Queres mesmo alterar?','Alterar'))return;
+  ED.id=p.id; ED.snap=clone(p); rAll() }
+function cancela(){ const p=st.postes.find(x=>x.id===ED.id); if(p&&ED.snap){ const i=st.postes.indexOf(p); st.postes[i]=ED.snap } ED.id=null; ED.snap=null; rAll(); toast('Alterações canceladas.') }
+async function envia(p){
+  if(NM.soLeitura){ toast('Não tem permissão para alterar a Medição.'); return }
+  if(NM.livre){ associa(); return }
+  if(pModo(p)==='dim'){ const pj=res0(p); if(!pj||!pj.perfil){ await nmDiz('O poste está em «Dimensionar» e ainda não há resultado. Espera pelo cálculo ou escolhe o perfil.'); return } aplicaP(p,pj) }
+  const nova=!daMed(p);
+  if(nova&&!await nmSim('Envio <b>'+esc(p.nome)+'</b> para as Medições CAT: o poste, as consolas (cotas e cortes) e as montagens entram na medição e passam a contar no material. Continuar?','Enviar'))return;
+  const q=await sb.from('dados_apps').select('dados,versao').eq('obra_id',NM.ob.id).eq('app','medicao').maybeSingle();
+  if(!q.data||!q.data.dados||!q.data.dados.st){ await nmDiz('A Medição desta obra ainda não tem dados.'); return }
+  const d=q.data.dados, ps=d.st.postes, CAMPOS=['nome','itens','estr','pecas','consolas','dc','geo'];
+  const limpa=x=>{ const o={}; for(const k of CAMPOS)if(x[k]!==undefined)o[k]=clone(x[k]); for(const c of o.consolas||[])delete c.res; return o };
+  let id;
+  if(nova){ const ja=ps.find(x=>String(x.nome).trim().toLowerCase()===String(p.nome).trim().toLowerCase());
+    if(ja){ if((d.st.exec||[]).some(r=>r.p===ja.nome)){ await nmDiz('Já existe «'+esc(ja.nome)+'» nas Medições, com trabalho executado. Muda o nome desta estrutura antes de enviar.'); return }
+      if(!await nmSim('Já existe «'+esc(ja.nome)+'» nas Medições. Substituo-a por esta?','Substituir'))return;
+      Object.assign(ja,limpa(p)); id=ja.id }
+    else{ id=Math.max(0,d.st.seq||0,...ps.map(x=>x.id))+1; ps.push(Object.assign({id},limpa(p))); d.st.seq=id+1 } }
+  else{ const x=ps.find(y=>y.id===p.id); if(!x){ await nmDiz('Esta estrutura já não existe nas Medições.'); return }
+    if((d.st.exec||[]).some(r=>r.p===x.nome)){ await nmDiz('Entretanto foi registado trabalho executado em «'+esc(x.nome)+'»: não se altera.'); return }
+    Object.assign(x,limpa(p)); id=x.id }
+  const u=await sb.from('dados_apps').update({dados:d,atualizado_por:NM.uid}).eq('obra_id',NM.ob.id).eq('app','medicao').eq('versao',q.data.versao).select('versao');
+  if(u.error||!u.data||!u.data.length){ await nmDiz('A Medição foi alterada entretanto. Tenta outra vez.'); return }
+  NM.medVer=u.data[0].versao; if(st.sel===p.id)st.sel=id; p.id=id; NM.medIds.add(id); if(NM.medCons)NM.medCons.add(id);
+  ED.id=null; ED.snap=null; nmMudou(); rAll(); toast(nova?'«'+p.nome+'» enviada para as Medições CAT.':'Medição de «'+p.nome+'» atualizada.',4000) }
+/* ao trocar de estrutura com alterações por guardar */
+const _rp=window.rPostes;
+const _ri=rItens; rItens=function(){ if(ED.id!=null&&st.sel!==ED.id){ const p=st.postes.find(x=>x.id===ED.id); toast('Ainda não guardaste as alterações de «'+(p?p.nome:'')+'» nas Medições.',4000) } _ri(); try{ desenha() }catch(e){ console.error(e) } };
+const _np=nxPintaRes; nxPintaRes=function(){ const r=_np.apply(this,arguments); try{ desenha() }catch(e){} return r };
+/* ---------- fase 2: ① Poste Dimensionar / Verificar / Existente ---------- */
+const PM={dim:'Dimensionar',ver:'Verificar',ex:'Existente'};
+function pModo(p){ const d=ncDc(p); if(d.ptipo==='ex')return 'ex'; const pf=String(d.perfil||'').trim().toLowerCase(); return (!pf||pf==='auto')?'dim':'ver' }
+function poeP(p,m){ const d=Object.assign({},ncDc(p)); delete d.ext; d.ext=clone((p.dc&&p.dc.ext)||ncDc(p).ext||[]);
+  if(m==='ex'){ d.ptipo='ex' }
+  else{ if(d.ptipo==='ex')d.ptipo='';
+    if(m==='dim'){ if(String(d.perfil||'').toLowerCase()!=='auto')d._pv={perfil:d.perfil||'',alt:d.alt||'',macico:d.macico||''}; d.perfil='auto'; d.alt=''; d.macico='' }
+    else if(String(d.perfil||'').toLowerCase()==='auto'||!d.perfil){ const v=d._pv||{}; d.perfil=v.perfil||''; d.alt=v.alt||''; d.macico=v.macico||''; delete d._pv } }
+  p.dc=d; apply(); }
+function aplicaP(p,pj){ if(!pj||!pj.perfil)return false; const d=Object.assign({},ncDc(p)); d.perfil=nxPerfilN(String(pj.perfil).replace(/^HE([AB])(\d+)$/,'HE $2$1')); if(pj.L)d.alt=C.f2(pj.L); if(pj.macico)d.macico=pj.macico.tipo; delete d._pv; p.dc=d; return true }
+/* ---------- fase 3: ② Consola Dimensionar / Verificar (a app escolhe os tubos e calcula os cortes) ---------- */
+const COMB=[]; for(const tc of ['30x38','40x49'])for(const tt of ['19x26','24x32'])for(const ta of ['24x32','34x42'])COMB.push([tc,tt,ta]);
+const DC={corre:new Set()};
+const kDim=(p,c)=>{ const d=ncDc(p); return JSON.stringify([d.csis,d.vento,d.zona,d.raio,d.lado,d.va,d.vb,d.I,d.d,c.mont,c.braco,!!c.antivento,c.H,c.D,c.E,c.A,c.F]) };
+async function dimCons(p,c){ const k=kDim(p,c); if(c._dimK===k||DC.corre.has(c.id))return; DC.corre.add(c.id);
+  try{ if(ncFaltas(p,c).length){ c._dimK=k; c._dimR='faltam dados'; return }
+    let esc0=null;
+    for(const [tc,tt,ta] of COMB){ const cc=Object.assign({},c,{tubo:tc,tuboTir:tt,tuboAntib:ta}); let r; try{ r=await ncVerif(ncCaso(p,cc)) }catch(e){ continue }
+      if(r.estado==='ok'&&!(r.nok||[]).some(x=>!/^Poste:/.test(x.desc))){ esc0={tc,tt,ta,r}; break } }
+    const a=ncAcha(p.id,c.id); if(!a)return; const cx=a.c;
+    if(kDim(a.p,cx)!==k)return; /* mudou entretanto: volta a correr na próxima pintura */
+    cx._dimK=k;
+    if(esc0){ cx.tubo=esc0.tc; cx.tuboTir=esc0.tt; cx.tuboAntib=esc0.ta; const ct=esc0.r.cortes||{}; if(ct.tirante!=null)cx.tt=C.f2(ct.tirante); if(ct.tubo!=null)cx.k=C.f2(ct.tubo); if(ct.antib!=null)cx.la=C.f2(ct.antib); cx._dimR='ok' }
+    else cx._dimR='nenhum';
+    nmMudou(); apply() }
+  finally{ DC.corre.delete(c.id) } }
+function segHtml(mods,atual,on,attr){ return '<span class="dimSeg" role="group"'+(on?'':' aria-disabled="true" title="Estrutura das Medições: usa «Alterar» ou «Copiar para nova»"')+'>'+mods.map(m=>'<button type="button" '+attr+'="'+m+'" aria-pressed="'+(m===atual)+'">'+PM[m]+'</button>').join('')+'</span>' }
+function segs(p){ const ed=podeEd(p);
+  const s1=document.querySelector('#nx > .nxSec[data-cap="1"] .nxSh');
+  if(s1&&!s1.querySelector('.dimSeg')){ const pm=pModo(p); s1.insertAdjacentHTML('beforeend',segHtml(['dim','ver','ex'],pm,ed,'data-dimp')+(pm==='dim'?'<span class="dimAuto">perfil, altura e maciço: a app escolhe</span>':''));
+    s1.querySelectorAll('[data-dimp]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const pp=poste(); if(pp&&podeEd(pp))poeP(pp,b.dataset.dimp) }) }
+  const s2=document.querySelector('#nx > .nxSec[data-cap="2"] .nxSh'), c=consAtual(p);
+  if(s2&&c&&!s2.querySelector('.dimSeg')){ const cm=c.cmodo==='dim'?'dim':'ver';
+    s2.insertAdjacentHTML('beforeend',segHtml(['dim','ver'],cm,ed,'data-dimc')+(cm==='dim'?'<span class="dimAuto">'+(c._dimR==='nenhum'?'nenhuma combinação de tubos verifica':DC.corre.has(c.id)?'a escolher os tubos…':'tubos '+E(c.tubo||'')+' · '+E(c.tuboTir||'')+' · '+E(c.tuboAntib||'')+' e cortes calculados')+'</span>':''));
+    s2.querySelectorAll('[data-dimc]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const pp=poste(), cc=pp&&consAtual(pp); if(!cc||!podeEd(pp))return; cc.cmodo=b.dataset.dimc; if(cc.cmodo==='dim')delete cc._dimK; nmMudou(); apply() }) }
+  if(ed)for(const cc of p.consolas||[])if(cc.cmodo==='dim')dimCons(p,cc) }
+/* ---------- fase 4: cálculos livres (sem obra): não se guardam ---------- */
+const LV={exp:true};
+function livreBarra(){ const pad=document.querySelector('#vLista .pad'); if(!pad||!NM.livre)return; H.setAttribute('data-dimlivre','1');
+  try{ const hh=estHash(); if(LV.h!=null&&hh!==LV.h)LV.exp=false; LV.h=hh }catch(e){}
+  let b=document.getElementById('dimLivre'); if(!b){ b=document.createElement('div'); b.id='dimLivre'; b.className='dimLivre'; pad.insertBefore(b,pad.firstChild) }
+  b.innerHTML='<span>🧮 <b>Cálculos livres (sem obra)</b> · não ficam guardados: exporta-os, associa-os a uma obra, ou desaparecem ao sair.</span><button type="button" class="nxGh" data-lvimp>Importar…</button><button type="button" class="nxGh" data-lvexp>Exportar</button><button type="button" class="nxGh pri" data-lvass style="background:#12161C;color:#fff">Associar a uma obra…</button>';
+  b.querySelector('[data-lvexp]').onclick=exporta; b.querySelector('[data-lvass]').onclick=associa; b.querySelector('[data-lvimp]').onclick=importa }
+function exporta(){ if(!st.postes.length){ toast('Ainda não há estruturas.'); return }
+  const bl=new Blob([JSON.stringify({tipo:'somafel-dimensionamento',v:1,gerado:new Date().toISOString(),postes:st.postes.map(x=>{ const o=clone(x); for(const c of o.consolas||[])delete c.res; return o })},null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download='calculos-livres-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); LV.exp=true; try{ LV.h=estHash() }catch(e){} toast('Exportado. Para voltar a abrir: «Importar…».') }
+function importa(){ const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
+  i.onchange=async()=>{ const f=i.files[0]; if(!f)return; try{ const j=JSON.parse(await f.text()); if(!j||!Array.isArray(j.postes))throw 0; let m=Math.min(0,...st.postes.map(x=>x.id));
+      for(const x of j.postes){ x.id=--m; x.verif=true; st.postes.push(x) } st.sel=st.postes[st.postes.length-1].id; nmMudou(); rAll(); toast(j.postes.length+' estrutura(s) importada(s).') }catch(e){ await nmDiz('Este ficheiro não é um export de cálculos livres.') } }; i.click() }
+async function associa(){ if(!st.postes.length){ toast('Ainda não há estruturas.'); return }
+  const q=await sb.from('obras').select('id,centro_custo,nome').order('centro_custo'), l=q.data||[]; if(!l.length){ await nmDiz('Não há obras.'); return }
+  const r=await nmModal({titulo:'Associar a uma obra',corpo:'<p>As '+st.postes.length+' estrutura(s) passam para o Dimensionamento da obra, como estruturas novas (ainda não entram nas Medições: depois envias as que quiseres).</p><label>Obra</label><select id="lvObra">'+l.map((o,i)=>'<option value="'+i+'">'+esc(o.centro_custo)+' · '+esc(o.nome)+'</option>').join('')+'</select>',
+    botoes:[{t:'Cancelar',v:null},{t:'Associar',p:true,v:c=>+c.querySelector('#lvObra').value}],cancela:null});
+  if(r==null)return; const ob=l[r];
+  const x=await sb.from('dados_apps').select('dados,versao').eq('obra_id',ob.id).eq('app','dimensionamento').maybeSingle();
+  const d=(x.data&&x.data.dados)||{esq:'dim1',extras:{},soDim:[]}; d.soDim=d.soDim||[];
+  const ns=new Set(d.soDim.map(y=>String(y.nome).toLowerCase()));
+  for(const pp of st.postes){ const o=clone(pp); for(const c of o.consolas||[])delete c.res; let n=o.nome,k=2; while(ns.has(String(n).toLowerCase()))n=o.nome+'-'+(k++); o.nome=n; ns.add(n.toLowerCase()); d.soDim.push(o) }
+  d.gerado=new Date().toISOString();
+  const w=x.data?await sb.from('dados_apps').update({dados:d,atualizado_por:NM.uid}).eq('obra_id',ob.id).eq('app','dimensionamento').eq('versao',x.data.versao).select('versao'):await sb.from('dados_apps').insert({obra_id:ob.id,app:'dimensionamento',dados:d,atualizado_por:NM.uid}).select('versao');
+  if(w.error||!w.data||!w.data.length){ await nmDiz('Não consegui associar (os dados da obra mudaram entretanto). Tenta outra vez.'); return }
+  const n=st.postes.length; st.postes=[]; st.sel=null; LV.exp=true; LV.h=null; rAll(); toast(n+' estrutura(s) associada(s) à obra '+ob.centro_custo+'.',4500) }
+{ const _nm=nmMudou; nmMudou=function(){ if(NM.livre)LV.exp=false; return _nm.apply(this,arguments) } }
+window.addEventListener('beforeunload',e=>{ if(NM.livre&&st.postes&&st.postes.length&&!LV.exp){ e.preventDefault(); e.returnValue='' } });
+/* sem obra, nada se guarda neste aparelho */
+{ const _g=window.idbGet, _s=window.idbSet; if(_g)window.idbGet=idbGet=function(k){ return k==='rascunho:rapido'?Promise.resolve(null):_g.apply(this,arguments) };
+  if(_s)window.idbSet=idbSet=function(k){ return k==='rascunho:rapido'?Promise.resolve():_s.apply(this,arguments) } }
+abreEditorPoste=function(){}; /* a janela antiga de vigas não se usa no Dimensionamento */
+{ const bj=document.getElementById('bAddPoste'); if(bj){ bj.textContent='Nova'; bj.title='Cria estruturas novas só no Dimensionamento (escreve o nome ao lado, ex.: 201-05)' } }
+window.__dimU={copia,altera,envia,cancela,ED,pormenor,poeP,aplicaP,dimCons,exporta,associa,LV};
+desenha();
 })();
 </script>
 <script>/* movimento: enquanto se edita, as linhas não voltam a animar */
