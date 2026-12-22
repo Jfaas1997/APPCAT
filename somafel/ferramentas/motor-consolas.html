@@ -1234,10 +1234,11 @@ if (typeof module === "object" && module.exports) module.exports = MACICOS_IND;
   // GR.IT.CAT.001 v00 eq. (304) escreve W2 = ΣSC1 e eq. (307) W6 = 2·H7³·ΣCS1: sem as unidades de momento/flecha. Aplica-se W2 = ΣSC1·H7 (forças ao nível do topo, como em W4, W5 e W11).
   function elEquip(c, H7, H3ref) {
     const PS = c.PS || 0, PT = c.PT || 0, HT = c.HT || 0, SC1 = c.SC1 || 0, SC2 = c.SC2 || 0, SC3 = c.SC3 || 0, SC4 = c.SC4 || 0;
-    const W = W0(); W.W1 = PT + PS; W.W2 = SC1 * H7; W.W4 = SC2 * H7; W.W5 = SC3 * H7 + SC4 * HT;
-    W.W6 = 2 * Math.pow(H7, 3) * SC1; W.W7 = H3ref * H3ref * (3 * H7 - H3ref) * SC2; W.W11 = 2 * Math.pow(H7, 3) * SC2;
-    W.W12 = 2 * Math.pow(H7, 3) * SC3 + HT * HT * (3 * H7 - HT) * SC4;
-    return {tipo: 'equip', rotulo: c.nome || 'Seccionador / transformador', W, ext: {PS, PT, HT, SC1, SC2, SC3, SC4}, v3: [{h: H7, F: SC2}]};
+    const Hq = c.Hq > 0 ? Math.min(c.Hq, H7) : H7;   // altura do seccionador; sem cota, no topo
+    const W = W0(); W.W1 = PT + PS; W.W2 = SC1 * Hq; W.W4 = SC2 * Hq; W.W5 = SC3 * Hq + SC4 * HT;
+    W.W6 = phi(Hq, H7, SC1); W.W7 = H3ref * H3ref * (3 * Hq - H3ref) * SC2; W.W11 = phi(Hq, H7, SC2);
+    W.W12 = phi(Hq, H7, SC3) + HT * HT * (3 * H7 - HT) * SC4;
+    return {tipo: 'equip', rotulo: c.nome || 'Seccionador / transformador', W, ext: {PS, PT, HT, SC1, SC2, SC3, SC4}, v3: [{h: Hq, F: SC2}]};
   }
 
   // Elemento genérico: o utilizador dá os W (N, N.m, N.m3)
@@ -1359,6 +1360,7 @@ if (typeof module === "object" && module.exports) module.exports = MACICOS_IND;
       });
       (I.extras || []).forEach(x => {
         if (x.topo != null) x = Object.assign({}, x, {H4: H7 - x.topo, H9: H7 - x.topo, HT: H7 - x.topo});   // fixação medida a partir do topo do poste
+        if (x.hF != null) x = Object.assign({}, x, {HP: Math.max(0, x.hF - H7)});   // altura do feeder escrita pelo utilizador
         if (x.kind === 'equip') { els.push(elEquip(x, H7, H3ref)); return; }
         if (x.kind === 'cdta') els.push(elCDTA(x, H7, H3ref, qv));
         else if (x.kind === 'feeder') els.push(elFeeder(x, H7, H3ref, qv));
@@ -2526,39 +2528,43 @@ function extraIn(x,niv,vao){
 var TRAFOKG={'25':[330,.767],'50':[470,.697],'100':[720,.801]};
 function eqCargas(d){
   var K=9.80665, qs=(d.pressao||75)/75, vm=(d.va+d.vb)/2, sg=d.lado==='int'?-1:1, curva=d.R>0?sg/d.R:0, v=Math.min(d.va,d.vb), dif=Math.abs(d.va-d.vb), ZM=d.zona==='ZM', T=d.csis==='LP300'?{fc:2000,cs:1400}:d.csis==='LP12'?{fc:1200,cs:1200}:{fc:1000,cs:1000};
-  var iso=ZM?[21,6.7]:[14,5.8], alta=qs>1.1, iC=alta?.70:.55, iF=alta?.20:.15, ex=[], L=[], fora=[], am=[], esp=0, pesos=[], sec={PS:0,SC2:0,SC3:0,n:0,h:null,nm:[]};
-  var li=function(n,P,F,V,A,h,nt,est){ L.push({n:n,P:Math.round(P),F:Math.round(F),V:Math.round(V),A:Math.round(A),h:h,nt:nt||'',est:!!est}); };
+  var iso=ZM?[21,6.7]:[14,5.8], alta=qs>1.1, iC=alta?.70:.55, iF=alta?.20:.15, ex=[], L=[], fora=[], am=[], esp=0, esps=[], Tesp=0, Tliv=0, pesos=[], sec={PS:0,SC2:0,SC3:0,n:0,h:null,nm:[]};
+  var li=function(n,P,F,V,A,h,nt,est){ L.push({n:n,P:Math.round(P),F:Math.round(F),V:Math.round(V),A:Math.round(A),h:h,nt:nt||'',est:!!est,x:cur&&cur.des+'|'+(cur.ref||'')}); }, cur=null, kg=function(x,v){ return x.p>0?+x.p:v; }, npe=function(x,nt){ return x.p>0?'peso escrito por ti':nt; }, pes=function(x){ L[L.length-1].pe=1; if(x.p>0) L[L.length-1].est=false; };
   var alt=function(x,topo){ return x.h!=null?{H4:x.h-d.niv,H9:x.h-d.niv,HT:x.h-d.niv}:{topo:topo}; }, hT=function(x,topo){ return x.h!=null?x.h:'topo'+(topo?' − '+topo:''); };
-  (d.eq||[]).forEach(function(x){ var q=Math.max(1,+x.q||1), ref=String(x.ref||''), nm=x.des+(ref?' '+ref:''), j;
+  (d.eq||[]).forEach(function(x){ cur=x; var q=Math.max(1,+x.q||1), ref=String(x.ref||''), nm=x.des+(ref?' '+ref:''), j;
     if(x.f==='cdta'){ if(x.des==='EC-106') return; for(j=0;j<q;j++){ var Al=/L/.test(ref), T1=300*vm*curva, w=(Al?.68:.49)*vm*qs, T3=w+iC*Math.abs(T1), T5=dif<.01?0:(dif<=9?(alta?18:12):(alta?38:28)*(dif>18?dif/18:1));
         ex.push(Object.assign({kind:'cdta',nome:nm,PT:.44*vm*K,T1:T1*K,T3:T3*K,T5:T5*K},alt(x,.2))); li('Cabo de terra aéreo · '+nm,.44*vm,T1,T3,T5,hT(x,'0,20'),(Al?'Al-aço':'Cu')+', 300 kgf'); } }
     else if(x.f==='feeder'){ var g=ref.replace(/S(?=[CV])/g,'').split('+'); for(j=0;j<q;j++) g.forEach(function(p){ var u=p.slice(-1), nI=u==='V'?2:1, DF=(p.charAt(0)==='V'?1:-1)*(u==='N'?2.35:u==='E'?1.15:1.45), HP=x.PL?Math.max(0,x.PL-.6):0, F1=850*vm*curva, F3=.78*vm*qs+iF*Math.abs(F1), PP=10.6*(x.PL||0)+22+nI*iso[0], E3=HP*.1*1.55*75*qs, E4=HP*.1*1.85*75*qs, F4=(2*.1*1.85*75+nI*iso[1])*qs;
-        ex.push({kind:'feeder',nome:nm,tipo:'150',HP:HP,vao:vm,PF:1.33*vm*K,F1:F1*K,F3:(F3+nI*iso[1]*qs)*K,DF:DF,PP:PP*K,E3:E3*K,E4:E4*K,F4:F4*K}); li('Feeder · '+nm,1.33*vm+PP,F1,F3+nI*iso[1]*qs+E3,E4+F4,HP?'topo + '+HP.toFixed(2).replace('.',','):'topo','150 mm², 850 kgf, a '+Math.abs(DF).toFixed(2).replace('.',',')+' m para o '+(DF<0?'campo':'lado da via')); }); }
+        ex.push({kind:'feeder',nome:nm,tipo:'150',HP:HP,hF:x.h!=null?x.h-d.niv:null,vao:vm,PF:1.33*vm*K,F1:F1*K,F3:(F3+nI*iso[1]*qs)*K,DF:DF,PP:PP*K,E3:E3*K,E4:E4*K,F4:F4*K}); li('Feeder · '+nm,1.33*vm+PP,F1,F3+nI*iso[1]*qs+E3,E4+F4,x.h!=null?x.h:HP?'topo + '+HP.toFixed(2).replace('.',','):'topo','150 mm², 850 kgf, a '+Math.abs(DF).toFixed(2).replace('.',',')+' m para o '+(DF<0?'campo':'lado da via')); }); }
     else if(x.f==='amarr'||(x.f==='tensor'&&x.des==='EC-383')){ var tn=null, hh=6.3, tx='', C=1, w2=1.30, pk=1.6, top=null;
         if(/^CdT/i.test(ref)){ tn=300; top=.2; tx='cabo de terra'; C=0; w2=.68; pk=.44; } else if(/^F\w?2/.test(ref)){ tn=850; top=.3; tx='feeder 150'; C=0; w2=.78; pk=1.33; } else if(/^F\w?1/.test(ref)){ tn=525; top=.3; tx='feeder 95'; C=0; w2=.68; pk=.85; }
         else if(/^FCX/.test(ref)){ tn=d.csis==='LP300'?2000:1500; tx='fio de contacto 150'; w2=.78; pk=1.33; } else if(/^FC/.test(ref)){ tn=T.fc; tx='fio de contacto'; w2=.7; pk=.95; } else if(/^CS/.test(ref)){ tn=T.cs; tx='cabo de suporte'; w2=.6; pk=.65; } else if(/^C/.test(ref)){ tn=T.fc+T.cs; tx='catenária'; }
         if(tn==null){ fora.push(nm); return; } for(j=0;j<q;j++) am.push({nm:nm,T:tn,h:x.h!=null?x.h:(top!=null?null:hh),top:top,C:C,w:w2,p:pk,tx:tx,comp:x.f==='tensor',x:x}); }
-    else if(x.f==='tensor'&&x.des==='EC-219'){ var kg=/^VI/.test(ref)?300:/^V/.test(ref)?200:/^(IV|II(?!I))/.test(ref)?480:400; for(j=0;j<q;j++) pesos.push({nm:nm,kg:kg}); }
-    else if(x.f==='tensor'&&/^(EC-230|EC-231)$/.test(x.des)){ for(j=0;j<q;j++) pesos.push({nm:nm,kg:null}); }
-    else if(x.f==='espia'||x.f==='espiaS') esp+=q*(/^[CG]/.test(ref)?2:1);
+    else if(x.f==='tensor'&&x.des==='EC-219'){ var kgp=/^VI/.test(ref)?300:/^V/.test(ref)?200:/^(IV|II(?!I))/.test(ref)?480:400; for(j=0;j<q;j++) pesos.push({nm:nm,kg:kgp,x:x}); }
+    else if(x.f==='tensor'&&/^(EC-230|EC-231)$/.test(x.des)){ for(j=0;j<q;j++) pesos.push({nm:nm,kg:null,x:x}); }
+    else if(x.f==='espia'||x.f==='espiaS') { esp+=q; esps.push({nm:nm,q:q,des:x.des,m:ref.charAt(0).toUpperCase()}); }
     else if(x.f==='estr'||x.f==='secc'||x.f==='postoA'){ var ta=x.des==='C-942', pa=x.f==='postoA', II=pa&&/^II(?!I)/.test(ref), III=pa&&/^III/.test(ref);
-        if(x.f!=='secc'&&!II){ var t2=ta||III; sec.PS+=(t2?50:10)*q; sec.SC2+=(t2?34:17)*q*qs; } if(x.f==='secc'||(pa&&!II)){ sec.PS+=150*q; sec.SC2+=10*q*qs; sec.SC3+=34*q*qs; } sec.n++; sec.nm.push(nm);
-        if(pa){ var tk=TRAFOKG['100']; ex.push(Object.assign({kind:'equip',nome:nm,PT:tk[0]*K,SC4:tk[1]*75*qs*K},{topo:2.9})); li('Transformador de alimentação · '+nm,tk[0],0,0,tk[1]*75*qs,'topo − 2,90','peso típico de 100 kVA (confirmar)',true); } }
-    else if(x.f==='ta'){ var tk2=TRAFOKG['100']; for(j=0;j<q;j++){ ex.push(Object.assign({kind:'equip',nome:nm,PT:tk2[0]*K,SC4:tk2[1]*75*qs*K},alt(x,2.9))); li('Transformador de alimentação · '+nm,tk2[0],0,0,tk2[1]*75*qs,hT(x,'2,90'),'peso típico de 100 kVA (confirmar)',true); } }
-    else if(x.f==='tt'||x.f==='postoT'){ for(j=0;j<q;j++){ ex.push(Object.assign({kind:'equip',nome:nm,PT:130*K,SC4:25*qs*K},alt(x,1.5))); li('Transformador de tensão · '+nm,130,0,0,25*qs,hT(x,'1,50'),'peso estimado (confirmar)',true); } }
-    else if(x.f==='fiso'){ for(j=0;j<q;j++){ ex.push({kind:'generico',nome:nm,W:{W1:60*K}}); li('Feeder isolado · '+nm,60,0,0,0,'','peso estimado (confirmar)',true); } }
+        if(x.f!=='secc'&&!II){ var t2=ta||III; sec.PS+=(t2?50:10)*q; sec.SC2+=(t2?34:17)*q*qs; } if(x.f==='secc'||(pa&&!II)){ sec.PS+=150*q; sec.SC2+=10*q*qs; sec.SC3+=34*q*qs; } sec.n++; sec.nm.push(nm); if(x.h!=null&&(sec.h==null||x.f==='secc')) sec.h=x.h; sec.x=sec.x&&x.f!=='secc'?sec.x:x;
+        if(pa){ var tk=[kg(x,720),TRAFOKG['100'][1]]; ex.push(Object.assign({kind:'equip',nome:nm,PT:tk[0]*K,SC4:tk[1]*75*qs*K},{topo:2.9})); li('Transformador de alimentação · '+nm,tk[0],0,0,tk[1]*75*qs,'topo − 2,90',npe(x,'peso típico de 100 kVA (confirmar)'),true); pes(x); } }
+    else if(x.f==='ta'){ var tk2=[kg(x,720),TRAFOKG['100'][1]]; for(j=0;j<q;j++){ ex.push(Object.assign({kind:'equip',nome:nm,PT:tk2[0]*K,SC4:tk2[1]*75*qs*K},alt(x,2.9))); li('Transformador de alimentação · '+nm,tk2[0],0,0,tk2[1]*75*qs,hT(x,'2,90'),npe(x,'peso típico de 100 kVA (confirmar)'),true); pes(x); } }
+    else if(x.f==='tt'||x.f==='postoT'){ for(j=0;j<q;j++){ ex.push(Object.assign({kind:'equip',nome:nm,PT:kg(x,130)*K,SC4:25*qs*K},alt(x,1.5))); li('Transformador de tensão · '+nm,kg(x,130),0,0,25*qs,hT(x,'1,50'),npe(x,'peso estimado (confirmar)'),true); pes(x); } }
+    else if(x.f==='fiso'){ for(j=0;j<q;j++){ ex.push({kind:'generico',nome:nm,W:{W1:kg(x,60)*K}}); li('Feeder isolado · '+nm,kg(x,60),0,0,0,'—',npe(x,'peso estimado (confirmar)'),true); pes(x); } }
     else if(x.f==='iso'){ for(j=0;j<q;j++){ sec.PS+=iso[0]; sec.SC2+=iso[1]*qs; sec.SC3+=iso[1]*qs; } sec.n++; sec.nm.push(nm); }
   });
-  if(sec.n){ ex.push({kind:'equip',nome:sec.nm.join(' + '),PS:sec.PS*K,SC2:sec.SC2*K,SC3:sec.SC3*K}); li('Seccionador e estrutura · '+sec.nm.join(' + '),sec.PS,0,sec.SC2,sec.SC3,'topo','Tabela 8'); }
+  cur=sec.x||null; if(sec.n){ ex.push({kind:'equip',Hq:sec.h!=null?sec.h-d.niv:0,nome:sec.nm.join(' + '),PS:sec.PS*K,SC2:sec.SC2*K,SC3:sec.SC3*K}); li('Seccionador e estrutura · '+sec.nm.join(' + '),sec.PS,0,sec.SC2,sec.SC3,sec.h!=null?sec.h:'topo','Tabela 8'); }
   /* contrapesos sem amarração escrita: a tensão é 5 vezes o peso (cadernal 1:5) */
-  var comp=am.filter(function(a){return a.comp;}); pesos.forEach(function(p,k){ if(comp[k]){ if(p.kg) comp[k].kg=p.kg; } else { var kg=p.kg||(T.fc+T.cs)/5; am.push({nm:p.nm,T:kg*5,kg:kg,h:6.3,top:null,C:1,w:1.3,p:1.6,tx:'compensada',comp:true}); } });
+  var comp=am.filter(function(a){return a.comp;}); pesos.forEach(function(p,k){ if(comp[k]){ if(p.kg) comp[k].kg=p.kg; } else { var kgc=p.kg||(T.fc+T.cs)/5; am.push({nm:p.nm,T:kgc*5,kg:kgc,x:p.x,h:p.x.h!=null?p.x.h:6.3,top:null,C:1,w:1.3,p:1.6,tx:'compensada',comp:true}); } });
   /* espias: com pelo menos uma, contam todas as amarrações como espiadas; o utilizador troca linha a linha */
   am.sort(function(a,b){return b.T-a.T;}).forEach(function(a,k){ a.k=a.nm+'#'+k; a.f=(d.esp||{})[a.k]; });
-  am.forEach(function(a){ var e=a.f===1||(a.f!==0&&esp>0), dv=e&&a.f!==1&&am.length>esp; var tg=(a.C?d.i/v:0)+(curva?v/2*curva:0), A1=a.T*tg, A3=a.w*v/2*qs+iso[1]*qs, PA=a.p*v/2+iso[0], PQ=a.comp?(a.kg||a.T/5):0, o={kind:'amarracao',nome:a.nm,espiada:e,A1:A1*K,A3:A3*K,A7:a.T*K,A8:e?0:a.T*K,PA:PA*K,PQ:PQ*K};
+  am.forEach(function(a){ var e=a.f===1||(a.f!==0&&esp>0); cur=a.x||null; if(e) Tesp+=a.T; else Tliv+=a.T; var tg=(a.C?d.i/v:0)+(curva?v/2*curva:0), A1=a.T*tg, A3=a.w*v/2*qs+iso[1]*qs, PA=a.p*v/2+iso[0], PQ=a.comp?(a.kg||a.T/5):0, o={kind:'amarracao',nome:a.nm,espiada:e,A1:A1*K,A3:A3*K,A7:a.T*K,A8:e?0:a.T*K,PA:PA*K,PQ:PQ*K};
     if(a.h!=null) o.H9=a.h-d.niv; else o.topo=a.top;
-    ex.push(o); li('Amarração de '+a.tx+' · '+a.nm,PA+PQ+(e?a.T:0),A1,A3,e?0:a.T,a.h!=null?a.h:'topo − '+String(a.top.toFixed(2)).replace('.',','),Math.round(a.T)+' kgf, '+(e?'espiada: a espia segura a força e carrega o poste para baixo'+(dv?' (há '+esp+(esp===1?' espia':' espias')+' para '+am.length+' amarrações: confirmar)':''):'sem espia: o poste aguenta a força toda'),dv); L[L.length-1].am=a.k; L[L.length-1].esp=e?1:0; });
+    ex.push(o); li('Amarração de '+a.tx+' · '+a.nm,PA+PQ+(e?a.T:0),A1,A3,e?0:a.T,a.h!=null?a.h:'topo − '+String(a.top.toFixed(2)).replace('.',','),Math.round(a.T)+' kgf, '+(e?'espiada: a espia segura a força e carrega o poste para baixo':'sem espia: o poste aguenta a força toda')); L[L.length-1].am=a.k; L[L.length-1].esp=e?1:0; });
   if(esp>0&&!am.length) fora.push(esp+(esp===1?' espia':' espias')+' sem amarração');
-  return {ex:ex,L:L,fora:fora};
+  /* E-6189: a espia escolhe-se pela soma das forças amarradas. Varão: A até 2500, B até 4900, C (dupla) até 7000 kgf. Cabo: F até 4900, G (dupla) até 7000. */
+  var CAP={A:2500,B:4900,C:7000,F:4900,G:7000}, ST=Tesp||Tliv, espia=null;
+  if(am.length){ var pede=ST<=2500?'A':ST<=4900?'B':ST<=7000?'C':null, cab=ST<=4900?'F':ST<=7000?'G':null, cap=0, sabe=esps.length>0; esps.forEach(function(e){ if(e.des==='E-6189'&&CAP[e.m]) cap+=CAP[e.m]*e.q; else sabe=false; });
+    espia={T:Math.round(ST),pede:pede,cabo:cab,tem:esps.map(function(e){return e.nm+(e.q>1?' (×'+e.q+')':'');}).join(' + '),cap:sabe?cap:null,ok:Tesp&&sabe?cap>=Tesp-1:null,livre:!Tesp}; }
+  return {ex:ex,L:L,fora:fora,espia:espia};
 }
 /* Recolhe as consolas do poste (a ativa, ou todas as do grupo) e chama o motor. */
 function calcularPoste(c){
@@ -2845,7 +2851,7 @@ function postePj(c,d){
   try{ out.svg=posteSvg(usa); out.planta=plantaSvg(usa); }catch(err){}
   var alt=num(d.alt); if(alt!=null&&!isNaN(alt)&&res.Hmin+res.enc-alt>0.05) out.aviso='poste de '+fmt(alt,2)+' m: o mínimo para a fixação mais alta é '+fmt(res.Hmin+res.enc,2)+' m';
   out.cf=Math.round(res.ver.ftp*100/3)*3; out.ftp=Math.round(res.ver.ftp*1000)/10; out.esp=res.ver.esp;
-  if(usa.eq){ out.eqL=usa.eq.L; out.eqFora=usa.eq.fora; }
+  if(usa.eq){ out.eqL=usa.eq.L; out.eqFora=usa.eq.fora; out.espia=usa.eq.espia; if(out.espia&&out.espia.ok===false) out.nok.push({desc:'Espia '+out.espia.tem+' curta para a força amarrada',valor:out.espia.T+' kgf',lim:'≤ '+out.espia.cap+' kgf'}); }
   if(!res.pOk) out.nok.push({desc:'Perfil não verifica (cálculo do poste)',valor:'—',lim:'—'});
   if(out.nok.length) out.estado='nok';
   return out;
