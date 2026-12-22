@@ -1159,7 +1159,8 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
 <div id="toast" role="status"></div>
 
 <script src="xlsx.full.min.js"></script>
-<script src="reorcamento.js?v=20261222b"></script>
+<script src="reorcamento.js?v=20261222c"></script>
+<script src="materiais-conta.js?v=20261222c"></script>
 <script>const CAT={"f":[],"r":[]};const EXTRA=[];</script>
 <script>
 /* Controlo de materiais — Catenária */
@@ -4269,7 +4270,7 @@ function validaForm(){
       '<button data-add="med" data-i="'+i+'">Juntar à medição</button>']);
     if(!num(it.qt)&&!(MF.tipo==='neEdit'&&it.i>=0&&ST.ne[it.i]&&ST.ne[it.i].anul))av.push(['a','Linha '+(i+1)+' sem quantidade.','']);
     if(ne&&art){
-      var tot=s.qne+num(it.qt), prev=art._qca||0;
+      var tot=s.qne-(MF.tipo==='neEdit'&&it.i>=0&&ST.ne[it.i]?num(ST.ne[it.i].qt):0)+num(it.qt), prev=art._qca||0;   /* a própria linha já está no encomendado */
       if(prev>0&&tot>prev+1e-9)av.push(['a','Linha '+(i+1)+': ficas com <b>'+q(tot)+'</b> encomendado para <b>'+q(prev)+'</b> previstos ('+q(tot-prev)+' a mais).','']);
     }
     if(!ne){
@@ -4475,7 +4476,7 @@ function verDoc(d){
   d.itens.forEach(function(it,i){
     var v=num(it.qt)*num(it.pu); t+=v;
     h+='<tr><td class="n">'+(i+1)+'</td><td class="mono">'+esc(it.cod||'')+'</td>'+
-       '<td>'+esc(it.des||'')+(it.sap?'<br><span style="color:var(--muted);font-family:var(--mono);font-size:10.5px">'+esc(it.sap)+'</span>':'')+'</td>'+
+       '<td>'+esc(it.des||'')+(it.sap?'<br><span style="color:var(--muted);font-family:var(--mono);font-size:10.5px">'+esc(it.sap)+'</span>':'')+(it.va&&window.tubTxt?'<br><span style="font-size:11.5px">'+esc(tubTxt(it.va))+'</span>':'')+'</td>'+
        '<td>'+esc(it.un||'')+'</td><td class="n">'+q(num(it.qt))+'</td>'+
        '<td class="n">'+(num(it.pu)?nf2.format(num(it.pu)):'')+'</td>'+
        '<td class="n">'+(v?nf2.format(v):'')+'</td>'+
@@ -4513,7 +4514,7 @@ function docDaNE(k){
          ['Nº MC',b.mc],['Previsão de chegada',dstr(b.prev)],['Documento',b.doc]],
     rec:true,
     itens:idx.map(function(i){ var r=ST.ne[i], c=look(r.cod);
-      return {cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',un:(function(){var a2=null;ST.med.forEach(function(x){if(!a2&&keyOf(x.cod||x.des)===keyOf(r.cod))a2=x});return a2?a2.un:''})(),
+      return {cod:r.cod,des:c?c.des:(r.des||''),sap:c?c.sap:'',va:r.va,un:r.va?'m':(function(){var a2=null;ST.med.forEach(function(x){if(!a2&&keyOf(x.cod||x.des)===keyOf(r.cod))a2=x});return a2?a2.un:''})(),
         qt:r.qt,pu:r.pu,rec:r._rec} }),
     rodape:[['Condições de pagamento',b.pag],['Observações',b.obs]],
     exp:function(){ exportarNEdoc(k) },editar:function(){ abreNE(k) }});
@@ -4527,7 +4528,7 @@ function exportarNEdoc(k){
          ['Pos','Código IP','Nomenclatura','Designação','Quantidade','Preço unit. (€)','Valor (€)','Qt. recebida','Observações']];
   var t=0;
   idx.forEach(function(i,n){ var r=ST.ne[i], c=look(r.cod), v=num(r.qt)*num(r.pu); t+=v;
-    A.push([n+1,r.cod,c?c.sap:'',c?c.des:(r.des||''),num(r.qt)||null,num(r.pu)||null,+v.toFixed(2)||null,r._rec||null,r.obs||'']) });
+    A.push([n+1,r.cod,c?c.sap:'',c?c.des:(r.des||''),num(r.qt)||null,num(r.pu)||null,+v.toFixed(2)||null,r._rec||null,[r.va&&window.tubTxt?tubTxt(r.va):'',r.obs].filter(Boolean).join(' · ')]) });
   A.push([]); A.push(['','','','TOTAL','','',+t.toFixed(2)]);
   var ws=XLSX.utils.aoa_to_sheet(A);
   ws['!cols']=[{wch:6},{wch:14},{wch:14},{wch:52},{wch:12},{wch:15},{wch:14},{wch:13},{wch:44}];
@@ -10002,7 +10003,10 @@ sincNaoPrevistos=function(){
     if(a.destino==='Assumir o custo')eur+=surplus*pc;
     if(eur>0.005)cred.push({k:k,a:a,eur:eur,livre:livre,sur:surplus}) });
   cred.forEach(function(c){ ativos[c.k]=1;
-    var nome=catVerbaDe({des:c.a.des,fam:famDe(c.a)}), v=verbaDestino(nome), p=puOrc(v)||1;
+    /* cada custo libertado vive numa só verba: sem livro de peças fica onde estava; se a família muda, sai da verba antiga */
+    var ja=ST.med.filter(function(b){ return b.reserva&&(b.lanc||[]).some(function(x){ return x.autoDe===c.k }) });
+    var v=(!ITEMS.length&&ja.length)?ja[0]:verbaDestino(catVerbaDe({des:c.a.des,fam:famDe(c.a)})), p=puOrc(v)||1;
+    ja.forEach(function(b){ if(b!==v){ b.lanc=b.lanc.filter(function(x){ return x.autoDe!==c.k }); m=true } });
     var l=null; (v.lanc||[]).forEach(function(x){ if(x.autoDe===c.k)l=x });
     var just='Reorçamento: '+(c.a.des||c.a.cod)+' — '+(c.livre>0?q(c.livre)+' un não compradas':'')+((c.a.destino==='Assumir o custo'&&c.sur>0)?(c.livre>0?' + ':'')+q(c.sur)+' un compradas, custo assumido':'');
     if(!l){ l={f:faseAberta(),_fase:faseAberta(),mot:'Libertado de '+(c.a.cod||c.a.des),qt:0,pu:p,vig:true,just:just,doc:'',data:'',src:'',autoDe:c.k}; v.lanc=v.lanc||[]; v.lanc.push(l); m=true }
@@ -10646,11 +10650,11 @@ function unDe(cod){ var a=null; ST.med.forEach(function(x){ if(!a&&keyOf(x.cod||
 function neDocMF(){ var c=MF.cab||{};
   var L=(MF.itens||[]).filter(function(it){ return it.cod||it.des }).map(function(it){ var r=it.i>=0?ST.ne[it.i]:null; return {it:it,r:r,m:(r&&r.mont)||''} });
   var IT=[];
-  if(!L.some(function(x){ return x.m }))L.forEach(function(x){ var k=look(x.it.cod); IT.push({cod:x.it.cod,des:x.it.des||(k?k.des:''),sap:k?k.sap:'',un:unDe(x.it.cod),qt:x.it.qt,pu:x.it.pu,rec:x.r?x.r._rec:0}) });
+  if(!L.some(function(x){ return x.m }))L.forEach(function(x){ var k=look(x.it.cod); IT.push({cod:x.it.cod,des:x.it.des||(k?k.des:''),sap:k?k.sap:'',va:x.it.va,un:x.it.va||(x.r&&x.r.va)?'m':unDe(x.it.cod),qt:x.it.qt,pu:x.it.pu,rec:x.r?x.r._rec:0}) });
   else { var G=[], porM={}; L.forEach(function(x){ if(!porM[x.m]){ porM[x.m]=[]; G.push(x.m) } porM[x.m].push(x) }); G.sort(function(a,b){ return (a?0:1)-(b?0:1) });
     G.forEach(function(m){ var X=porM[m], R=X.map(function(x){ return x.r }).filter(Boolean), md=CMP.med&&CMP.med.M[m], kt=m&&R[0]&&/kit ([\d.,]+) €\/mont/.exec(R[0].obs||''), cp=m&&R.length?montRecebidas(R):null;
       IT.push({g:true,semV:true,un:m?'mont.':'',qt:m&&R[0]?num(R[0].montN):0,pu:0,cod:m,des:m?((md&&md.d)||'Montagem'):'Peças avulsas',sap:m?[kt?'kit '+kt[1]+' €/montagem':'',cp?(cp.n>=cp.N-1e-9?'✓ todas recebidas':(q(cp.n)||'0')+' de '+q(cp.N)+' completas'):''].filter(Boolean).join(' · '):''});
-      X.forEach(function(x){ var k=look(x.it.cod); IT.push({sub:true,cod:x.it.cod,des:x.it.des||(k?k.des:''),sap:k?k.sap:'',un:unDe(x.it.cod),qt:x.it.qt,pu:x.it.pu,rec:x.r?x.r._rec:0}) }) }) }
+      X.forEach(function(x){ var k=look(x.it.cod); IT.push({sub:true,cod:x.it.cod,des:x.it.des||(k?k.des:''),sap:k?k.sap:'',va:x.it.va,un:x.it.va||(x.r&&x.r.va)?'m':unDe(x.it.cod),qt:x.it.qt,pu:x.it.pu,rec:x.r?x.r._rec:0}) }) }) }
   return {titulo:'Nota de encomenda '+(c.ne||''),tipo:'Nota de encomenda',num:c.ne||'(sem número)',data:c.data,
     cab:[['Obra',(ST.obra||'')+' · '+(ST.nome||'')],['Fornecedor',c.forn],['Tipo',c.tipo],['Nº MC',c.mc],['Previsão de chegada',c.prev]],
     rec:IT.some(function(x){ return num(x.rec)>0 }),itens:IT,rodape:[['Condições de pagamento',c.pag]],exp:function(){ exportarNEdoc(MF.k) }} }
@@ -11439,6 +11443,82 @@ var _r=renderOC; renderOC=function(){ var box=$('#ocBox'); if(!box)return; if(OA
   d.querySelectorAll('[data-oav]').forEach(function(b){ b.onclick=function(){ OA.vis=!!b.dataset.oav; renderOC() } }) };
 window.__oa={dados:dados,assin:assin,parLivro:parLivro,OA:OA};
 })();
+
+/* ===== Tubos nas notas de encomenda e nas guias: compram-se à vara, contam ao metro =====
+   Escreve-se n.º de varas × metros × preço da vara; a linha fica guardada em metros (qt) e €/m (pu), com va={n,m,p} */
+var PRECOH={}, PRECOH_OK=null;
+/* último preço conhecido de cada peça, por código IP (histórico de propostas e, sem ele, a tabela de preços) */
+function carregaPrecosH(){ if(PRECOH_OK)return PRECOH_OK; if(typeof sb==='undefined')return Promise.resolve(PRECOH);
+  var todas=async function(t,c,f){ var L=[], i=0; for(;;){ var r=await f(sb.from(t).select(c)).range(i,i+999); if(r.error)throw r.error; L=L.concat(r.data||[]); if((r.data||[]).length<1000||i>20000)return L; i+=1000 } };
+  PRECOH_OK=(async function(){ try{
+    var a=await todas('pecas_preco','cod_ip,preco_novo,preco_ccs,data_cotacao,fornecedor',function(q){ return q.not('cod_ip','is',null).order('id') }), b=await todas('precos_fornecedor','cod_ip,preco,data,fornecedor',function(q){ return q.not('cod_ip','is',null).gt('preco',0).order('data',{ascending:true,nullsFirst:true}).order('id') }), P={};
+    a.forEach(function(x){ var v=num(x.preco_novo)||num(x.preco_ccs); if(v)P[keyOf(x.cod_ip)]={pu:v,data:x.data_cotacao||'',forn:x.fornecedor||''} });
+    b.forEach(function(x){ P[keyOf(x.cod_ip)]={pu:num(x.preco),data:x.data||'',forn:x.fornecedor||''} }); PRECOH=P }catch(e){ console.warn('histórico de preços',e); PRECOH_OK=null } return PRECOH })(); return PRECOH_OK }
+(function(){
+var C=window.MatConta; if(!C)return;
+function cod(it){ var x=it&&it.cod?look(it.cod):null; return (x&&x.cod)||(it&&it.cod)||'' }
+function ehTubo(it){ return !!C.vara(cod(it)) }
+function ar(v,d){ var f=Math.pow(10,d); return Math.round(v*f)/f }
+function tx(v){ return String(v).replace('.',',') }
+function ehNE(){ return MF.tipo==='ne'||MF.tipo==='neEdit' }
+function linhaReal(it){ return it.i>=0?(ehNE()?ST.ne:ST.gr)[it.i]:null }
+/* linha antiga escrita à vara: o preço é muito maior do que o preço ao metro do histórico */
+function velha(it){ var r=linhaReal(it); if(!ehNE()||!r||r.va||it.va||!ehTubo(it))return 0; var h=PRECOH[keyOf(cod(it))]; return h?C.aVara(cod(it),r.pu,h.pu):0 }
+function passa(it){ var v=it.va, n=num(v.n), m=num(v.m); if(!(n>0)||!(m>0))return; it.qt=tx(ar(n*m,3)); if(ehNE()&&num(v.p)>0)it.pu=tx(ar(num(v.p)/m,6)) }
+/* os tubos da guia seguem a NE: se a NE ainda está à vara, a guia também */
+function neDaGuia(it){ var r=null; if(MF.cab.ne)ST.ne.forEach(function(x){ if(!r&&norm(x.ne)===norm(MF.cab.ne)&&keyOf(x.cod)===keyOf(it.cod))r=x }); return r }
+function pinta(i){ var it=MF.itens[i], inQ=document.querySelector('#mItens input[data-i="'+i+'"][data-k="qt"]'); if(!inQ)return; var tr=inQ.closest('tr'), tb=tr.parentNode, d=tb.querySelector('tr.tubE[data-ti="'+i+'"]');
+  if(!ehTubo(it)){ if(d)d.remove(); return } if(d&&!it._reTub)return; it._reTub=0; var r=linhaReal(it), w=velha(it), gn=ehNE()?null:neDaGuia(it);
+  if(d)d.remove(); if(!it.va&&r&&r.va&&Math.abs(num(r.va.n)*num(r.va.m)-num(it.qt))<0.01)it.va={n:tx(r.va.n),m:tx(r.va.m),p:r.va.p?tx(r.va.p):''};
+  if(!it.va)it.va0={n:'',m:gn&&gn.va?tx(gn.va.m):'',p:''}; var v=it.va||it.va0;
+  d=document.createElement('tr'); d.className='tubE'; d.dataset.ti=i; var td=document.createElement('td'), bx=document.createElement('div'); td.colSpan=tr.children.length; td.style.cssText='white-space:normal;max-width:none;border-top:0;padding-top:0'; bx.className='tubB'; td.appendChild(bx); d.appendChild(td); tr.style.borderBottom='0'; tb.insertBefore(d,tr.nextSibling);
+  if(w){ bx.innerHTML='<span class="chip wait">está à vara</span><span>'+esc(tx(num(it.qt)))+' varas a '+eurz(num(it.pu))+' €</span><button type="button" data-tubc>Passar a metros</button>';
+    bx.querySelector('[data-tubc]').onclick=function(){ it.va={n:tx(num(it.qt)),m:'',p:tx(num(it.pu)),conv:1}; it._reTub=1; pinta(i); var e=document.querySelector('#mItens tr.tubE[data-ti="'+i+'"] [data-tub=m]'); if(e)e.focus() }; return }
+  if(gn&&!gn.va&&velhaNE(gn)){ bx.innerHTML='<span class="chip wait">à vara</span><span>A NE '+esc(gn.ne)+' ainda está à vara: escreve aqui o n.º de varas. Quando passares a NE a metros, esta guia vai atrás.</span>'; return }
+  var c=function(k,w,a,b){ return '<label>'+a+'<input class="n" inputmode="decimal" data-tub="'+k+'" value="'+esc(v[k]||'')+'" style="width:'+w+'px">'+(b||'')+'</label>' };
+  bx.innerHTML=c('n',60,'','varas')+c('m',50,'×','m')+(ehNE()?c('p',74,'a','€ a vara'):'')+'<span data-tubr></span>';
+  bx.querySelectorAll('[data-tub]').forEach(function(e){ e.addEventListener('input',function(){ if(!it.va)it.va=it.va0; it.va[e.dataset.tub]=e.value; passa(it); if(!it.livre&&!ehNE())it.sel=!!num(it.qt); mostra(i); validaForm() }) }); mostra(i) }
+function mostra(i){ var it=MF.itens[i]; ['qt','pu'].forEach(function(k){ var e=document.querySelector('#mItens input[data-i="'+i+'"][data-k="'+k+'"]'); if(e&&e!==document.activeElement&&it.va&&num(it.va.n)>0)e.value=it[k]==null?'':it[k] });
+  var s=document.querySelector('#mItens input[data-i="'+i+'"][data-k="qt"]'); s=s&&document.querySelector('#mItens tr.tubE[data-ti="'+i+'"] [data-tubr]'); if(s)s.innerHTML=it.va&&num(it.va.n)>0?'= <b style="color:var(--ink)">'+esc(tx(num(it.qt)))+' m</b>'+(ehNE()&&num(it.pu)?' a <b style="color:var(--ink)">'+esc(tx(ar(num(it.pu),2)))+' €/m</b>':''):'fica guardado em metros' }
+function velhaNE(r){ if(!r||r.va||r.anul)return 0; var c=(look(r.cod)||r).cod, h=C.vara(c)?PRECOH[keyOf(c)]:null; return h?C.aVara(c,r.pu,h.pu):0 }
+/* preço que não chega para ter a certeza: mostra-se sem comprimento, para o utilizador dizer */
+function duvida(r){ if(!r||r.va||r.anul)return false; var c=(look(r.cod)||r).cod, h=C.vara(c)?PRECOH[keyOf(c)]:null; return !!h&&num(r.pu)>h.pu*1.6&&num(r.pu)<=h.pu*2.5 }
+/* passa uma linha de NE a metros, com as guias dessa NE atrás */
+function poeMetros(x,m){ var n=num(x.qt), p=num(x.pu); x.va={n:n,m:m,p:p}; x.qt=ar(n*m,3); x.pu=ar(p/m,6); x.un='m'; guiasAtras(x,m) }
+function guiasAtras(x,m){ ST.gr.forEach(function(g){ if(!g.va&&norm(g.ne)===norm(x.ne)&&keyOf(g.cod)===keyOf(x.cod)){ g.va={n:num(g.qt),m:m}; g.qt=ar(num(g.qt)*m,3); g.un='m' } }) }
+/* aviso na lista das NE: tubos que ainda estão à vara (NE antigas ou lidas de ficheiro) */
+function aviso(){ var box=$('#twNE'); if(!box)return; var o=$('#tubAv'); if(o)o.remove(); var L=ST.ne.filter(function(r){ return velhaNE(r)||duvida(r) }); if(!L.length)return;
+  var d=document.createElement('details'); d.id='tubAv'; d.className='tubAv'; d.innerHTML='<summary><b>'+L.length+(L.length===1?' linha de tubo parece estar':' linhas de tubo parecem estar')+' à vara</b> e a medição conta ao metro. Escreve o comprimento da vara e passa a metros.</summary>'+
+   '<table class="g"><thead><tr><th>NE</th><th>Tubo</th><th class="n">Varas</th><th class="n">m por vara</th><th class="n">Preço da vara</th><th class="n">Metros</th><th class="n">€/m</th></tr></thead><tbody>'+
+   L.map(function(r,i){ var c=look(r.cod); return '<tr><td class="c">'+esc(r.ne||'')+'</td><td class="t">'+esc(r.cod)+' · '+esc(c?c.des:(r.des||''))+'</td><td class="n">'+esc(tx(num(r.qt)))+'</td><td class="n"><input class="n" inputmode="decimal" data-tm="'+i+'" placeholder="?" value="" style="width:64px"></td><td class="n">'+eurz(num(r.pu))+' €</td><td class="n" data-tq="'+i+'"></td><td class="n" data-tp="'+i+'"></td></tr>' }).join('')+
+   '</tbody></table><div class="row" style="margin-top:8px"><button class="primary" data-tok>Passar a metros</button><span>O valor das encomendas não muda. As guias destas NE passam também.</span></div>';
+  box.parentNode.insertBefore(d,box); var M=function(i){ return num(d.querySelector('[data-tm="'+i+'"]').value) }, conta=function(){ L.forEach(function(r,i){ var m=M(i); d.querySelector('[data-tq="'+i+'"]').textContent=m>0?tx(ar(num(r.qt)*m,2))+' m':''; d.querySelector('[data-tp="'+i+'"]').textContent=m>0?eurz(num(r.pu)/m)+' €':'falta o comprimento' }) };
+  d.addEventListener('input',conta); conta(); d.querySelector('[data-tok]').onclick=function(){ var n=0; L.forEach(function(r,i){ var m=M(i); if(m>0){ poeMetros(r,m); n++ } }); if(!n)return; calc(); render(); try{ nmMudou() }catch(e){} toast(n+(n===1?' linha de tubo passada':' linhas de tubo passadas')+' a metros.') } }
+var _rn=renderNE; renderNE=function(){ _rn.apply(this,arguments); try{ aviso() }catch(e){ console.warn(e) } };
+var css=document.createElement('style'); css.textContent='#mItens table.g td input[data-k=cod]{min-width:86px}#mItens table.g td input[data-k=qt]{min-width:58px}#mItens table.g td input[data-k=pu]{min-width:74px}'
+ +'.tubB{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:2px 0 8px;font-size:12.5px;color:var(--muted)}.tubB label{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}#mItens .tubB input{border:1px solid var(--line,#D5D9E0);border-radius:6px;padding:4px 6px;background:var(--sheet,#fff);color:var(--ink)}.tubB button{font-size:12.5px;padding:4px 10px}'
+ +'.tubAv{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line,#E2E5EA);border-left:3px solid #F9D115;border-radius:10px;background:var(--sheet,#fff);font-size:13px}.tubAv summary{cursor:pointer}.tubAv table{width:100%;margin-top:10px}.tubAv input{border:1px solid var(--line,#D5D9E0)!important;border-radius:6px;padding:4px 6px!important}.tubAv .row span{font-size:12px;color:var(--muted)}'; document.head.appendChild(css);
+/* na nota de encomenda vê-se o que o fornecedor recebe: varas × comprimento e preço da vara */
+window.tubTxt=function(va,sem){ return va&&num(va.n)>0?tx(num(va.n))+' varas × '+tx(num(va.m))+' m'+(num(va.p)>0&&!sem?' a '+eurz(num(va.p))+' € a vara':''):'' };
+/* o que se escreve diretamente na quantidade ou no preço são metros: as varas deixam de valer */
+document.addEventListener('input',function(ev){ var e=ev.target; if(!e||!e.dataset||e.dataset.i==null||!e.closest||!e.closest('#mItens')||(e.dataset.k!=='qt'&&e.dataset.k!=='pu'))return; var it=MF.itens[+e.dataset.i]; if(it&&it.va){ it.va=null; it._reTub=1; pinta(+e.dataset.i) } },true);
+function todos(){ if($('#modal').hidden&&!$('#mItens'))return; if(!$('#mItens')||!/^(ne|gr|neEdit|grEdit)$/.test(MF.tipo))return; MF.itens.forEach(function(it,i){ try{ pinta(i) }catch(e){ console.warn(e) } }) }
+var _v=validaForm; validaForm=function(){ _v.apply(this,arguments); todos() };
+var _di=desenhaItens; desenhaItens=function(){ _di.apply(this,arguments); todos() };
+var _dg=desenhaItensGuia; desenhaItensGuia=function(){ _dg.apply(this,arguments); todos() };
+/* ao guardar: a linha leva as varas; uma NE antiga passada a metros leva as guias dela atrás */
+var _g=guardaForm; guardaForm=function(){ var t=MF.tipo; if(!/^(ne|gr|neEdit|grEdit)$/.test(t))return _g.apply(this,arguments);
+  var ne=ehNE(), num0=norm(MF.cab[ne?'ne':'guia']), V=MF.itens.filter(function(it){ return it.va&&num(it.va.n)>0&&ehTubo(it) }).map(function(it){ return {k:keyOf(it.cod),qt:num(it.qt),va:{n:num(it.va.n),m:num(it.va.m),p:ne?num(it.va.p):0},conv:it.va.conv} });
+  var r=_g.apply(this,arguments), L=ne?ST.ne:ST.gr, m=false;
+  L.forEach(function(x){ if(norm(x[ne?'ne':'guia'])!==num0||!C.vara((look(x.cod)||x).cod))return; var j=-1; V.forEach(function(y,i){ if(j<0&&y.k===keyOf(x.cod)&&Math.abs(y.qt-num(x.qt))<1e-6)j=i });
+    if(j>=0){ var y=V.splice(j,1)[0]; x.va={n:y.va.n,m:y.va.m}; if(y.va.p)x.va.p=y.va.p; x.un='m'; m=true;
+      if(ne&&y.conv)guiasAtras(x,y.va.m) }
+    else if(x.va&&Math.abs(num(x.va.n)*num(x.va.m)-num(x.qt))>0.01){ delete x.va; m=true } });
+  if(m){ calc(); render(); try{ nmMudou() }catch(e){} } return r };
+setTimeout(carregaPrecosH,2500);
+window.__tubNE={ehTubo:ehTubo,velha:velha};
+})();
+
 
 
 })();
