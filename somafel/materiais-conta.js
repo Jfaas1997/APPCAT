@@ -44,8 +44,8 @@ function conta(d){
     x.pu=x.comQ?x.com/x.comQ:0; x.puF=x.puM||x.pu; x.fonte=x.puM?'à mão':x.pu?'compra':'';
     /* sem compra (ou comprada a 0 €, incluída noutra peça): o que falta usa o último preço do histórico e, sem ele, o do orçamento */
     /* comprada, mas com cotação mais recente: o que falta paga-se ao preço de agora */
-    if(x.fonte==='compra'&&!x.verba&&x.pre>x.comQ){ h=preco(x.cod); if(h&&n(h.pu)&&h.data&&x.cdata&&String(h.data)>x.cdata){ x.puF=n(h.pu); x.fonte='histórico'; x.pdata=h.data } }
-    if(!x.puF&&!x.verba&&x.pre>0){ h=preco(x.cod); if(h&&n(h.pu)){ x.puF=n(h.pu); x.fonte='histórico'; x.pdata=h.data } else if(x.pb){ x.puF=x.pb; x.fonte='orçamento' } }
+    if(x.fonte==='compra'&&!x.verba&&x.pre>x.comQ){ h=preco(x.cod); if(h&&n(h.pu)&&h.data&&x.cdata&&String(h.data)>x.cdata){ x.puF=n(h.pu); x.fonte='histórico'; x.pdata=h.data; x.ph=h } }
+    if(!x.puF&&!x.verba&&x.pre>0){ h=preco(x.cod); if(h&&n(h.pu)){ x.puF=n(h.pu); x.fonte='histórico'; x.pdata=h.data; x.ph=h } else if(x.pb){ x.puF=x.pb; x.fonte='orçamento' } }
     x.falta=x.verba?0:Math.max(0,x.pre-x.comQ); x.faltaV=x.falta*x.puF; x.semPreco=x.falta>1e-6&&!x.puF;
     x.monC=Math.min(x.mon,Math.max(0,x.rec-x.sai)); x.tem=x.st?Math.max(0,x.rec-x.mon-x.sai):0; x.temV=x.tem*x.pu; x.monV=x.st?x.monC*x.pu:0; x.semGuia=x.st?Math.max(0,x.mon-x.rec):0; x.cam=Math.max(0,x.comQ-x.rec);
     var de=(d.disp||{})[k]||[]; x.dest=de; x.desQ=0; x.desV=0; x.reQ=0; de.forEach(function(y){ if(y.t==='P')x.reQ+=n(y.q); else x.desQ+=n(y.q); if(y.t==='V'||y.t==='O'||y.t==='D')x.desV+=n(y.v) });

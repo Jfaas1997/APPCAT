@@ -5922,14 +5922,14 @@ function renderAna(){
       var prov=0; autoLinhas(a).forEach(function(r){ prov+=r.val });
       var cp=0, he=0, hd=0, kmA=0; (ST.ponto||[]).forEach(function(pt){ if(autoDe(pt.data)!==a)return; var m=moPorId(pt.moId); if(m)cp+=num(m.hora); he+=num(pt.extra); hd+=num(pt.deslocacao); kmA+=num(pt.km) }); cp+=kmEur(kmA);
       var ce=0; ST.pd.forEach(function(p){ if(autoDe(p.data)!==a)return; (p.eqIds||[]).forEach(function(id){ var q=eqPorId(id); if(q)ce+=num(q.custo) }) });
-      var mat=num(ST.materialAuto[a]), cus=cp+ce+mat, mg=prov-cus;
+      var lig=matLig(a), mat=matDoAuto(a), cus=cp+ce+mat, mg=prov-cus;
       h+='<tr><td>'+esc(autoLabel(a))+'</td><td class="num">'+eur(prov)+' €</td><td class="num">'+eur(cp)+' €</td><td class="num">'+eur(ce)+' €</td>'+
-         '<td class="num"><input class="num" data-mat="'+a+'" value="'+esc(mat?String(mat).replace('.',','):'')+'" style="width:90px"></td>'+
+         (lig!=null?'<td class="num" title="Material montado, pelo executado nas Medições CAT">'+eur(lig)+' €</td>':'<td class="num"><input class="num" data-mat="'+a+'" value="'+esc(mat?String(mat).replace('.',','):'')+'" style="width:90px"></td>')+
          '<td class="num"><b>'+eur(mg)+' €</b></td><td class="num">'+(prov?pct(mg/prov):'—')+'</td><td class="num">'+(he?fmtT(he):'—')+'</td><td class="num">'+(hd?fmtT(hd):'—')+'</td><td class="num" title="'+(kmA?esc(fmtT(kmA)+' km × '+String(valorKm()).replace('.',',')+' € = '+eur(kmEur(kmA))+' € (já no Pessoal)'):'')+'">'+(kmA?fmtT(kmA):'—')+'</td></tr>';
     });
-    h+='</tbody></table><div class="hint" style="margin-top:6px">Pessoal = dias de Ponto × o valor da coluna «€/hora» do Mapa de pessoal, mais os km × o valor por km (Definições da obra) (no teu Excel esse valor é o custo mensal ÷ 22, ou seja, por dia). Equipamento = custo/dia de cada equipamento associado às partes diárias do auto. O material escreves tu, a partir da app de Materiais. As horas extra e a deslocação ainda não entram no custo, só aparecem.</div>';
+    h+='</tbody></table><div class="hint" style="margin-top:6px">Pessoal = dias de Ponto × o valor da coluna «€/hora» do Mapa de pessoal, mais os km × o valor por km (Definições da obra) (no teu Excel esse valor é o custo mensal ÷ 22, ou seja, por dia). Equipamento = custo/dia de cada equipamento associado às partes diárias do auto. O material vem do que está montado nas Medições CAT; nos autos sem executado, escreves tu. As horas extra e a deslocação ainda não entram no custo, só aparecem.</div>';
   }
-  $('#anaBox').innerHTML=h;
+  $('#anaBox').innerHTML=h; matLe();
   bind('#anaBox','change',function(e){
     var t=e.target; if(!t.dataset||!t.dataset.mat)return;
     ST.materialAuto[t.dataset.mat]=num(t.value); renderAna();
@@ -6332,6 +6332,11 @@ function matAutoDe(v){
 }
 function matNum(v){ return (v===null||v===undefined||v==='')?null:num(v) }
 /* lê a folha «Materiais por auto» (ou «Materiais») de um workbook */
+/* material montado por auto: lido dos Materiais (que o recebem do executado das Medições); o valor escrito à mão só vale sem ligação */
+var MLG={v:null,ob:'',t:0};
+function matLig(a){ if(!MLG.v||!NM||!NM.ob||MLG.ob!==NM.ob.id)return null; var v=num(MLG.v[a]); return v>0?v:null }
+function matDoAuto(a){ var v=matLig(a); return v!=null?v:num((ST.materialAuto||{})[a]) }
+async function matLe(){ if(typeof sb==='undefined'||!NM||!NM.ob||(MLG.ob===NM.ob.id&&Date.now()-MLG.t<15000))return; var id=NM.ob.id; MLG.t=Date.now(); try{ var r=await sb.from('dados_apps').select('m:dados->resumo->matAuto').eq('obra_id',id).eq('app','materiais').maybeSingle(); if(r.error)return; var s=JSON.stringify(MLG.v), ob=MLG.ob; MLG.v=(r.data&&r.data.m)||null; MLG.ob=id; if((JSON.stringify(MLG.v)!==s||ob!==id)&&$('#anaBox')&&$('#anaBox').offsetParent)renderAna() }catch(e){} }
 function lerMateriais(wb){
   var out=null;
   wb.SheetNames.forEach(function(nm){
@@ -8593,7 +8598,7 @@ function nmResumoProd(){
     var cp=0, kmR=0; (ST.ponto||[]).forEach(function(pt){ if(autoDe(pt.data)!==a)return; var m=moPorId(pt.moId); if(m)cp+=num(m.hora); kmR+=num(pt.km) }); cp+=kmEur(kmR);
     var ce=0; ST.pd.forEach(function(p){ if(autoDe(p.data)!==a)return; (p.eqIds||[]).forEach(function(id){ var q=eqPorId(id); if(q)ce+=num(q.custo) }) });
     var fim=autoFimIso(a);
-    return {auto:a,rotulo:autoLabel(a),fim:fim,proveito:prov,adic:adic,pessoal:cp,equip:ce,material:num((ST.materialAuto||{})[a]),previsto:planoAteData(ST.plano||[],fim),enviado:(ST.autosEnviados||[]).some(function(e){return e.auto===a})} });
+    return {auto:a,rotulo:autoLabel(a),fim:fim,proveito:prov,adic:adic,pessoal:cp,equip:ce,material:matDoAuto(a),previsto:planoAteData(ST.plano||[],fim),enviado:(ST.autosEnviados||[]).some(function(e){return e.auto===a})} });
   /* previsão por rubrica, em euros por mês (c = contrato, a = adicionais): é a que o Reorçamento usa nos proveitos */
   var pm={}; (ST.prev||[]).forEach(function(r){ var pu=prevPu(r), k=(r.origem||'contrato')==='contrato'?'c':'a'; Object.keys(r.m||{}).forEach(function(a){ var q=num(r.m[a]); if(!q)return; var x=pm[a]=pm[a]||{c:0,a:0}; x[k]+=q*pu }) });
   return {app:'producao',diaAuto:+ST.diaAuto||20,prevMes:pm,contrato:{total:tot,executado:ex,pct:tot?ex/tot:0},origens:origens,autos:linhas,partes:(ST.pd||[]).filter(function(p){return !p.fat&&!pdAuto(p)}).length,

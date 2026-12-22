@@ -59,7 +59,7 @@ function calc(d){
   function feito(g){ var tem=bal.ate&&bv[g]!=null&&bv[g]!==''; return (tem?n(bv[g]):0)+pas.reduce(function(t,m){ return t+(tem&&m<=bal.ate?0:real(g,m)) },0) }
   /* stock: hoje + entradas − aplicado */
   var plano=reo.stk||{}, stk0=soma(mat.stk), temStk=Object.keys(plano).some(function(f){ return soma(plano[f])>0 }), stk={}, acc={}, fams={};
-  Object.keys(mat.stk||{}).concat(Object.keys(mat.nes||{}),Object.keys(enc),Object.keys(plano)).forEach(function(f){ if(f!=='Outros custos'&&f!=='Sem código')fams[f]=1 });
+  Object.keys(mat.stk||{}).concat(Object.keys(mat.nes||{}),Object.keys(enc),Object.keys(plano)).forEach(function(f){ if(f!=='Outros custos'&&f!=='Sem código'&&f!=='Destinos do material')fams[f]=1 });
   /* no mês em curso o stock de hoje já não tem o que se aplicou: só desconta o que falta do plano do mês */
   function apl(f,m){ var v=n((plano[f]||{})[m]); return m===cur?Math.max(0,v-n(((mat.cons||{})[f]||{})[m])):v }
   Object.keys(fams).forEach(function(f){ acc[f]=n((mat.stk||{})[f]) });
