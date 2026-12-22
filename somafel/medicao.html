@@ -6599,9 +6599,17 @@ let NM_APPH='';
 async function nmAppGrava(){ try{ if(!NM.ob||!NM.ob.id||NM.livre)return; const j=nmAppPostes(); const t=JSON.stringify(Object.assign({},j,{em:''})); if(t===NM_APPH)return;
     const r=await sb.storage.from('documentos').upload(NM.ob.id+'/app/medicao.json',new Blob([JSON.stringify(j)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
     if(!r.error)NM_APPH=t }catch(e){ console.warn('app medicao',e) } }
+/* o que os Materiais precisam das Medições: material do projeto e material gasto pelo executado, por auto (mes) e mês de calendário (mc) */
+function nmLigMat(){ garanteLotes(); const N=window.nmLigacao, pc={}, tira=x=>{ if(!pc[x.cod])pc[x.cod]=[x.mn,x.sap,x.des,x.fam]; return [x.cod,x.un,x.qt] };
+  const L=N.projeto().map(tira), g=exL.glob, gasto=[]; exL.glob=true;
+  try{ const V=new Map(); for(const l of st.lotes)comLote(l,()=>{ for(const r of st.exec||[]){ const d=String(r.d||'').slice(0,10); if(/^\d{4}-\d{2}-\d{2}$/.test(d))V.set(autoDe(d)+'|'+d.slice(0,7),1) } });
+    for(const k of [...V.keys()].sort()){ const [mes,mc]=k.split('|'), a=autoIni(mes), b=autoFim(mes), de=a>mc+'-01'?a:mc+'-01', ate=b<mc+'-31'?b:mc+'-31';
+      const l=tabelaMat([ME(de,ate).m]).map(r=>N._lin(r.cod,r.u,r.v[0])).filter(x=>x.qt>0).map(tira); if(l.length)gasto.push({mes,mc,l}) } }finally{ exL.glob=g }
+  const v=N.versao(); return {ver:v?{id:v.id,nome:v.nome}:null,L,gasto,pc,sig:nmHash(JSON.stringify([v&&v.nome,L])),gsig:nmHash(JSON.stringify(gasto))} }
 function nmResumoMed(){ const ps=st.postes||[], ex=st.exec||[], s=new Set(ex.map(r=>r.p));
   const o=Object.assign({app:'medicao',postes:ps.length,executados:ps.filter(p=>s.has(p.nome)).length,linhasExec:ex.length,seg:ps.map(p=>s.has(p.nome)?'1':'0').join(''),nomes:ps.map(p=>p.nome)},nmFaltaPostes());
-  try{ if(window.__postes&&window.__postes.linhas){ const L=window.__postes.linhas(); o.postesL=L.R.map(r=>({p:r.p,ln:r.ln,pf:r.perfil,alt:r.alt,np:r.np,fn:r.fn,mont:!!r.mont})); o.postesEx=L.ex; o.postesSem=L.sem.length } }catch(e){}
+  try{ if(window.__postes&&window.__postes.linhas){ const L=window.__postes.linhas(); o.postesL=L.R.map(r=>({p:r.p,ln:r.ln,pf:r.perfil,alt:r.alt,np:r.np,fn:r.fn,mont:!!r.mont,d:r.dm||''})); o.postesEx=L.ex; o.postesSem=L.sem.length } }catch(e){}
+  try{ o.lig=nmLigMat(); o.lig.gsig=nmHash(o.lig.gsig+JSON.stringify((o.postesL||[]).filter(r=>r.mont))) }catch(e){ console.warn('ligação aos materiais',e) }
   return o }
 const _guardar=guardar;
 guardar=async function(novo){
@@ -7578,7 +7586,7 @@ window.nmMapaDesenhos=function(o){ try{ DWMAP=(o&&typeof o==='object')?o:{} }cat
 function nmAvisoSemBase(){
   try{ let a=document.getElementById('nmSemBase'); const vazio=!(BASE&&BASE.d&&BASE.d.length);
     if(!vazio){ if(a)a.remove(); return }
-    if(!a){ a=document.createElement('div'); a.id='nmSemBase'; a.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:90;max-width:640px;background:var(--ink,#2B3038);color:var(--sheet,#fff);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.3)'; document.body.appendChild(a) }
+    if(!a){ a=document.createElement('div'); a.id='nmSemBase'; a.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:90;max-width:640px;background:var(--ink,#2B3038);color:var(--sheet,#fff);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.3)'; document.body.appendChild(a) }
     if(!a.dataset.ok)a.dataset.ok='1', a.innerHTML='<b>Sem base de dados.</b> A base não vem dentro da app: lê-se de <span style="font-family:monospace">Base de dados\\Base_de_dados_catenaria.xlsx</span>. Abra a app pela Somafel Catenária (e autorize a pasta das obras) ou use Base de dados › Importar.' }catch(e){} }
 setInterval(nmAvisoSemBase,1500);
 
@@ -7741,7 +7749,7 @@ async function nmCarregaBase(dl){
 nmAvisoSemBase=function(){
   try{ let a=document.getElementById('nmSemBase'); const vazio=!(BASE&&BASE.d&&BASE.d.length);
     if(!vazio){ if(a)a.remove(); return }
-    if(!a){ a=document.createElement('div'); a.id='nmSemBase'; a.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:90;max-width:640px;background:var(--ink,#2B3038);color:var(--sheet,#fff);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.3)'; document.body.appendChild(a) }
+    if(!a){ a=document.createElement('div'); a.id='nmSemBase'; a.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:90;max-width:640px;background:var(--ink,#2B3038);color:var(--sheet,#fff);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.3)'; document.body.appendChild(a) }
     if(!a.dataset.ok)a.dataset.ok='1', a.innerHTML='<b>Sem base de dados.</b> O administrador tem de carregar a base IP em <b>Definições › Bases de dados</b>.' }catch(e){} };
 async function nmCarregaBaseIP(){ nmDiz('A base IP é substituída pelo administrador em <b>Definições › Bases de dados</b>.') }
 /* Importar base: o Excel traz a base COM as alterações. Compara-se com a base IP e a diferença fica como alterações desta obra. */
@@ -7825,7 +7833,9 @@ async function nmArranque(){
   else if(!NM.soLeitura&&rasc&&rasc.dirty&&rasc.base!==NM.versao){ await nmDiz('Havia um rascunho antigo neste aparelho, mas os dados no servidor já mudaram desde então. Ficou de lado.') }
   if(!d&&!NM.soLeitura)toast('Obra nova. Comece do zero ou importe um Excel («Abrir»).',5000);
   nmUi(); nmFlush(); document.title='Medição · '+NM.ob.cc;
-  setTimeout(()=>{ nmEcraFim(); NM.pronto=true; if(!NM.soLeitura)nmImportaExecutado() },60) }
+  setTimeout(()=>{ nmEcraFim(); NM.pronto=true; if(!NM.soLeitura){ nmImportaExecutado();
+    /* medição gravada antes de existir a ligação ao stock: grava uma vez, para os Materiais a receberem */
+    if(d&&d.dados&&!(d.dados.resumo&&d.dados.resumo.lig))setTimeout(async()=>{ if(NM.gravando||NM.conflito||DIRTY||!baseOk())return; NM.gravando=true; try{ await nmGravaOnline(false) }catch(e){} NM.gravando=false; nmInd() },2500) } },60) }
 /* executado registado no telemóvel e já validado na Central (tabela execucoes): entra aqui uma vez */
 async function nmImportaExecutado(){ try{
   const r=await sb.from('execucoes').select('id,estrutura,elemento,q_proj,pct,data').eq('obra_id',NM.ob.id).eq('estado','validado').is('medicao_em',null).limit(3000);
@@ -8918,19 +8928,20 @@ function linhas(){ const R=[], sem=[], ex=[];
     const L=nxPostesL(d); let algum=false;
     L.forEach((x,i)=>{ if(x.ex){ ex.push(p.nome); algum=true; return } const pf=String(x.perfil||'').trim(); if(!pf){ if(x.id==='pri')sem.push(p.nome); return } algum=true;
       const pr=x.id==='pri', fn=pr?(x.fn==='pos'?'Postalete sobrelevado':'Principal'):nxFnT(x.fn), np=+x.nperf>1?2:1;
-      let mont=false; try{ mont=nxLinhaEx(p,L,i) }catch(e){}
-      R.push({p:p.nome,pid:p.id,ln:x.id,perfil:nxPerfilN(pf),alt:n2(x.alt),altT:String(x.alt||'').trim(),fn,pr,np,mont}) }) }
+      let mont=false, dm=''; try{ mont=nxLinhaEx(p,L,i); if(mont){ const k=nxChL(L[i]), E=(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k), pp=E.filter(r=>r.ln===x.id); dm=(pp.length?pp:E).reduce((m,r)=>String(r.d||'')>m?String(r.d):m,'') } }catch(e){}
+      R.push({p:p.nome,pid:p.id,ln:x.id,perfil:nxPerfilN(pf),alt:n2(x.alt),altT:String(x.alt||'').trim(),fn,pr,np,mont,dm}) }) }
   return {R,sem:[...new Set(sem)],ex:[...new Set(ex)]} }
 const chave=r=>r.perfil+'|'+(r.alt==null?'':f2(r.alt));
-/* compra: encomendado e recebido vêm dos Materiais (NE e guias com o código «POSTE perfil altura»); reparte-se pelos postes por ordem */
+/* compra: encomendado e recebido vêm dos Materiais (NE e guias com o código «PST.perfil.altura»); reparte-se pelos postes por ordem */
 const MATP={d:null,lendo:false,erro:''};
 async function leMatP(){ if(MATP.lendo||MATP.d)return; if(typeof NM==='undefined'||!NM.ob||!NM.ob.id||typeof sb==='undefined'){ MATP.erro='sem obra'; return }
   MATP.lendo=true; try{ const r=await sb.from('dados_apps').select('p:dados->resumo->postes').eq('obra_id',NM.ob.id).eq('app','materiais').maybeSingle(); MATP.d=(r.data&&r.data.p)||{} }catch(e){ MATP.erro=String(e.message||e); MATP.d={} }
   MATP.lendo=false; if(vista==='postes')rPostesC() }
-const codP=r=>('POSTE '+r.perfil+(r.alt!=null?' '+f2(r.alt):'')).toUpperCase();
-function estMat(R){ const D=MATP.d||{}, out={}, G=new Map(); for(const r of R){ const k=codP(r); if(!G.has(k))G.set(k,[]); G.get(k).push(r) }
+/* n.º interno do poste (não há código IP): igual ao dos Materiais, PST.300B.1000 = HE 300B com 10,00 m */
+const codP=r=>'PST.'+(String(r.perfil).trim().toUpperCase().replace(/^HE\s*(?=\d|[ABM])/,'').replace(/[^A-Z0-9]/g,'')||'X')+(r.alt!=null?'.'+('000'+Math.round(+r.alt*100)).slice(-4):'');
+function estMat(R){ const D=MATP.d||{}, out={}, G=new Map(); /* PST: postes comprados sem perfil definido servem qualquer tipo */ let gr=+((D.PST||{}).rec||0), ge=+((D.PST||{}).enc||0); for(const r of R){ const k=codP(r); if(!G.has(k))G.set(k,[]); G.get(k).push(r) }
   for(const [k,rs] of G){ let rec=+((D[k]||{}).rec||0), enc=+((D[k]||{}).enc||0);
-    rs.slice().sort((a,b)=>String(a.p).localeCompare(String(b.p),'pt',{numeric:true})).forEach(r=>{ let e='por'; if(rec>=r.np-1e-9){ e='rec'; rec-=r.np; enc-=r.np } else if(enc>=r.np-1e-9){ e='enc'; enc-=r.np } out[r.p+'|'+r.ln]=e }) }
+    rs.slice().sort((a,b)=>String(a.p).localeCompare(String(b.p),'pt',{numeric:true})).forEach(r=>{ let e='por'; if(rec>=r.np-1e-9){ e='rec'; rec-=r.np; enc-=r.np } else if(enc>=r.np-1e-9){ e='enc'; enc-=r.np } else if(gr>=r.np-1e-9){ e='rec'; gr-=r.np; ge-=r.np } else if(ge>=r.np-1e-9){ e='enc'; ge-=r.np } out[r.p+'|'+r.ln]=e }) }
   return out }
 function rPostesC(){ if(vista!=='postes')return; garante(); leMatP();
   const {R,sem,ex}=linhas(), w=$('#vPostes'), C=estMat(R), kP=r=>r.p+'|'+r.ln; PV.C=C;
@@ -8956,9 +8967,9 @@ function rPostesC(){ if(vista!=='postes')return; garante(); leMatP();
   else if(PV.modo==='todos'){ const L=R.filter(fil).sort(ordE); t='<table class="psT">'+cab+'<tbody>'+(L.map(r=>linha(r,true)).join('')||'<tr><td colspan="8" class="xhint">Nenhum poste com este filtro.</td></tr>')+'</tbody></table>' }
   else if(PV.modo==='estr'){ const L=R.filter(fil).sort(ordE), E=[...new Set(L.map(r=>r.p))];
     t='<table class="psT">'+cab+'<tbody>'+E.map(n=>{ const rs=L.filter(r=>r.p===n); return '<tr class="gr"><td colspan="8"><span class="psCh" data-psp="'+esc(n)+'">'+esc(n)+'</span> <span class="xhint">'+rs.reduce((s,r)=>s+r.np,0)+' perfil(is)</span></td></tr>'+rs.map(r=>linha(r,false)).join('') }).join('')+'</tbody></table>' }
-  else{ t='<table class="psT"><thead><tr><th>Perfil</th><th style="text-align:right">Altura</th><th>Onde vai</th><th style="text-align:right">Qtd.</th><th style="text-align:right">m</th><th style="text-align:right">kg</th><th>Estruturas</th><th>Montados</th><th>Compra</th></tr></thead><tbody>';
+  else{ t='<table class="psT"><thead><tr><th>N.º interno</th><th>Perfil</th><th style="text-align:right">Altura</th><th>Onde vai</th><th style="text-align:right">Qtd.</th><th style="text-align:right">m</th><th style="text-align:right">kg</th><th>Estruturas</th><th>Montados</th><th>Compra</th></tr></thead><tbody>';
     for(const g of Gs){ const rs=g.est.filter(fil); if(!rs.length)continue; const n=rs.reduce((s,r)=>s+r.np,0), mo=rs.reduce((s,r)=>s+(r.mont?r.np:0),0), m=g.alt?n*g.alt:0, k=kgM(g.perfil), es=[...new Set(rs.map(r=>r.p))], ests=[...new Set(rs.map(r=>C[kP(r)]||'por'))];
-      t+='<tr><td><b>'+esc(g.perfil)+'</b></td><td class="n">'+(g.alt!=null?f2(g.alt):'<span class="psFalta">falta</span>')+'</td><td>'+esc(g.fn)+'</td><td class="n"><b>'+n+'</b></td><td class="n">'+(m?String(+m.toFixed(1)).replace('.',','):'—')+'</td><td class="n">'+(m&&k?fmt(Math.round(m*k)):'—')+'</td>'
+      t+='<tr><td class="mono">'+esc(codP(g))+'</td><td><b>'+esc(g.perfil)+'</b></td><td class="n">'+(g.alt!=null?f2(g.alt):'<span class="psFalta">falta</span>')+'</td><td>'+esc(g.fn)+'</td><td class="n"><b>'+n+'</b></td><td class="n">'+(m?String(+m.toFixed(1)).replace('.',','):'—')+'</td><td class="n">'+(m&&k?fmt(Math.round(m*k)):'—')+'</td>'
         +'<td>'+es.slice(0,5).map(x=>'<span class="psCh" data-psp="'+esc(x)+'" title="Abrir a estrutura">'+esc(x)+'</span>').join('')+(es.length>5?'<span class="xhint"> +'+(es.length-5)+'</span>':'')+'</td>'
         +'<td><div class="psEx"><i><em style="width:'+(mo/n*100).toFixed(0)+'%"></em></i><span class="xhint mono">'+mo+'/'+n+'</span></div></td>'
         +'<td>'+(()=>{ const ne=rs.filter(r=>(C[kP(r)]||'por')==='enc').reduce((s,r)=>s+r.np,0), nr=rs.filter(r=>(C[kP(r)]||'por')==='rec').reduce((s,r)=>s+r.np,0); return nr===n?'<span class="psEst rec">Recebido</span>':(nr||ne)?'<span class="psEst enc">'+(nr?nr+' rec. · ':'')+(ne?ne+' enc. · ':'')+(n-nr-ne)+' por comprar</span>':'<span class="psEst">Por comprar</span>' })()+'</td></tr>' }
@@ -8967,7 +8978,7 @@ function rPostesC(){ if(vista!=='postes')return; garante(); leMatP();
   if(sem.length)s+='<div class="psBox"><b>⚠ '+sem.length+' estrutura'+(sem.length>1?'s':'')+' sem perfil</b><div class="xhint">Não entram na lista até se preencher o perfil e a altura no ① Poste.</div><div style="margin-top:6px">'+sem.slice(0,12).map(n=>'<span class="psCh" data-psp="'+esc(n)+'">'+esc(n)+'</span>').join('')+(sem.length>12?'<span class="xhint"> +'+(sem.length-12)+'</span>':'')+'</div></div>';
   if(semAlt.length)s+='<div class="psBox"><b>'+semAlt.length+' perfil'+(semAlt.length>1?'is':'')+' sem altura</b><div class="xhint">Contam os perfis, mas sem metros nem peso: '+semAlt.map(g=>esc(g.perfil)+' em '+[...new Set(g.est.map(r=>r.p))].map(esc).join(', ')).join(' · ')+'.</div></div>';
   if(ex.length)s+='<div class="psBox"><b>Existentes</b><div class="xhint">'+ex.slice(0,15).map(esc).join(', ')+(ex.length>15?'…':'')+': poste existente, não se compra (as consolas e os postaletes contam).</div></div>';
-  s+='<div class="psBox"><b>Compra</b><div class="xhint">Lida dos Materiais: as NE e as guias com o código do poste (ex.: POSTE HE 300B 10,00), na verba «Outros Custos – Postes de Catenária». Reparte-se pelos postes por ordem. Geminado conta 2 perfis. Peso estimado pelas tabelas HEA/HEB.'+(MATP.erro&&MATP.erro!=='sem obra'?' <b>Não consegui ler os Materiais.</b>':'')+'</div></div></div>';
+  s+='<div class="psBox"><b>Compra</b><div class="xhint">Lida dos Materiais: as NE e as guias com o código do poste (n.º interno, ex.: PST.300B.1000). Reparte-se pelos postes por ordem. Geminado conta 2 perfis. Peso estimado pelas tabelas HEA/HEB.'+(MATP.erro&&MATP.erro!=='sem obra'?' <b>Não consegui ler os Materiais.</b>':'')+'</div></div></div>';
   w.innerHTML=h+'<div class="psCols"><div>'+t+'</div>'+s+'</div>';
   PV.G=Gs; PV.R=R }
 function abre(){ vista='postes'; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===bt));

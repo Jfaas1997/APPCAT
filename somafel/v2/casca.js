@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261221d';
+const APPV = '20261222a';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -85,10 +85,12 @@ const TABSEL = t => (t === 'cons' ? 'nav.lado .ni[data-v="%"]' : '#side .tab[dat
 const MOD = {
   pla: { n: 'Planeamento', ic: 'cal', off: 'docs', central: 'docs', g: [['Planeamento', [['pt', 'Plano de trabalhos', 'cal'], ['pdia', 'Plano diário', 'users'], ['pti', 'PTI', 'file'], ['ped', 'Pedidos de interdição', 'send']]], ['Equipas', [['eqesc', 'Escala semanal', 'cal', { app: 'prod', tab: 'pto', pv: 'esc' }], ['eqonde', 'Equipas', 'users', { app: 'prod', tab: 'pto', pv: 'onde' }]]], ['Ordens e planos diários', [['os', 'Ordens de serviço', 'list'], ['pdt', 'PDT', 'clock'], ['odt', "ODT's", 'file']]], ['Esquemas', [['esq_eletricos', 'Esquemas elétricos', 'zap'], ['esq_sinalizacao', 'Esquemas de sinalização', 'sig']]]] },
   proj: { n: 'Projeto', ic: 'pasta', off: 'proj', central: 'proj', g: [['Projeto', [['pecas_projeto', 'Peças desenhadas', 'file'], ['pecas_escritas', 'Peças escritas', 'book'], ['preparacao', 'Preparações', 'list'], ['documentos', 'Outros documentos', 'pasta']]]] },
-  med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
+  med: { n: 'Medições CAT', ic: 'ruler', off: 'med', app: 'med', livre: 1, g: [['Medição', [['res', 'Resumo', 'dash'], ['lista', 'Estrutura', 'poste'], ['grelha', 'Grelha da obra', 'grid'], ['lanco', 'Lanços e cabos', 'cabo'], ['postes', 'Postes', 'poste'], ['tubos', 'Tubos', 'cabo'], ['pend', 'Pendulagem', 'pend'], ['base', 'Base de dados', 'db']]], ['Execução', [['exec', 'Execução', 'check']]]] },
   rct: { n: 'Medição RCT', ic: 'terra', off: 'rct', app: 'rct', livre: 1, g: [['Obra', [['res', 'Resumo', 'dash'], ['cx', 'Caixas', 'box'], ['exe', 'Execução', 'check'], ['cab', 'Cabos longitudinais', 'cabo'], ['rec', 'Cabo a reclamar', 'rec'], ['mat', 'Materiais', 'grid']]], ['Base de dados', [['mon', 'Base de dados', 'db']]]] },
   mat: { n: 'Materiais', ic: 'box', off: 'mat', app: 'mat', g: [['Obra', [['res', 'Resumo da obra', 'dash'], ['cruz', 'Cruzamento', 'cross'], ['med', 'Medições', 'ruler'], ['oc', 'Outros custos', 'rec'], ['reo', 'Reorçamentos', 'refresh'], ['prod', 'Produção', 'fact'], ['pos', 'Postes', 'ruler'], ['stko', 'Stock', 'layers'], ['aut', 'Por auto', 'cal']]]] },
   cmp: { n: 'Compras', ic: 'cart', off: 'mat', app: 'mat', g: [['Compras', [['cmp', 'Necessidades', 'list'], ['mc', 'Comparativos', 'bars'], ['ne', 'Notas de encomenda', 'file'], ['gr', 'Guias de remessa', 'truck']]], ['Qualidade', [['bame', 'BAME', 'check'], ['acp', 'Acompanhamento', 'list']]]] },
+  reo: { n: 'Reorçamento', ic: 'bars', off: 'mat', app: 'mat', g: [['Reorçamento', [['rres', 'Resumo', 'dash'], ['rmo', 'Mão de obra', 'users'], ['req', 'Equipamentos', 'gear'], ['rmat', 'Materiais', 'box'], ['rstk', 'Stock', 'layers'], ['rprov', 'Proveitos', 'rec', { app: 'prod', tab: 'pla', pl: 'ed' }]]]] },
+  sub: { n: 'Subempreitadas', ic: 'users', off: 'mat', app: 'mat', g: [['Subempreitadas', [['sub', 'Subempreiteiros', 'users'], ['saut', 'Autos', 'rec']]]] },
   prod: { n: 'Produção', ic: 'fact', off: 'prod', app: 'prod', g: [['Obra', [['res', 'Resumo', 'dash'], ['pd', 'Partes diárias', 'file'], ['int', 'Interdições', 'clock']]], ['Equipa', [['rec', 'MO e EQ', 'users'], ['pto', 'Ponto', 'cal']]], ['Produção', [['map', 'Mapa de produção', 'grid'], ['art', 'Artigos do contrato', 'list'], ['pla', 'Plano', 'linha'], ['sr', 'Sem rubrica', 'flag']]], ['Faturação', [['aut', 'Autos', 'rec'], ['ana', 'Análise', 'bars'], ['mat', 'Materiais', 'box']]], ['Ambiente', [['amb', 'Resíduos', 'leaf']]]] },
   cons: { n: 'Dimensionamento CAT', ic: 'calc', off: 'cons', app: 'cons', livre: 1, g: [['Cálculo', [['obra', 'Obra', 'home'], ['consola', 'Dimensionar', 'calc'], ['portico', 'Pórticos', 'portico'], ['rigido', 'Pórticos rígidos', 'portico'], ['caderno', 'Caderno', 'book']]]] }
 };
@@ -107,6 +109,8 @@ function menuObra(o) {
   const obra = [{ k: 'visao', n: 'Visão geral', ic: 'dash', a: { c: 'visao' } }];
   if (ger() && m('pla')) obra.push({ k: 'pla', n: 'Planeamento', ic: 'cal', mod: 'pla' });
   if (m('prod')) obra.push({ k: 'prod', n: MOD.prod.n, ic: MOD.prod.ic, mod: 'prod' });
+  if (m('sub')) obra.push({ k: 'sub', n: MOD.sub.n, ic: MOD.sub.ic, mod: 'sub' });
+  if (S.eu && ['administrador', 'diretor'].includes(S.eu.papel) && m('reo')) obra.push({ k: 'reo', n: MOD.reo.n, ic: MOD.reo.ic, mod: 'reo' });
   if (m('cmp')) obra.push({ k: 'cmp', n: MOD.cmp.n, ic: MOD.cmp.ic, mod: 'cmp' });
   if (m('mat')) obra.push({ k: 'mat', n: MOD.mat.n, ic: MOD.mat.ic, mod: 'mat' });
   if (ger()) obra.push({ k: 'qsa', n: 'Qualidade, Seg. e Amb.', ic: 'check', a: { c: 'qsa' } });
@@ -345,12 +349,25 @@ function abreSub(c) {
   else executa({ app: M.app, tab: c, livre: S.livre }, it && it.n);
 }
 let EXEC = 0;
+/* a Visão geral pede isto quando há executado novo que os Materiais ainda não descontaram: atualiza-os por trás e grava */
+window.__sincMat = async oid => {
+  if (!oid || !S.obra || S.obra.id !== oid) return false;
+  const f = frApp(oid, 'mat'), a = FR.atual; if (a) mostra(a);
+  const w = await espera(() => f.contentWindow.__nm && f.contentWindow.__nm.NM.pronto && f.contentWindow, 30000); if (!w) return false;
+  if (w.__nm.NM.soLeitura) return false;
+  await w.__nm.sincGasto(); await w.__nm.nmAuto(); return true;
+};
+/* ao sair de uma app guarda-se logo o que está por guardar (a gravação automática espera uns segundos): o ecrã seguinte já lê os números novos */
+async function guardaAntes(alvo) {
+  const f = FR.atual; if (!f || f === alvo || !f.isConnected) return;
+  try { const n = f.contentWindow.__nm; if (n && n.nmAuto) await Promise.race([n.nmAuto(), new Promise(r => setTimeout(r, 1800))]) } catch (e) { }
+}
 async function executa(a, nome) {
   const meu = ++EXEC;
   document.title = (nome ? nome + ' · ' : '') + (S.obra ? S.obra.nome : (S.livre ? 'Sem obra' : 'Todas as obras')) + ' — Somafel';
   try {
     if (a.c) {
-      const f = frCentral(); mostra(f);
+      const f = frCentral(), gr = guardaAntes(f); mostra(f); await gr;
       const w = await espera(() => f.contentWindow.__casca && f.contentWindow.__casca.pronto() && f.contentWindow, 30000);
       if (!w || meu !== EXEC) return;
       const obraV = ['visao', 'docs', 'proj', 'qsa', 'linha'].includes(a.c);
@@ -359,12 +376,17 @@ async function executa(a, nome) {
     } else if (a.app) {
       const oid = a.org ? (S.obras[0] || {}).id : (a.livre || !S.obra ? 'livre' : S.obra.id);
       if (!oid) return;
-      const f = frApp(oid, a.app); mostra(f);
+      const f = frApp(oid, a.app), volta = FR.atual !== f, gr = guardaAntes(f); mostra(f); await gr;
       await espera(() => f.dataset.rd, 30000);
       if (meu !== EXEC || !a.tab) return;
       const sel = TABSEL(a.app).replace('%', a.tab);
       const b = await espera(() => f.contentDocument.querySelector(sel), 15000);
       if (b && meu === EXEC && !b.classList.contains('on') && b.getAttribute('aria-current') !== 'page') b.click();
+      if (volta && meu === EXEC) try { const w = f.contentWindow; if (w.__aoVoltar) w.__aoVoltar() } catch (e) { }
+      if (a.pl && meu === EXEC) { /* Reorçamento › Proveitos é a Previsão por rubrica da Produção */
+        const bp = await espera(() => f.contentDocument.querySelector('#plaBox [data-pvv="' + a.pl + '"]'), 15000);
+        if (bp && meu === EXEC && !bp.classList.contains('on')) bp.click();
+      }
       if (a.app === 'prod' && a.tab === 'pto' && meu === EXEC) {
         /* as equipas (escala semanal e equipas) vivem no Planeamento; o Ponto fica só com o ponto e o mapa de presenças */
         const d = f.contentDocument; d.documentElement.dataset.ptoSo = a.pv ? 'eqp' : 'ponto';
@@ -377,7 +399,7 @@ async function executa(a, nome) {
 
 /* ---------- janelas (iframes) ---------- */
 const FR = {};
-const CSS_APP = '#side,nav.lado{visibility:hidden!important;width:0!important;min-width:0!important;padding:0!important;border:0!important;overflow:hidden!important}#cVoltar{display:none!important}:root{--sw:0px!important}.corpo,.corpo.colapsado{grid-template-columns:0 minmax(0,1fr)!important}header>img.logo,header>img#logo,header.top>.ttl,header.top>.ttl+.sep{display:none!important}';
+const CSS_APP = '#side,nav.lado{visibility:hidden!important;width:0!important;min-width:0!important;padding:0!important;border:0!important;overflow:hidden!important}#cVoltar{display:none!important}:root{--sw:0px!important}.corpo,.corpo.colapsado{grid-template-columns:0 minmax(0,1fr)!important}header>img.logo,header>img#logo,header.top>.ttl,header.top>.ttl+.sep{display:none!important}#ctx,#subtabs button,header #ccChip,header #obraNome,.semKpi header .stats{display:none!important}#subtabs{padding:0 14px!important;min-height:0;border:0!important;background:none!important}';
 function novaJanela(k, src, pronto) {
   const f = document.createElement('iframe'); f.className = 'fr'; f.dataset.k = k; f.src = src; f.title = k;
   const c = document.createElement('div'); c.className = 'carr'; c.dataset.k = k; c.hidden = true;
@@ -408,7 +430,7 @@ function esperaVista(on) {
     c.innerHTML = '<img src="../logo-somafel.png" alt=""><div class="spLema">' + LEMA + '</div><div class="sb"><i></i></div><p>A abrir…</p>';
     $('#area').append(c); c.__para = fotosFundo(c, 2600); ESP = c; return }
   const c = ESP; ESP = null; if (!c) return; c.classList.add('sai'); setTimeout(() => { if (c.__para) c.__para(); c.remove() }, 320) }
-function mostra(f) {
+function mostra(f) { Object.defineProperty(FR, 'atual', { value: f, writable: true, configurable: true, enumerable: false });
   Object.values(FR).forEach(x => { if (x.dataset.k === 'bib') return; x.classList.toggle('ver', x === f); const c = $('.carr[data-k="' + CSS.escape(x.dataset.k) + '"]'); if (c) c.hidden = x !== f });
 }
 function frCentral() {
@@ -471,7 +493,7 @@ window.addEventListener('message', async e => {
     if (k && gruposMod(k).some(g => g[1].some(x => x.c === d.tab)) && (S.mod !== k || S.sel !== 'm:' + d.tab)) { S.mod = k; S.sel = 'm:' + d.tab; rTop(); escreveHash() }
     return;
   }
-  if (d.tipo === 'casca-tab' && S.obra && FR && Object.values(FR).some(f => f && f.contentWindow === e.source)) {
+  if (d.tipo === 'casca-tab' && S.obra && FR && FR.atual && FR.atual.contentWindow === e.source) {
     /* a app mudou de separador por dentro (ex.: o cesto criou um comparativo): o menu acompanha */
     const k = Object.keys(MOD).find(k => MOD[k].app === d.app && !off(MOD[k].off) && gruposMod(k).some(g => g[1].some(x => x.c === d.tab && !x.x)));
     if (k && (S.mod !== k || S.sel !== 'm:' + d.tab)) { S.mod = k; S.sel = 'm:' + d.tab; rTop(); escreveHash() }
