@@ -465,6 +465,7 @@ nav.lado .ni[aria-current="page"] svg{color:var(--brand)}
     <button class="ni" data-v="obra" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11M10 20v-6h4v6"/></svg><span class="tx">Obra</span><span class="n" id="n-obra"></span></button>
     <div class="ng">Cálculo</div>
     <button class="ni" data-v="consola"><svg viewBox="0 0 24 24"><path d="M6 3v18M6 7h12M6 7l9 6M6 13h9"/></svg><span class="tx">Consolas</span></button>
+    <button class="ni" data-v="calc"><svg viewBox="0 0 24 24"><path d="M6 3v18M6 7h12M6 7l9 6M6 13h9"/></svg><span class="tx">Consolas</span></button>
     <button class="ni" data-v="poste"><svg viewBox="0 0 24 24"><path d="M12 3v18M12 6h6M9 11h3v5H9zM8 21h8"/></svg><span class="tx">Postes</span></button>
     <button class="ni" data-v="portico"><svg viewBox="0 0 24 24"><path d="M5 21V5M19 21V5M5 6q7 4 14 0M3 21h4M17 21h4"/></svg><span class="tx">Pórticos</span></button>
     <button class="ni" data-v="rigido"><svg viewBox="0 0 24 24"><path d="M5 21V6h14v15M3 21h4M17 21h4"/></svg><span class="tx">Pórticos rígidos</span></button>
@@ -491,7 +492,8 @@ nav.lado .ni[aria-current="page"] svg{color:var(--brand)}
       <iframe class="app" id="if-estr" title="Estruturas da obra"></iframe>
     </section>
     <section class="vista ifr" id="v-consola">
-      <div class="faixa"><span>Calcule a consola e envie-a para a obra. Fica uma folha no caderno com o desenho, as cotas e a lista de peças.</span>
+      <style>#v-consola .faixa[data-poste="1"] [data-env]{display:none}</style>
+      <div class="faixa"><button class="btn" type="button" id="b-voltaDim" title="Voltar às estruturas da obra">← Dimensionar</button><span>Só a consola, sem estrutura. Podes enviá-la para o caderno.</span>
         <button class="btn p" data-env="consola" data-todas="0">Enviar esta consola ao caderno</button>
         <button class="btn" data-env="consola" data-todas="1">Enviar todas as consolas</button></div>
       <iframe class="app" id="if-consola" title="Consolas"></iframe>
@@ -587,18 +589,19 @@ window.addEventListener('message',function(ev){ var m=ev.data; if(!m||typeof m!=
   if(m.tipo==='tecla'){ if(m.k==='s') guarda(true); else if(m.k==='b') $('bColl').click(); return; }
   if(m.cmd==='pasta'&&m.handle){ document.documentElement.setAttribute('data-central','1'); usaPasta(m.handle,true); return; }
   if(m.cmd==='obra'&&m.obra){ defineObra(m.obra); return; }
+  if(m.tipo==='desenho'&&m.cod){ if(parent!==window) parent.postMessage({tipo:'desenho',cod:m.cod},location.origin); return; } /* o Dimensionar está dentro desta página: o pedido segue para a app */
   if(!m.de) return;
-  if(m.de==='medicao'&&m.tipo==='livre'){ vai(m.ver==='postes'?'poste':'consola',{livre:1}); return; }
+  if(m.de==='medicao'&&m.tipo==='livre'){ vai('calc'); try{ if(parent!==window) parent.postMessage({tipo:'casca-tab',app:'cons',tab:'calc'},location.origin); }catch(e){} return; }
   if(m.de==='medicao'&&m.tipo==='versaoSomafel'){ var fe=$('if-estr'); if(fe&&ev.source===fe.contentWindow) versaoSomafel(m.folhas||[]); return; }
   if(m.tipo==='pronta'){ prontas[m.de]=true; temaApp(m.de); if(m.de==='consola') modoApp(MODOAPP); }
-  else if(m.tipo==='modo'&&m.de==='consola'){ MODOAPP=m.modo; if(VISTA==='consola'||VISTA==='poste'){ VISTA=m.modo==='poste'?'poste':'consola'; marcaNav(VISTA); var fx2=document.querySelector('#v-consola .faixa'); if(fx2) fx2.hidden=(VISTA==='poste'); } }
+  else if(m.tipo==='modo'&&m.de==='consola'){ MODOAPP=m.modo; if(VISTA==='calc'){ var fx2=document.querySelector('#v-consola .faixa'); if(fx2) fx2.setAttribute('data-poste',m.modo==='poste'?'1':'0'); } }
   else if(m.tipo==='folhas'&&pend[m.reqId]){ pend[m.reqId](m.folhas||[]); delete pend[m.reqId]; } });
 function pede(app,msg){ return new Promise(function(res,rej){ var f=$('if-'+app); if(!f||!f.contentWindow){ rej(new Error('sem app')); return; }
   var id=rid++; pend[id]=res; setTimeout(function(){ if(pend[id]){ delete pend[id]; rej(new Error('A ferramenta não respondeu.')); } },15000);
   f.contentWindow.postMessage(Object.assign({reqId:id},msg),'*'); }); }
 function temaApp(app){ var f=$('if-'+app); if(f&&f.contentWindow) f.contentWindow.postMessage({cmd:'tema',tema:TEMA},'*'); }
 function carregaApp(app){ var f=$('if-'+app); if(f.getAttribute('data-ok')) return; f.setAttribute('data-ok','1'); var fc=$('fontes').textContent;
-  fetch('ferramentas/'+app+'.html?v=20261213b').then(function(r){ if(!r.ok) throw new Error(r.status); return r.text() }).then(function(h){ f.srcdoc=h.replace('</head>','<style>'+fc+'</style></head>'); }).catch(function(){ f.removeAttribute('data-ok'); f.srcdoc='<p style="font:15px sans-serif;padding:20px">Não consegui abrir esta ferramenta. Verifica a rede e volta a abrir o separador.</p>'; }); }
+  fetch('ferramentas/'+app+'.html?v=20261222f').then(function(r){ if(!r.ok) throw new Error(r.status); return r.text() }).then(function(h){ f.srcdoc=h.replace('</head>','<style>'+fc+'</style></head>'); }).catch(function(){ f.removeAttribute('data-ok'); f.srcdoc='<p style="font:15px sans-serif;padding:20px">Não consegui abrir esta ferramenta. Verifica a rede e volta a abrir o separador.</p>'; }); }
 
 /* ---------- secções ---------- */
 var VISTA='obra';
@@ -606,22 +609,24 @@ var MODOAPP='consola';
 function marcaNav(v){ document.querySelectorAll('.ni[data-v]').forEach(function(b){ if(b.getAttribute('data-v')===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }); }
 function modoApp(m){ MODOAPP=m; var f=$('if-consola'); if(prontas.consola&&f&&f.contentWindow) f.contentWindow.postMessage({cmd:'modo',modo:m},'*'); }
 var OBRA_ID=new URLSearchParams(location.search).get('obra');
-/* um só Dimensionamento: «Dimensionar» abre as estruturas da obra (sem obra: cálculos livres); «Cálculo livre ↗» abre a ferramenta antiga */
+/* um só Dimensionamento: «Dimensionar» abre as estruturas da obra (sem obra: cálculos livres); «Consolas» é a ferramenta só de consolas */
 (function(){ var bc=document.querySelector('.ni[data-v="consola"]'), bp=document.querySelector('.ni[data-v="poste"]');
   if(bc){ var t=bc.querySelector('.tx'); if(t) t.textContent='Dimensionar'; }
   if(bp) bp.hidden=true; })();
 function carregaEstr(ver){ var f=document.getElementById('if-estr'); if(!f) return; ver=ver||'consolas';
   if(f.dataset.ok) return;
   var id=new URLSearchParams(location.search).get('obra')||'livre'; /* sem obra: cálculos livres */
-  f.src='medicao.html?modo=dim&v=20261222e&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
-/* com obra, Consolas e Postes abrem as estruturas da obra (o «Cálculo livre» abre a ferramenta sem obra) */
-function vai(v,o){ var vv=(v==='poste')?'consola':v; if((v==='consola'||v==='poste')&&!(o&&o.livre)) vv='estr'; VISTA=v; marcaNav(v);
+  f.src='medicao.html?modo=dim&v=20261222f&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
+/* «Dimensionar» (consola, poste) abre as estruturas; «Consolas» (calc) abre a ferramenta só de consolas, sem estrutura */
+function vai(v){ var vv=(v==='consola'||v==='poste')?'estr':v==='calc'?'consola':v; VISTA=v; marcaNav(v);
   document.querySelectorAll('.vista').forEach(function(s){ s.classList.toggle('on',s.id==='v-'+vv); });
-  if(vv==='consola') modoApp(v==='poste'?'poste':'consola');
-  var fx=document.querySelector('#v-consola .faixa'); if(fx) fx.hidden=(v==='poste');
+  if(vv==='consola') modoApp('consola');
+  var fx=document.querySelector('#v-consola .faixa'); if(fx) fx.setAttribute('data-poste','0');
   if(vv==='estr') carregaEstr();
   v=vv; if(apps.indexOf(v)>=0) carregaApp(v); if(v==='caderno') desenhaCaderno(); if(v==='obra') desenhaObra(); document.querySelector('main.area').scrollTop=0; }
 document.querySelectorAll('.ni[data-v]').forEach(function(b){ b.addEventListener('click',function(){ vai(b.getAttribute('data-v')); }); });
+
+document.getElementById('b-voltaDim').onclick=function(){ vai('consola'); try{ if(parent!==window) parent.postMessage({tipo:'casca-tab',app:'cons',tab:'consola'},location.origin); }catch(e){} };
 
 /* ---------- logótipo ---------- */
 function poeLogo(){ $('logo').src=LOGO; }

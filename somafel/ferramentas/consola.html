@@ -2668,11 +2668,11 @@ function calcularPoste(c){
   var pp=pst(c), pr=parDe(c), ms=pr?pr.membros:[c], cons=[], i;
   var vao=numD(pp.vao,54), niv=numD(pp.niv,-0.85);
   for(i=0;i<ms.length;i++){
-    var m=ms[i], q=(m===c&&ultimo)?ultimo.q:montar(m);
+    var m=ms[i], meu=(m===c&&ultimo&&c===ativo()), q=meu?ultimo.q:montar(m);
     if(q.erro) return {aviso:'Consola '+(m.nome||i+1)+': '+q.erro};
     if(!q.cargas) return {aviso:'Preencha as cargas P, S e C'+(ms.length>1?' de todas as consolas do poste':'')+' para dimensionar o poste: o motor usa-as como peso da catenária e esforços nos cabos.'};
     var cgm=cgDe(m);
-    var R=(m===c&&ultimo)?ultimo.R:calcular(q,m); if(!R||!isFinite(R.r.geo.T1)) return {aviso:'A geometria da consola não é calculável.'};
+    var R=meu?ultimo.R:calcular(q,m); if(!R||!isFinite(R.r.geo.T1)) return {aviso:'A geometria da consola não é calculável.'};
     cons.push({nome:m.nome||('Consola '+(i+1)),tipo:(m.montagem==='sobrelevado')?'altas':pp.tipo,D:R.r.geo.T1,hFC:R.e.H,E:R.e.E,F:R.e.F,A:R.e.A,
       PD:q.cargas.P,PE:0,C1:q.cargas.C,S1:q.cargas.S,vao:(cgm&&cgm.ok)?cgm.r.vaoMedio:vao});
   }

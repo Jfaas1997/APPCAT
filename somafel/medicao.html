@@ -862,7 +862,7 @@ html[data-modo=dim] [data-n=copias],html[data-modo=dim] [data-n=passa],html[data
 html[data-modo=dim] .nxSw{display:none}
 html[data-modo=dim] #bDup,html[data-modo=dim] #bRen,html[data-modo=dim] #bDelP{display:none}
 html[data-modo=dim] #pAct{display:none}
-html[data-modo=dim] #vLista .pad::before{content:"Estrutura das Medições CAT: aqui verifica-se. Para mudar, «Alterar» (se nada estiver executado) ou «Copiar para nova», no painel da direita.";display:block;margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd);font-size:13px}
+html[data-modo=dim] #vLista .pad::before{content:"Estrutura das Medições CAT. Em «Editar» pões os vãos, o raio e a catenária, que são só do cálculo. Para mudar o resto, «Alterar» (se nada estiver executado) ou «Copiar para nova», no painel da direita.";display:block;margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd);font-size:13px}
 html[data-modo=dim] .dimF{list-style:none;margin:0;padding:0}html[data-modo=dim] .dimF li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--rule)}html[data-modo=dim] .dimE{margin-left:auto;font-weight:600}
 html[data-modo=dim] .dimJ{display:flex;gap:12px;align-items:center;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd)}html[data-modo=dim] .dimJ button{margin-left:auto;background:#F9D115;color:#2B3038;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
 html:not([data-modo=dim]) #dimFolhas{display:none}
@@ -3567,7 +3567,9 @@ function linhasObra(){
   for(const p of st.postes){const x=((p.geo&&p.geo.linha)||'').trim(); if(x)v.add(x)}
   return [...v].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
 }
+const EDIM=document.documentElement.getAttribute('data-modo')==='dim'; let FDIM='';
 function grupoDe(p){
+  if(EDIM)return NM.medIds&&!NM.medIds.has(p.id)&&!NM.livre?'Só no Dimensionamento':/\//.test(p.nome)?'Pórticos':'Postes';
   if((st.agrup||'troco')==='via') return ((p.geo&&p.geo.via)||'').trim()||'sem via';
   return troco(p.nome);
 }
@@ -3601,14 +3603,16 @@ function moverPoste(idOrigem,idAlvo,depois){
 }
 function visiveis(){
   const f=norm($('#fPoste').value.trim());
-  return f?st.postes.filter(p=>norm(p.nome).includes(f)):st.postes;
+  const L=EDIM&&FDIM?st.postes.filter(p=>/\//.test(p.nome)===(FDIM==='por')):st.postes;
+  return f?L.filter(p=>norm(p.nome).includes(f)):L;
 }
 function grupos(){
   const primeiraPos=new Map();
   st.postes.forEach((p,i)=>{const t=grupoDe(p); if(!primeiraPos.has(t))primeiraPos.set(t,i)});
   const g=new Map();
   for(const p of visiveis()){const t=grupoDe(p);if(!g.has(t))g.set(t,[]);g.get(t).push(p)}
-  return [...g.entries()].sort((a,b)=>primeiraPos.get(a[0])-primeiraPos.get(b[0]));
+  const od={'Só no Dimensionamento':-3,'Postes':-2,'Pórticos':-1};
+  return [...g.entries()].sort((a,b)=>EDIM?od[a[0]]-od[b[0]]:primeiraPos.get(a[0])-primeiraPos.get(b[0]));
 }
 
 /* agregação */
@@ -3652,6 +3656,7 @@ function agregado0(scope){
   aggC.set(ck,out); return out;
 }
 
+function ctDim(p){ const n=(p.consolas||[]).length, m=(p.itens||[]).length; return n?n+(n===1?' consola':' consolas'):p.dc&&p.dc.ptipo==='ex'?'existente':m?m+' mont.':'' }
 /* render */
 function rPostes(){
   const box=$('#listaPostes'),gs=grupos();
@@ -3660,7 +3665,7 @@ function rPostes(){
   else box.innerHTML=gs.map(([t,ps])=>{
     const fc=fechados.has(t);
     return `<div class="grp"><div class="gh" data-g="${esc(t)}" role="button" tabindex="0"><span class="cv">${fc?'▸':'▾'}</span>${esc(t)}<span class="gc">${ps.length}</span></div>`
-      +(fc?'':ps.map(p=>`<div class="poste ${p.id===st.sel?'sel':''}" data-id="${p.id}" draggable="true" role="button" tabindex="0"><span class="pega" title="Arrastar para reordenar">⠿</span><span class="nm">${esc(p.nome)}</span><span class="ct">${p.itens.reduce((s,i)=>s+i.qtd,0)||''}</span>${dotExec(p)}</div>`).join(''))+'</div>';
+      +(fc?'':ps.map(p=>`<div class="poste ${p.id===st.sel?'sel':''}" data-id="${p.id}" draggable="true" role="button" tabindex="0"><span class="pega" title="Arrastar para reordenar">⠿</span><span class="nm">${esc(p.nome)}</span><span class="ct">${EDIM?ctDim(p):p.itens.reduce((s,i)=>s+i.qtd,0)||''}</span>${dotExec(p)}</div>`).join(''))+'</div>';
   }).join('');
   $('#nPost').textContent=visiveis().length+(visiveis().length!==st.postes.length?'/'+st.postes.length:'');
 }
@@ -3873,7 +3878,10 @@ function addPostes(txt){
   let ult=null, criouNovo=false;
   for(const n of expandeNomes(txt)){
     let e=st.postes.find(p=>p.nome===n);
-    if(!e){e={id:st.seq++,nome:n,itens:[],estr:[],pecas:[]};st.postes.push(e);criouNovo=true}
+    if(!e){const dim=document.documentElement.getAttribute('data-modo')==='dim', q=dim&&poste(), b=q?ncDc0(q):{}; e={id:st.seq++,nome:n,itens:[],estr:[],pecas:[]};
+      /* poste projetado de raiz no Dimensionamento: poste novo em «Dimensionar»; do anterior só ficam os dados da linha */
+      if(dim){ e.dc=Object.assign({},NC_DEF,NC_DEF2); for(const k of ['csis','vento','zona','raio','lado','va','vb','niv','I','d'])if(b[k]!=null&&b[k]!=='')e.dc[k]=b[k]; Object.assign(e.dc,{ptipo:'',perfil:'',alt:'',macico:'',nperf:'1',ext:[]}); e.consolas=[]; e.verif=true; try{ NX.dados[e.id]=true }catch(x){} }
+      st.postes.push(e);criouNovo=true}
     ult=e;
   }
   if(ult){st.sel=ult.id;fechados.delete(grupoDe(ult))}
@@ -6765,7 +6773,7 @@ window.__norma={NM,nmAuto,nmCopia,nmAbrePasta,nmFlush,get st(){return st}};
 
 /* ================= v26: verificação de consolas por peças (motor do Software Consolas embebido) ================= */
 NM.VERSAO='27'; NM.ESQ=4;
-const NC={f:null,pr:null,ok:null,n:0,reqs:new Map(),t:new Map(),VER:'4',fig:{}};
+const NC={f:null,pr:null,ok:null,n:0,reqs:new Map(),t:new Map(),VER:'6',fig:{}};
 const NC_BRACOS=[['I','Mont. I, 1150, LP10/12 normal'],['II','Mont. II, 1150, LP10/12 S.L.A.'],['III','Mont. III, 1400, compressão'],['IV','Mont. IV, 1300, LP300 normal'],['V','Mont. V, 1300, LP300 S.L.A.'],['IV6','EC-369 corte Ie, 1300, LP300 antibalançante a 0,60 m'],['E1','E-6184 Mont. I, 721, normal'],['E7','E-6184 Mont. VII, 1140, alongado'],['E3','E-6184 Mont. III, 914, curvo S.L.A. (B deduzido)'],['E8','E-6184 Mont. VIII, 1168, alongado curvo S.L.A. (B deduzido)'],['Z1','EC-381 Mont. XII, 1200, ZN seccionada'],['Z2','EC-381 Mont. XIII, 800, ZN seccionada'],['T4','EC-382 Mont. XX, 1300, AMV tangencial'],['T2','EC-382 Mont. XVI, 1000, AMV curvo'],['T3a','EC-382 Mont. XVa, 1000, AMV curvo'],['T3b','EC-382 Mont. XVb, 1300, AMV curvo'],['T3c','EC-382 Mont. XVc, 1750, AMV curvo'],['T3d','EC-382 Mont. XVd, 2000, AMV curvo'],['T1a','EC-382 Mont. XIVa, 1010 a 1100, AMV regulável'],['T1b','EC-382 Mont. XIVb, 1070 a 1430, AMV regulável'],['T1c','EC-382 Mont. XIVc, 1370 a 1790, AMV regulável'],['T1d','EC-382 Mont. XIVd, 1740 a 2160, AMV regulável']];
 const NC_TUBOS={tuboTir:['19x26','30x38'],tubo:['30x38','40x49'],tuboAntib:['24x32','34x42','30x38','40x49']};
 const NC_MONT=[['tracao','tração'],['compressao','compressão'],['sobrelevado','FC sobrelevado']];
@@ -6779,7 +6787,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261220c').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261222f').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
@@ -6808,7 +6816,11 @@ const NC_PECAS=[   /* peças da consola: cada uma é uma montagem de um desenho 
 const NC_DEF2={perfil:'',nperf:'1',alt:'',niv:'',cf:''};
 const ncStr=v=>String(v==null?'':v).trim();
 function ncDcHerda(p){ const i=st.postes.indexOf(p); for(let j=i-1;j>=0;j--)if(st.postes[j].dc)return {d:st.postes[j].dc,de:st.postes[j].nome}; return null }
-function ncDc(p){ const h=p.dc?null:ncDcHerda(p); return Object.assign({},NC_DEF,NC_DEF2,p.dc||(h&&h.d)||{}) }
+/* no Dimensionamento, o que não estiver escrito conta com vãos de 50 m e raio 0 (reta) */
+const NC_VR={va:'50',vb:'50',raio:'0'};
+function ncDc0(p){ const h=p.dc?null:ncDcHerda(p); return Object.assign({},NC_DEF,NC_DEF2,p.dc||(h&&h.d)||{}) }
+function ncDc(p){ const d=ncDc0(p); if(document.documentElement.getAttribute('data-modo')==='dim')for(const k in NC_VR)if(ncStr(d[k])==='')d[k]=(k==='va'&&ncStr(ncDc0(p).vb))||(k==='vb'&&ncStr(ncDc0(p).va))||NC_VR[k]; return d }
+const ncVaoDef=p=>{ const d=ncDc0(p); return ncStr(d.va)===''&&ncStr(d.vb)==='' }, ncRaioDef=p=>ncStr(ncDc0(p).raio)==='';
 function ncNovoId(){ return 'k'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36) }
 function ncCons0(p){ let u=null; if(p&&p.consolas&&p.consolas.length)u=p.consolas[p.consolas.length-1];
   const c={id:ncNovoId(),pecas:{},braco:'I',bracoMan:false,mont:'tracao',montMan:false,antivento:false,
@@ -6823,13 +6835,19 @@ function ncSync(c){
   const b=c.pecas.brach; if(b&&!c.bracoMan&&NC_B381[b.mo])c.braco=NC_B381[b.mo];
   if(!c.montMan)c.mont=c.pecas.sobr?'sobrelevado':(c.braco==='III'?'compressao':'tracao') }
 function ncIdx(p,c){ return (p.consolas||[]).indexOf(c)+1 }
-function ncChave(p,c){ const d=ncDc(p); return JSON.stringify([NC.VER,d.csis,d.vento,d.zona,d.raio,d.lado,d.va,d.vb,d.I,d.d,c.mont,c.braco,!!c.antivento,c.H,c.D,c.E,c.A,c.F,c.tubo,c.tuboTir,c.tuboAntib,d.perfil,d.nperf,d.niv,d.alt,d.macico]) }
-function ncPosteCaso(d){ let pf=String(d.perfil||'').replace(/[\s-]/g,'').toUpperCase(),m=/^HE(\d{2,3})([AB])$/.exec(pf); if(m)pf='HE'+m[2]+m[1]; if(!/^HE[AB]\d{2,3}$/.test(pf))pf='auto';
-  const o={perfil:pf,vao:'54',pressao:'75',niv:d.niv||'-0,85',dtp:'0,15',d:'0,10',terreno:'normal',situacao:'escavacao',tipo:'normal',dL:'0,70',dC:'0,30',extras:[],aberto:false}; o.nperf=d.nperf;o.alt=d.alt;o.macico=d.macico; return o }
+function ncChave(p,c){ const d=ncDc(p); return JSON.stringify([NC.VER,ncEq(p),d.esp||0,ncIrmas(p,c).map(x=>[x.mont,x.braco,!!x.antivento,x.H,x.D,x.E,x.A,x.F,x.tubo,x.tuboTir,x.tuboAntib]),d.csis,d.vento,d.zona,d.raio,d.lado,d.va,d.vb,d.I,d.d,c.mont,c.braco,!!c.antivento,c.H,c.D,c.E,c.A,c.F,c.tubo,c.tuboTir,c.tuboAntib,d.perfil,d.nperf,d.niv,d.alt,d.macico]) }
+/* os outros equipamentos que carregam o poste (feeder, cabo de terra, amarrações, espias, seccionadores, transformadores) */
+const NC_EQF=new Set(['feeder','fiso','cdta','amarr','tensor','espia','espiaS','estr','secc','postoA','postoT','ta','tt','iso']);
+function ncEq(p){ const C=window.__cadIP; if(!C||!p||document.documentElement.getAttribute('data-modo')!=='dim')return []; const ot=C.cadOutros(p), ps=ot.find(o=>C.fam(o)==='fpost'), PL=ps?({A:1.6,B:2.1,C:2.6,D:3.1,E:3.6,F:3.1,G:3.6}[ps.ref]||2.6):2.6;
+  return ot.map(o=>({f:C.fam(o),des:o.des,ref:o.ref,q:o.q,h:o.c.H2!=null?o.c.H2:o.c.H!=null?o.c.H:null,PL})).filter(o=>NC_EQF.has(o.f)&&!/^(EC-106|EC-384|C-2576)$/.test(o.des)) }
+function ncPosteCaso(d,p){ let pf=String(d.perfil||'').replace(/[\s-]/g,'').toUpperCase(),m=/^HE(\d{2,3})([AB])$/.exec(pf); if(m)pf='HE'+m[2]+m[1]; if(!/^HE[AB]\d{2,3}$/.test(pf))pf='auto';
+  const o={perfil:pf,vao:'54',pressao:'75',niv:d.niv||'-0,85',dtp:'0,15',d:'0,10',terreno:'normal',situacao:'escavacao',tipo:'normal',dL:'0,70',dC:'0,30',extras:[],aberto:false}; o.nperf=d.nperf;o.alt=d.alt;o.macico=d.macico; o.eq=ncEq(p); o.esp=d.esp||null; return o }
 function ncGuarda(c,k,r){ r=Object.assign({k},r); if(r.poste&&(r.poste.svg||r.poste.planta)){ NC.fig[c.id]={svg:r.poste.svg,planta:r.poste.planta}; r.poste=Object.assign({},r.poste); delete r.poste.svg; delete r.poste.planta } c.res=r }
-function ncCaso(p,c){ const d=ncDc(p);
-  return {nome:p.nome+' · consola '+ncIdx(p,c),I:d.I,d:d.d,H:c.H,D:c.D,E:c.E,A:c.A,F:c.F,P:'',S:'',C:'',li:'',lbr:'',zona:d.zona,montagem:c.mont,braco:c.braco,cat:'LP10',antivento:!!c.antivento,
-    tubo:c.tubo,tuboTir:c.tuboTir,tuboAntib:c.tuboAntib,auto:false,cg:true,csis:d.csis,cva:d.va,cvb:d.vb,craio:d.raio,clado:d.lado,cxa:'',cxb:'',cvz:d.vento,poste:ncPosteCaso(d)} }
+/* as outras consolas do poste entram no cálculo do poste e do maciço (e na torção); só as que já têm as cotas */
+function ncIrmas(p,c){ return (p.consolas||[]).filter(x=>x!==c&&x.id!==c.id&&['H','D','E','A','F'].every(k=>ncNum(x[k])!=null)) }
+function ncCaso(p,c,so){ const d=ncDc(p);
+  return {irmas:so?[]:ncIrmas(p,c).map(x=>ncCaso(p,x,true)),nome:p.nome+' · consola '+ncIdx(p,c),I:d.I,d:d.d,H:c.H,D:c.D,E:c.E,A:c.A,F:c.F,P:'',S:'',C:'',li:'',lbr:'',zona:d.zona,montagem:c.mont,braco:c.braco,cat:'LP10',antivento:!!c.antivento,
+    tubo:c.tubo,tuboTir:c.tuboTir,tuboAntib:c.tuboAntib,auto:false,cg:true,csis:d.csis,cva:d.va,cvb:d.vb,craio:d.raio,clado:d.lado,cxa:'',cxb:'',cvz:d.vento,poste:ncPosteCaso(d,p)} }
 function ncAcha(pid,cid){ const p=st.postes.find(x=>x.id===pid); const c=p&&(p.consolas||[]).find(i=>i.id===cid); return c?{p,c}:null }
 /* o que ainda falta para o motor poder calcular */
 /* para mostrar: sem raio R e vãos (o utilizador não os quer na mensagem) */
@@ -6913,13 +6931,14 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     +nxIn('data-nxdc',['alt','Altura','m'],d.alt)
     +nxIn('data-nxdc',['raio','Raio R','m'],d.raio)
     +'<div class="nxF"><label>Maciço</label><input data-nxdc="macico" value="'+esc(d.macico)+'" placeholder="2 Ne" autocomplete="off"></div>'
-    +nxIn('data-nxdc',['niv','Nível'],d.niv)+nxIn('data-nxdc',['cf','CF'],d.cf)+nxIn('data-nxdc',['I','i','m'],d.I)+nxIn('data-nxdc',['d','d','m'],d.d)
+    +nxIn('data-nxdc',['niv','Nível'],d.niv)+nxIn('data-nxdc',['cf','CF'],d.cf)+nxIn('data-nxdc',['I','I','m'],d.I)+nxIn('data-nxdc',['d','d','m'],d.d)
     +'<div class="nxF"><label>Catenária</label><select data-nxdc="csis">'+ncOpt([['LP10','LP10'],['LP12','LP12'],['LP300','LP300']],d.csis)+'</select></div>'
     +'<div class="nxF"><label>Vento</label><select data-nxdc="vento">'+ncOpt([['A','A'],['B','B']],d.vento)+'</select></div>'
     +'<div class="nxF"><label>Poste no lado</label><select data-nxdc="lado">'+ncOpt([['ext','exterior'],['int','interior']],d.lado)+'</select></div>'
     +nxIn('data-nxdc',['va','Vão anterior','m'],d.va)+nxIn('data-nxdc',['vb','Vão seguinte','m'],d.vb)
     +'</div><div class="nxAc"><button type="button" class="nxGh" data-nxaplica title="Copia a catenária, o vento, o lado e a zona para os postes seguintes">Aplicar catenária, vento, lado e zona aos postes seguintes</button></div>' }
   html+='</div>';
+  if(!on&&dimL&&!(NM.medIds&&NM.medIds.has(p.id))){ box.innerHTML=html+'<div class="nxSec"><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b></div><div class="nxVazio"><b>Junta as consolas deste poste.</b><span>O poste e o maciço calculam-se a partir delas.</span><div><button type="button" class="nxGo" data-nxnova>+ Consola</button> <button type="button" class="nxGh" data-nxcopiaoutro>Copiar de outro poste…</button></div></div></div>'+nxEqHtml(p); return }
   if(!on){ box.innerHTML=(dimL?'':html)+'<div class="nxSec'+(NXF[2]?' nxFech':'')+'"><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b><span class="n">'+(dimL?'Este poste ainda não tem consolas. Criam-se nas Medições CAT › Estrutura (ou com Obra ▾ › Importar cadernos de montagem).':'Este poste ainda não tem consolas: só a medição das montagens.')+'</span><span class="nxSp"></span><button type="button" class="nxGh" data-nximp title="Ler o caderno de montagem (PDF) e a piquetagem">Importar cadernos…</button><button type="button" class="nxGo" data-nxon>+ Consola</button></div></div>'; return }
   /* ② consolas */
   html+='<div class="nxSec'+(NXF[2]?' nxFech':'')+'"'+(c?' data-nxres="'+c.id+'"':'')+'><div class="nxSh">'+nxCv(2)+'<span class="nxNum">2</span><b>Consolas</b><span class="nxTabs">'
@@ -6976,7 +6995,7 @@ function nxPostesL(d){ return [{id:'pri',fn:d.ptipo==='pos'?'pos':'pri',ex:d.pti
 const nxChL=x=>chP({tipo:String(x.perfil).trim(),comp:String(x.alt||'').trim(),fur:'',gem:+x.nperf>1?1:0});
 function nxSincPoste(p){ if(!p.estr)p.estr=[];
   const av=p.estr.filter(e=>!e.dc);
-  if(av.length){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); const D=p.dc; D.ext=D.ext||[]; delete D._k;
+  if(av.length){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); const D=p.dc; D.ext=D.ext||[]; delete D._k;
     for(const e of av){ const ln={perfil:e.tipo,alt:e.comp||'',nperf:e.gem?'2':'1'}, k0=chP(e), k1=nxChL(ln);
       for(let j=0,n=Math.max(1,Math.min(50,Math.round(+e.qtd||1)));j<n;j++){
         if(!String(D.perfil||'').trim()&&D.ptipo!=='ex'&&!D.ext.length)Object.assign(D,ln); else D.ext.push(Object.assign({id:'x'+Math.random().toString(36).slice(2,9),fn:'out'},ln)) }
@@ -7019,7 +7038,7 @@ function nxPostesHtml(p,d){ const L=nxPostesL(d);
      +('<div class="nxPs2"><div class="nxF"><label>Maciço</label><input data-nxpl="'+i+'|macico" value="'+esc(x.macico)+'" placeholder="2 Ne" autocomplete="off"></div>'
      +'<div class="nxF"><label>Nivelamento</label><input data-nxpl="'+i+'|niv" value="'+esc(x.niv)+'" autocomplete="off"></div>'
      +'<div class="nxF"><label>Contraflecha <span class="n">CF</span></label><input data-nxpl="'+i+'|cf" value="'+esc(x.cf)+'" autocomplete="off"></div>'
-     +'<div class="nxF"><label>Implantação <span class="n">i · m</span></label><input data-nxpl="'+i+'|I" value="'+esc(x.I)+'" inputmode="decimal" autocomplete="off"></div></div></div>') }).join('');
+     +'<div class="nxF"><label>Implantação <span class="n" title="Da face do poste ao carril mais próximo">I · m</span></label><input data-nxpl="'+i+'|I" value="'+esc(x.I)+'" inputmode="decimal" autocomplete="off"></div></div></div>') }).join('');
   const usados=[...new Set(st.postes.flatMap(q=>(q.estr||[]).map(e=>e.tipo)).filter(Boolean))].filter(t=>!VIGAS_CORR.includes(t)&&!VIGAS_EXC.includes(t)).sort();
   const tipos=VIGAS_CORR.map(t=>[t,'corrente (§18.1)']).concat(VIGAS_EXC.map(t=>[t,'excecional']),usados.map(t=>[t,'já usado nesta obra']));
   const alts=[];for(let v=4;v<=16.001;v+=0.4)alts.push(String(+v.toFixed(1)).replace('.',','));
@@ -7037,7 +7056,7 @@ function nxSincMed(p){ if(document.documentElement.getAttribute('data-modo')==='
   for(const [k,e] of nxRefsConsolas(p)){ const [dc,mo]=k.split('|'), di=desIx.get(dc); if(di===undefined)continue;
     const it=p.itens.find(x=>x.di===di&&x.mo===mo); if(!it){ p.itens.push({di,mo,qtd:e.n}); n++ } else if(it.qtd<e.n){ it.qtd=e.n; n++ } }
   return n }
-function nxAlterou(p,c,remonta){ if(nxSincMed(p)){ syncComp(); invalida(); rItens(); try{ rPostes(); rMat(); rStats() }catch(e){} } registaHistorico(); atualizaBotoesUndo(); nmMudou(); if(c)ncAgenda(p.id,c.id); else for(const x of p.consolas||[])ncAgenda(p.id,x.id); if(remonta)nxRender(); else if(c)nxPintaRes(p,c) }
+function nxAlterou(p,c,remonta){ if(nxSincMed(p)){ syncComp(); invalida(); rItens(); try{ rPostes(); rMat(); rStats() }catch(e){} } registaHistorico(); atualizaBotoesUndo(); nmMudou(); if(c&&(p.consolas||[]).length<2)ncAgenda(p.id,c.id); else for(const x of p.consolas||[])ncAgenda(p.id,x.id); if(remonta)nxRender(); else if(c)nxPintaRes(p,c) }
 const _rItens=rItens;
 rItens=function(){ _rItens(); nxRender(); const p=poste(); if(!p||p.verif===false)return;
   for(const c of p.consolas||[]){ const r=c.res; if(!r||r.k!==ncChave(p,c))ncAgenda(p.id,c.id) } };
@@ -7115,10 +7134,10 @@ $('#nx').addEventListener('click',async e=>{ if(e.target.closest('[data-nximp]')
   { const b=t('[data-nxpexl]'); if(b){ const L=nxPostesL(ncDc(p)), x=L[+b.getAttribute('data-nxpexl')]; if(x&&String(x.perfil).trim()){ if(regista(p.nome,nxChL(x),1,exData))st.exec[st.exec.length-1].ln=x.id; apply(); toast(nxFnT(x.fn)+' de '+p.nome+' marcado como executado ('+dataPT(exData)+').',2500) } return } }
   { const b=t('[data-nxpexld]'); if(b){ const L=nxPostesL(ncDc(p)), x=L[+b.getAttribute('data-nxpexld')]; if(x){ const k=nxChL(x), rs=(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k).sort((a,b)=>(a.ln===x.id)-(b.ln===x.id)||a.d.localeCompare(b.d)), r=rs[rs.length-1];
       if(r&&confirm('Anular a execução de '+nxFnT(x.fn)+' de '+p.nome+'?')){ if((+r.q||1)>1)r.q=(+r.q)-1; else st.exec.splice(st.exec.indexOf(r),1); apply(); toast('Execução anulada. Ctrl+Z para voltar atrás.',2500) } } return } }
-  if(t('[data-nxpadd]')){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); (p.dc.ext=p.dc.ext||[]).push({id:'x'+Date.now().toString(36),fn:p.dc.ptipo==='ex'?(p.dc.ext.length?'esp':'pos'):(p.dc.ext.length?'esp':'por'),perfil:'',alt:'',nperf:'1'}); nxAlterou(p,null,true); return }
+  if(t('[data-nxpadd]')){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); (p.dc.ext=p.dc.ext||[]).push({id:'x'+Date.now().toString(36),fn:p.dc.ptipo==='ex'?(p.dc.ext.length?'esp':'pos'):(p.dc.ext.length?'esp':'por'),perfil:'',alt:'',nperf:'1'}); nxAlterou(p,null,true); return }
   { const b=t('[data-nxpdel]'); if(b){ const i=+b.getAttribute('data-nxpdel'), x=(p.dc&&p.dc.ext||[])[i-1]; if(x&&(!String(x.perfil).trim()||confirm('Tirar '+nxFnT(x.fn)+' '+x.perfil+' da estrutura '+p.nome+'?'))){ p.dc.ext.splice(i-1,1); if(p.dc._k)p.dc._k.splice(i,1); if(x.id)st.exec=(st.exec||[]).filter(r=>!(r.p===p.nome&&r.ln===x.id)); nxAlterou(p,null,true) } return } }
   if(t('[data-nxaplica]')){ const d=ncDc(p), i=st.postes.indexOf(p); let n=0;
-    for(const q of st.postes.slice(i+1)){ q.dc=Object.assign({},ncDc(q),document.documentElement.getAttribute('data-modo')==='dim'?{csis:d.csis,vento:d.vento,lado:d.lado,zona:d.zona}:{csis:d.csis,zona:d.zona}); n++ }
+    for(const q of st.postes.slice(i+1)){ q.dc=Object.assign({},ncDc0(q),document.documentElement.getAttribute('data-modo')==='dim'?{csis:d.csis,vento:d.vento,lado:d.lado,zona:d.zona}:{csis:d.csis,zona:d.zona}); n++ }
     registaHistorico(); atualizaBotoesUndo(); nmMudou(); for(const q of st.postes.slice(i+1))for(const k of q.consolas||[])ncAgenda(q.id,k.id); toast('Aplicado a '+n+' poste'+(n===1?'':'s')+' seguintes.'); return }
   if(!c)return;
   const pk=t('[data-nxpeca]'); if(pk){ nxEscolhe(p,c,pk.getAttribute('data-nxpeca')); return }
@@ -7158,9 +7177,9 @@ $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
     if(k==='braco')c.bracoMan=true; if(k==='mont')c.montMan=true;
     const re=(k==='braco'||k==='mont'); if(re&&k==='braco'&&!c.montMan)ncSync(c);
     nxAlterou(p,c,re); return }
-  const g=e.target.closest('[data-nxdc]'); if(g){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); p.dc[g.getAttribute('data-nxdc')]=ncStr(g.value); nxAlterou(p,null,true); return }
+  const g=e.target.closest('[data-nxdc]'); if(g){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); p.dc[g.getAttribute('data-nxdc')]=ncStr(g.value); nxAlterou(p,null,true); return }
   const gg=e.target.closest('[data-nxgeo]'); if(gg){ p.geo=p.geo||{}; p.geo[gg.getAttribute('data-nxgeo')]=gg.value.trim(); invalida(); rPostes(); rMat(); registaHistorico(); atualizaBotoesUndo(); save(); return }
-  const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc(p)); const [i,k]=pl.getAttribute('data-nxpl').split('|'), v=k==='perfil'?nxPerfilN(pl.value):k==='alt'?String(pl.value||'').trim().replace('.',','):ncStr(pl.value);
+  const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); const [i,k]=pl.getAttribute('data-nxpl').split('|'), v=k==='perfil'?nxPerfilN(pl.value):k==='alt'?String(pl.value||'').trim().replace('.',','):ncStr(pl.value);
     if(+i===0){ p.dc[k]=v } else { const x=(p.dc.ext||[])[+i-1]; if(x)x[k]=v }
     nxAlterou(p,null,true) } });
 $('#nx').addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target.matches('input[data-nxf],input[data-nxdc],input[data-nxpl]'))return; e.preventDefault();
@@ -7423,7 +7442,7 @@ function cadPlano(ok,piq){ const plano=new Map();
 function cadAplicaPlano(l,opt){ let np=0,nc=0,novos=0;
   for(const q of l){ let p=q.existe; if(!p){ if(!opt.criar)continue; p={id:st.seq++,nome:q.nome,itens:[],estr:[],pecas:[],consolas:[]}; st.postes.push(p); novos++ }
     if((p.consolas||[]).length&&!opt.subst)continue;
-    const pc=q.poste, d=Object.assign({},ncDc(p));
+    const pc=q.poste, d=Object.assign({},ncDc0(p));
     if(pc.perfil)d.perfil=pc.perfil; d.nperf=pc.nperf||'1'; if(pc.altura)d.alt=pc.altura; if(pc.R)d.raio=pc.R; if(pc.macico)d.macico=pc.macico; if(pc.niv)d.niv=pc.niv; if(pc.cf)d.cf=pc.cf; if(pc.i)d.I=pc.i; if(pc.esc!=null&&pc.esc!=='')d.d=pc.esc;
     if(q.vaos){ d.va=q.vaos.va||d.va; d.vb=q.vaos.vb||d.vb }
     p.dc=d; p.consolas=q.consolas.map(c=>({...c,pecas:{...c.pecas}})); p.verif=true; if(p.consolas.length)NX.sel[p.id]=p.consolas[0].id;
@@ -8045,7 +8064,7 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  /* ========== Dimensionamento da obra ========== */
  const APP='dimensionamento';
  /* parâmetros do cálculo que pertencem ao Dimensionamento */
- const DIMK=['csis','vento','zona','raio','lado','va','vb','d'];
+ const DIMK=['csis','vento','zona','raio','lado','va','vb','d','esp'];
  NM.medIds=new Set();NM.medVer=null;
  nmServidor=async function(){
   const f=a=>sb.from('dados_apps').select('dados,versao,atualizado_em').eq('obra_id',NM.ob.id).eq('app',a).maybeSingle();
@@ -8092,7 +8111,7 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
   try{const byId=new Map(st.postes.map(p=>[p.id,p])),ids=new Set();
    for(const x of m.dados.st.postes){ids.add(x.id);const p=byId.get(x.id);
     if(p&&NM.medIds.has(p.id)){for(const k of ['nome','itens','estr','pecas','geo'])p[k]=clone(x[k]===undefined?(k==='geo'?{}:[]):x[k])}
-    else{const n=clone(x);n.consolas=[];delete n.dc;delete n.equipCad;n.verif=true;const c=st.postes.find(y=>y.id===n.id);if(c)c.id=-(Math.abs(c.id)+1000000);st.postes.push(n)}}
+    else{const n=clone(x);n.verif=true;const c=st.postes.find(y=>y.id===n.id);if(c)c.id=-(Math.abs(c.id)+1000000);st.postes.push(n)}}
    st.postes=st.postes.filter(p=>ids.has(p.id)||!NM.medIds.has(p.id)||(p.consolas||[]).length);
    NM.medIds=new Set([...ids]);
    if(!st.postes.find(p=>p.id===st.sel))st.sel=st.postes.length?st.postes[0].id:null;
@@ -8185,6 +8204,8 @@ function iso(x1,y1,x2,y2,w){ w=w||5.6; const L=Math.hypot(x2-x1,y2-y1), a=Math.a
   for(let i=0;i<n;i++)q+=r((f+i*p+p*.18).toFixed(2),(-w/2).toFixed(2),(p*.64).toFixed(2),w,R,(p*.3).toFixed(2)); return q+r(0,(-w*.24).toFixed(2),f.toFixed(2),(w*.48).toFixed(2),ST)+r((L-f).toFixed(2),(-w*.24).toFixed(2),f.toFixed(2),(w*.48).toFixed(2),ST)+'</g>' }
 const oct=(x,y,q)=>{ let p=''; for(let k=0;k<8;k++){ const a=(k+.5)*Math.PI/4; p+=(x+q*Math.cos(a)).toFixed(1)+','+(y+q*Math.sin(a)).toFixed(1)+' ' } return p };
 const cond=(x,y,c,q)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(q||2.3)+'" fill="#fff" stroke="'+(c||AZ)+'" stroke-width="1.4"/>';
+/* postalete de feeder EC-127: aparafusado dentro do perfil, 0,60 m embebido (parafusos a 0,05 e 0,55 m do topo). y0: topo do poste; sobe h */
+const postF=(y0,h)=>r(-1.6,-h,3.2,(y0+h).toFixed(1),'#8D939C')+'<rect x="-1.6" y="'+y0+'" width="3.2" height="18" fill="#A9AFB7" stroke="'+ST+'" stroke-width=".5" stroke-dasharray="1.6 1.2"/><circle cy="'+(y0+1.5)+'" r="1" fill="'+ST+'"/><circle cy="'+(y0+16.5)+'" r="1" fill="'+ST+'"/>';
 const abr=(y,x)=>r(-6,y-1,12,2,ST,.5)+(x||'');            /* braçadeira no poste */
 /* cabos ou fios que correm ao longo da via veem-se de topo: placa no poste e o cabo em corte */
 const topo=(c)=>r(-6.5,-1.8,13,3.6,ST,.8)+r(-8,-.9,16,1.8,ST,.6)+'<circle r="3.1" fill="'+c+'" stroke="#fff" stroke-width=".9"/>';
@@ -8199,14 +8220,16 @@ const S={
  /* C-7239: plataforma de manobra, assente no chão do lado do campo */
  plat(){ return [r(-36,-1.6,30,2,ST,.4)+[0,1,2,3,4,5].map(k=>l(-34+k*5.4,-1.6,-34+k*5.4,.3,'#fff',.4)).join('')+r(-34,.4,2.4,2.8,'#A9AEB6')+r(-11,.4,2.4,2.8,'#A9AEB6'),37] },
  /* E-7171: C = lado do campo, V = lado da via; última letra = posição dos isoladores (N, B, V, E). Acima do topo leva postalete EC-127 */
- feeder(g,o){ const f=(o.ref||'').replace(/^S/,''), d=f[0]==='V'?1:-1, q=f.slice(-1), e=38*d; let z=''; if(o.top>-1)z+=r(-2.2,-1,4.4,(o.top+28).toFixed(1),'#8D939C')+abr(o.top+5)+abr(o.top+22);
-   z+=d>0?r(-6,-1.5,46,3,ST,.4):r(-40,-1.5,46,3,ST,.4); if(o.top<=-1)z+=abr(0);
-   const pin=(x,y)=>r(x-1.6,y-1.4,3.2,2.8,RD,.8)+cond(x,(y+3.4).toFixed(1));
-   if(q==='N')z+=iso(e,2,e+15*d,11)+pin(e+16*d,12); else if(q==='V')z+=iso(e,2,e-8*d,18)+iso(e-16*d,2,e-8*d,18)+pin(e-8*d,19.5); else if(q==='E')z+=l(e,1,e,9,ST,1.8)+iso(e,9,e+17*d,12.5)+pin(e+18*d,13.5); else z+=iso(e,2,e-9*d,18)+pin(e-10*d,19.5);
-   return [z,d>0?8:(q==='N'||q==='E'?60:44)] },
+ /* medidas do E-7171 e EC-127: braço no topo do postalete, ponta a 1,85 m do eixo; N para fora, B e E para dentro, V dois isoladores a 0,725 m */
+ feeder(g,o){ let z='', campo=false; if(o.top>-1&&!o.pst)z+=postF(o.top,0);
+   for(const p of (o.ref||'').replace(/S(?=[CV])/g,'').split('+')){ const d=p[0]==='V'?1:-1, q=p.slice(-1), e=54*d; if(d<0)campo=true;
+     z+=d>0?r(-6,-3,61,3,ST,.4):r(-55,-3,61,3,ST,.4); if(o.top<=-1)z+=abr(-1.5);
+     const pin=(x,y)=>r(x-1.6,y-1.4,3.2,2.8,RD,.8)+cond(x,(y+3.4).toFixed(1));
+     if(q==='N')z+=iso(e,-1,e+16*d,9)+pin(e+17*d,10); else if(q==='V')z+=iso(e,-1,e-10.9*d,16)+iso(e-21.8*d,-1,e-10.9*d,16)+pin(e-10.9*d,17.5); else if(q==='E')z+=l(e,-1,e,8,ST,1.8)+iso(e,8,e-18*d,11.5)+pin(e-19*d,12.5); else z+=iso(e,-1,e-10*d,15)+pin(e-11*d,16.5) }
+   return [z,campo?(/N/.test(o.ref||'')?74:57):8] },
  /* E-6228: consola de abaixamento, com tirante e esticador por cima */
  fsusp(){ return [r(-40,-1.5,46,3,ST,.4)+l(-4,-19,-33,-1,ST,1.4)+r(-20.5,-10.8,6,2,ST,.8).replace('<rect','<rect transform="rotate(-32 -17.5 -9.8)"')+abr(-19)+abr(0)+iso(-38,2,-29,18)+r(-29.6,17.6,3.2,2.8,RD,.8)+cond(-28,22),42] },
- fpost(g,o){ const q=(o.pl-.9)*30; return [r(-2.2,-q,4.4,q+27,'#8D939C')+abr(5)+abr(22),8] },
+ fpost(g,o){ return [postF(0,(o.pl-.6)*30),8] },
  /* EC-298 / E-6229: terminal inclinado e cabo isolado em curva até ao poste */
  fiso(g,o){ const e=/^II/.test(o.ref||'')?1:0; let z=r(-28,-1.5,34,3,ST,.4)+abr(0)+iso(-27,-4,-37,-24,6.4)+l(-37,-24,-39,-28,CB,1.4)+l(-24,2,-27,-4,'#22262C',2.6)+'<path d="M-24 2 C-20 12 -5.5 15 -5.5 30 L-5.5 '+(g+8).toFixed(1)+'" stroke="#22262C" stroke-width="2.4" fill="none"/>'; for(let y=34;y<g-10;y+=30)z+=abr(y); return [z,40] },
  amarr(g,o){ return [topo(/CdT/i.test(o.ref||'')?VD:/^(F|FR|Cb)/.test(o.ref||'')?'#22262C':R),9] },
@@ -8240,7 +8263,7 @@ const S={
  outro(){ return [r(-12,-4,8,8,'#fff',1)+'<rect x="-12" y="-4" width="8" height="8" rx="1" fill="none" stroke="'+ST+'" stroke-width="1.4"/>',14] }
 };
 function fam(o){ const c=o.des||'', d=String(o.dg||'').toLowerCase(), f=String(o.ref||'');
-  if(/^(C-1602|EC-115|E-6190|E-6143)$/.test(c))return 'acess'; if(/^(EC-258|EC-237)$/.test(c))return 'postoT'; if(c==='E-3214')return 'postoA';
+  if(/^(C-1602|EC-115|E-6190|E-6143|EC-108)$/.test(c))return 'acess'; if(/^(EC-258|EC-237)$/.test(c))return 'postoT'; if(c==='E-3214')return 'postoA';
   if(c==='C-1607'||/espiamentos? (sobre)?elevad/.test(d))return 'espiaS'; if(/^(E-6189|C-11112|E-6215)$/.test(c)||/^espia/.test(d)&&!/^espias de amarra/.test(d))return 'espia'; if(c==='EC-338'||c==='EC-339')return 'amarr'; if(/^EC-26[678]$/.test(c))return 'outro';
   if(/^(C-884|C-1474|C-942)$/.test(c)||/estrutura.*seccionador/.test(d))return 'estr'; if(c==='C-3393'||/comando.*seccionador|vara de comando/.test(d))return 'cmd'; if(c==='C-7239'||/plataforma/.test(d))return 'plat'; if(c==='E-6145'||/seccionador/.test(d))return 'secc';
   if(c==='C-160')return 'amarr'; if(/^(EC-383|EC-231|EC-384)$/.test(c)||/amarra[çc][õo]es compensadas|tensor|contrapeso/.test(d))return 'tensor'; if(/amarra/.test(d))return 'amarr';
@@ -8256,20 +8279,23 @@ const FG=[-.46,.17], TBE={espia:{s:[[-1.25,9.7],[-.85,9.15],[-.45,8.7],[-.05,8],
  espiaS:{s:[[-1.25,6.15],[-.85,6.15],[-.45,6.15],[-.05,5.15],[.1,5.15],[.3,4.15],[.485,4.15],[.56,4.15],[.7,4.15]],d:[[-1.25,7.45,6.15],[-.85,6.15,6.15],[-.45,6.15,6.15],[-.05,6.15,5.15],[.1,5.15,4.15],[.3,5.15,4.15],[.485,4.15,4.15],[.56,4.15,4.15],[.7,4.15,4.15]]}};
 function espiaGeo(o,niv){ const dup=/^[CG]/.test(o.ref||''), S2=o.f==='espiaS', n=niv==null?0:niv, b=S2?2.1:0, base=S2&&n>0?n+.2:n, DL=o.c.L!=null?(o.c.L+.96)/Math.SQRT2:null, h=o.h!=null?o.h:o.c.D!=null?o.c.D+base+b:DL!=null?Math.round((DL+base+b)*20)/20:(dup?6.6:6.3);
   const D=o.c.D!=null?o.c.D:Math.max(1.5,h-base-b); let L=o.c.L, L1=null, tab=false; if(L==null&&niv!=null&&Math.abs(h-(dup?6.6:6.3))<.06){ const t=TBE[o.f][dup?'d':'s'].slice().sort((a,c)=>Math.abs(a[0]-n)-Math.abs(c[0]-n))[0]; if(Math.abs(t[0]-n)<.2){ L=t[1]; L1=t[2]; tab=true } } return {dup,S2,h,b,D,L,L1,tab,cabo:/^[FG]/.test(o.ref||'')} }
-function desenha(p,d,cs,outros,F){ const {n2,f2,E,postes}=F, I=n2(d.I)||2.2;
-  const G=c=>{ const H=n2(c.H)||5.5, Ec=n2(c.E)||1.4, Fq=n2(c.F)||0, A=n2(c.A)||1.8, D=n2(c.D)||0, B=n2(c.B)||0.3, HFT=n2(c.HFT)||(H+Ec+Fq), yPe=HFT-A, xFC=I+D, yCS=H+Ec, yAnt=H+B, t=(yAnt-yPe)/((yCS-yPe)||1); return {H,Ec,F:Fq,A,D,B,C:n2(c.C),HFT,yPe,xFC,yCS,yAnt,xAnt:Math.max(.2,t*xFC)} };
+/* implantação: i (eixo a eixo) = meia viga + I (até ao carril mais próximo) + carril + meia bitola, como no motor das consolas */
+const BITOLA=1.668, CARRIL=.07;
+function meiaViga(pf){ const m=/HE\s*([AB]?)\s*(\d{3})\s*([AB]?)/i.exec(pf||''); if(!m)return .11; const n=+m[2], A=/A/i.test(m[1]+m[3]); return (A?({100:96,120:114,140:133,160:152,180:171,200:190,220:210,240:230,260:250,280:270,300:290,320:310,340:330,360:350,400:390}[n]||n-10):n)/2000 }
+function desenha(p,d,cs,outros,F){ const {n2,f2,E,postes}=F, meia=meiaViga((postes(d)[0]||{}).perfil), Ir=n2(d.I)||2.2, I=meia+Ir+CARRIL+BITOLA/2; /* Ir: face do poste ao carril mais próximo; I: eixo do poste ao eixo da via */
+  const G=c=>{ const H=n2(c.H)||5.5, Ec=n2(c.E)||1.4, Fq=n2(c.F)||0, A=n2(c.A)||1.8, D=n2(c.D)||0, B=n2(c.B)||0.4, HFT=n2(c.HFT)||(H+Ec+Fq), yPe=HFT-A, xFC=I+D, yCS=H+Ec, yAnt=H+B, t=(yAnt-yPe)/((yCS-yPe)||1); return {H,Ec,F:Fq,A,D,B,C:n2(c.C),HFT,yPe,xFC,yCS,yAnt,xAnt:Math.max(.2,t*xFC)} };
   const gs=cs.map(G), pr=postes(d)[0]||{}, alt=n2(pr.alt)||0;
   const eq=outros.map((o,i)=>Object.assign({n:i+3,f:fam(o),h:o.c.H2!=null?o.c.H2:o.c.H},o));
   const niv=n2(d.niv), gz=niv!=null?niv:-.5, ENC=1.3, sup=new Set(['feeder','fpost','aves','postal','espia','espiaS']);
   const nec=Math.max(6,...gs.map(g=>g.HFT+.4),...eq.filter(o=>!sup.has(o.f)).map(o=>o.h||0)), top=alt?alt-ENC+gz:nec;
-  const pst=eq.find(o=>o.f==='fpost'), PL=pst?({A:1.6,B:2.1,C:2.6,D:3.1,E:3.6,F:3.1,G:3.6}[pst.ref]||2.6):null, vez={};
+  const pst=eq.find(o=>o.f==='fpost'), PL=pst?({A:1.6,B:2.1,C:2.6,D:3.1,E:3.6,F:3.1,G:3.6}[pst.ref]||2.6):eq.some(o=>/^(E-717[12]|EC-209|EC-210)$/.test(o.des))?2.6:null /* a consola de feeder traz sempre o postalete EC-127 (Mont. C) no topo do poste */, vez={};
   eq.forEach(o=>{ o.auto=o.h==null; o.rep=vez[o.des]=(vez[o.des]==null?-1:vez[o.des])+1; const V=/^S?V/.test(o.ref||'');
-    if(o.auto)o.h={aves:top,seg:gz+1.6,terra:gz+.5,cmd:gz+1.5,plat:gz+.08,sinal:o.des==='EC-138'?gz+4.5:gz+4.8,ninho:top-1,postal:top,fpost:top,estr:top,secc:top,iso:top,postoT:top,postoA:top,desc:top-1.2,fiso:top-.4,feeder:PL?top+PL-.9-(V?0:1):top-.3}[o.f];
+    if(o.auto)o.h={aves:top,seg:gz+1.6,terra:gz+.5,cmd:gz+1.5,plat:gz+.08,sinal:o.des==='EC-138'?gz+4.5:gz+4.8,ninho:top-1,postal:top,fpost:top,estr:top,secc:top,iso:top,postoT:top,postoA:top,desc:top-1.2,fiso:top-.4,feeder:PL?top+PL-.6:top-.3}[o.f];
     o.alem=!o.auto&&o.h>top+.35&&!sup.has(o.f) });
     const ES=eq.filter(o=>o.f==='espia'||o.f==='espiaS').map(o=>{ o.g=espiaGeo(o,n2(d.niv)); o.auto=o.h==null; o.h=o.g.h; return o }), Lm=Math.max(3.3,...ES.map(o=>-FG[0]*(o.g.D+1.3)+.45));
   const des=eq.filter(o=>o.h!=null&&o.f!=='acess');
-  const acima=Math.max(.7,...des.map(o=>(o.h-top)+({estr:1,secc:1.1,fpost:PL?PL-.6:2.3,aves:.9,fiso:1.2,desc:1,postal:2.3,iso:.8}[o.f]||.4)));
-  const W=640,HH=760, mE=118, x0=-Lm, x1=I+3.1, y0=gz-1.95-(ES.length>1?.35:0), y1=top+acima, s=Math.min((W-mE)/(x1-x0),HH/(y1-y0)), X0=mE+((W-mE)-(x1-x0)*s)/2;
+  const acima=Math.max(.7,...des.map(o=>(o.h-top)+({estr:1,secc:1.1,fpost:PL?PL-.4:2.3,aves:.9,fiso:1.2,desc:1,postal:2.3,iso:.8}[o.f]||.4)));
+  const W=640,HH=760, mE=118, x0=-Lm, x1=I+3.1, y0=gz-2.4-(ES.length>1?.35:0), y1=top+acima, s=Math.min((W-mE)/(x1-x0),HH/(y1-y0)), X0=mE+((W-mE)-(x1-x0)*s)/2;
   const nx=x=>X0+(x-x0)*s, ny=y=>(y1-y)*s, X=x=>nx(x).toFixed(1), Y=y=>ny(y).toFixed(1), Hh=Math.ceil((y1-y0)*s), k=s/30, CC='#1d5f94';
   const L=(a,b,c,e,co,w,x)=>'<line'+(co===CC?' class="alcC"':'')+' x1="'+X(a)+'" y1="'+Y(b)+'" x2="'+X(c)+'" y2="'+Y(e)+'" stroke="'+co+'" stroke-width="'+w+'"'+(x||'')+'/>';
   const T=(x,y,t,o)=>{ o=o||{}; const a=+X(x)+(o.dx||0), b=+Y(y)+(o.dy||0); return '<text'+(o.c===CC?' class="alcC"':'')+' x="'+a.toFixed(1)+'" y="'+b.toFixed(1)+'" font-size="'+(o.fs||12)+'" fill="'+(o.c||'#12161C')+'" text-anchor="'+(o.a||'start')+'"'+(o.w?' font-weight="'+o.w+'"':'')+(o.r!=null?' transform="rotate('+o.r+' '+a.toFixed(1)+' '+b.toFixed(1)+')"':'')+(o.h===0?'':' paint-order="stroke" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"')+'>'+E(t)+'</text>' };
@@ -8282,7 +8308,7 @@ function desenha(p,d,cs,outros,F){ const {n2,f2,E,postes}=F, I=n2(d.I)||2.2;
   const poli=(A,f,e)=>'<polygon points="'+A.map(q=>X(q[0])+','+Y(q[1])).join(' ')+'" fill="'+f+'"'+(e||'')+'/>', yb=-.62, cais=gz>yb+.05, ch=cais?[[x0,gz],[I-1.75,gz],[I-1.75,yb],[I+1.9,yb],[x1,yb]]:[[x0,gz],[Math.max(.55,I-2.2),gz],[I-1.55,yb],[I+1.55,yb],[Math.min(x1,I+2.2),gz],[x1,gz]];
   g+=poli(ch.concat(ch.slice().reverse().map(q=>[q[0],q[1]-.16])),'url(#alcT)')+'<polyline points="'+ch.map(q=>X(q[0])+','+Y(q[1])).join(' ')+'" fill="none" stroke="#12161C" stroke-width="1.6"/>';
   g+=poli([[I-1.55,yb],[I-1.2,-.2],[I+1.2,-.2],[I+1.55,yb]],'#E9E1C8',' stroke="#B9AE8C"')+'<rect x="'+X(I-1.3)+'" y="'+Y(-.17)+'" width="'+(2.6*s).toFixed(1)+'" height="'+(.13*s).toFixed(1)+'" fill="#A9AEB6"/>';
-  for(const q of [-.7525,.7525])g+='<path d="M'+X(I+q-.07)+' '+Y(-.165)+' h'+(.14*s).toFixed(1)+' M'+X(I+q)+' '+Y(-.165)+' V'+Y(-.03)+'" stroke="#3A4250" stroke-width="2.4"/><rect x="'+X(I+q-.04)+'" y="'+Y(0)+'" width="'+(.08*s).toFixed(1)+'" height="3.2" fill="#3A4250"/>';
+  for(const q of [-(BITOLA+CARRIL)/2,(BITOLA+CARRIL)/2])g+='<path d="M'+X(I+q-.07)+' '+Y(-.165)+' h'+(.14*s).toFixed(1)+' M'+X(I+q)+' '+Y(-.165)+' V'+Y(-.03)+'" stroke="#3A4250" stroke-width="2.4"/><rect x="'+X(I+q-CARRIL/2)+'" y="'+Y(0)+'" width="'+(CARRIL*s).toFixed(1)+'" height="3.2" fill="#3A4250"/>';
   g+='<rect x="'+X(-.45)+'" y="'+Y(gz)+'" width="'+(.9*s).toFixed(1)+'" height="'+(1.45*s).toFixed(1)+'" fill="#D3D6DB" stroke="#A9AEB6" rx="2"/><rect x="'+X(-.13)+'" y="'+Y(gz)+'" width="'+(.26*s).toFixed(1)+'" height="'+(ENC*s).toFixed(1)+'" fill="#BFC4CB" stroke="#A9AEB6" stroke-dasharray="3 3" stroke-width=".8"/>'+T(0,gz-.8,d.macico||'maciço',{a:'middle',fs:12,w:600,c:'#3A4250'});
   g+=L(I,yb-.1,I,Math.max(...gs.map(q=>q.HFT+.4),4),'#9AA0A6',.9,' stroke-dasharray="9 3 2 3"')+T(I,yb,(p.geo&&p.geo.via)?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'eixo da via',{a:'middle',dy:20,fs:11,c:'#5B6472'});
   if(niv!=null)g+=T(x1,Math.min(gz,yb),'Niv '+f2(niv),{dy:20,fs:11,c:'#5B6472',a:'end'});
@@ -8304,7 +8330,7 @@ function desenha(p,d,cs,outros,F){ const {n2,f2,E,postes}=F, I=n2(d.I)||2.2;
     if(e.L!=null)q+=T(F1[0]*.52,F1[1]+(e.h-F1[1])*.48,'L '+f2(e.L)+(e.dup&&e.L1!=null?' · L1 '+f2(e.L1):'')+(e.tab?' (tabela)':''),{c:CC,w:600,a:'middle',dy:-8,fs:11.5,r:al});
     g+=q+'</g>' });
   /* poste em H: banzos e alma */
-  const w=.26; g+='<rect x="'+X(-w/2)+'" y="'+Y(top)+'" width="'+(w*s).toFixed(1)+'" height="'+((top-gz)*s).toFixed(1)+'" fill="#C3C8CF"/><rect x="'+X(-w/2)+'" y="'+Y(top)+'" width="2" height="'+((top-gz)*s).toFixed(1)+'" fill="#7E8691"/><rect x="'+(+X(w/2)-2)+'" y="'+Y(top)+'" width="2" height="'+((top-gz)*s).toFixed(1)+'" fill="#7E8691"/>';
+  const w=2*meia; g+='<rect x="'+X(-w/2)+'" y="'+Y(top)+'" width="'+(w*s).toFixed(1)+'" height="'+((top-gz)*s).toFixed(1)+'" fill="#C3C8CF"/><rect x="'+X(-w/2)+'" y="'+Y(top)+'" width="2" height="'+((top-gz)*s).toFixed(1)+'" fill="#7E8691"/><rect x="'+(+X(w/2)-2)+'" y="'+Y(top)+'" width="2" height="'+((top-gz)*s).toFixed(1)+'" fill="#7E8691"/>';
   /* consolas: tubos, isoladores junto ao poste, braço de chamada */
   const lig=(a,b,c,e,iL,co,da)=>{ const px=nx(a),py=ny(b),qx=nx(c),qy=ny(e),Lg=Math.hypot(qx-px,qy-py),u=(qx-px)/Lg,v=(qy-py)/Lg,f=.16*s,z=.55*s, P=t=>[px+u*t,py+v*t], A=P(f),B=P(f+z), an=(Math.atan2(v,u)*180/Math.PI).toFixed(1); const li=(x,y,x2,y2,w)=>'<line x1="'+x.toFixed(1)+'" y1="'+y.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+co+'" stroke-width="'+w+'" stroke-linecap="round"'+(da||'')+'/>';
     return li(px,py-4,A[0],A[1],1.6)+li(px,py+4,A[0],A[1],1.6)+'<g transform="translate('+A[0].toFixed(1)+' '+A[1].toFixed(1)+') scale('+k.toFixed(3)+')"'+(da?' opacity=".45"':'')+'>'+iso(0,0,u*z/k,v*z/k,5)+'</g>'+li(B[0],B[1],qx,qy,da?2:3.4) };
@@ -8318,12 +8344,12 @@ function desenha(p,d,cs,outros,F){ const {n2,f2,E,postes}=F, I=n2(d.I)||2.2;
     if(Math.abs(q.D)>.001)g+=dh(q.H-.62,Math.min(I,q.xFC),Math.max(I,q.xFC),'D '+f2(q.D),15)+ex(q.xFC,q.H,q.xFC); g+=T(q.xFC+.8,q.yAnt,'B '+f2(q.B),{c:CC,w:600,fs:11,dy:14});
     g+=T(q.xFC*.5,(q.HFT+q.yCS)/2,'F '+f2(q.F),{c:CC,w:600,fs:11,dy:-7,a:'middle'});
     if(q.C!=null){ const uy=q.yAnt-q.yPe, a=-Math.atan2(uy,q.xAnt)*180/Math.PI; g+=T(q.xAnt/2,q.yPe+uy/2,'C '+f2(q.C),{c:CC,w:600,fs:11,a:'middle',dy:17,dx:6,r:a}) } }
-  { const yi=gz-1.68; g+=dh(yi,0,I,'I '+f2(d.I),-5)+L(0,gz-1.45,0,yi-.07,CC,.6)+L(I,yb-.45,I,yi-.07,CC,.6) }
+  { const yi=gz-1.68; const xr=I-BITOLA/2-CARRIL, y2=yi-.42; g+=dh(yi,meia,xr,'I '+f2(Ir),-5)+L(meia,gz-1.45,meia,yi-.07,CC,.6)+L(xr,-.03,xr,yi-.07,CC,.6,' stroke-dasharray="2 3"')+dh(y2,0,I,'i '+f2(I)+' (eixo a eixo)',-5)+L(0,gz-1.45,0,y2-.07,CC,.6)+L(I,yb-.45,I,y2-.07,CC,.6) }
   /* montagens */
   const sc=des.filter(o=>o.f==='estr'||o.f==='secc').map(o=>o.h), hs=sc.length?Math.max(...sc):null, ord={aves:0,postal:1,estr:2,fpost:3,plat:4}; let lb=[];
   des.slice().sort((a,b)=>(ord[a.f]??9)-(ord[b.f]??9)).forEach(o=>{ let q;
     if(o.f==='espia'||o.f==='espiaS')q=.14;
-    else{ const z=(S[o.f]||S.outro)((o.h-gz)*30,{ref:o.ref,rep:o.rep,pl:PL,rail:[(I-.7525)*30,(o.h+.1)*30],des:o.des,top:(o.h-top)*30,secc:hs!=null?-(hs-o.h)*30:null}); g+='<g data-alc="'+o.n+'" transform="translate('+X(0)+' '+Y(o.h)+') scale('+k.toFixed(3)+')">'+z[0]+'</g>'; q=z[1]/30 }
+    else{ const z=(S[o.f]||S.outro)((o.h-gz)*30,{ref:o.ref,rep:o.rep,pl:PL,pst:!!pst,rail:[(I-(BITOLA+CARRIL)/2)*30,(o.h+.1)*30],des:o.des,top:(o.h-top)*30,secc:hs!=null?-(hs-o.h)*30:null}); g+='<g data-alc="'+o.n+'" transform="translate('+X(0)+' '+Y(o.h)+') scale('+k.toFixed(3)+')">'+z[0]+'</g>'; q=z[1]/30 }
     lb.push({o,q}) });
   /* rótulos à esquerda: número, nível e montagem */
   let yl=-1e9; const mL=lb.sort((a,b)=>b.o.h-a.o.h||a.o.n-b.o.n), P=mL.map(z=>{ let y=Math.max(ny(z.o.h),yl+31,16); yl=y; return y }); const lim=ny(gz-1.1); for(let i=P.length-1,m=lim;i>=0;i--){ if(P[i]>m)P[i]=m; m=P[i]-31 }
@@ -8343,10 +8369,10 @@ function desenho(caso){ return ncMotor().then(ok=>{ if(!ok)return {erro:'O motor
 function cab(ob,p,folha,sub){ return '<div class="ph"><div class="lg">SOMAFEL</div><div><b>Caderno de montagem · '+E(sub||('Poste '+p.nome))+'</b><span>'+E(ob)+'</span></div><div><span>'+E(new Date().toLocaleDateString('pt-PT'))+'</span><b>'+E(folha)+'</b></div></div>' }
 async function folhas(ps,ob){
   let out='', k=0;
-  for(const p of ps){ k++; const d=ncDc(p), cs=p.consolas||[], ot=cadOutros(p);
+  for(const p of ps){ k++; const d=ncDc0(p), cs=p.consolas||[], ot=cadOutros(p);
     const zona=d.zona==='ZM'?'Zona marítima':'Zona terrestre';
     let h='<section class="pg">'+cab(ob+' · '+zona,p,'Folha '+k+' / '+ps.length);
-    h+='<div class="corpo"><div class="esq"><div class="id"><b>'+E(p.nome)+'</b>'+(p.geo&&p.geo.via?'<span>Via <b>'+E(p.geo.via)+'</b></span>':'')+(p.geo&&p.geo.linha?'<span>Linha <b>'+E(p.geo.linha)+'</b></span>':'')+'<span>i = <b class="m">'+E(f2(d.I))+' m</b></span><span>Esc = <b class="m">'+E(f2(d.d))+' m</b></span></div>';
+    h+='<div class="corpo"><div class="esq"><div class="id"><b>'+E(p.nome)+'</b>'+(p.geo&&p.geo.via?'<span>Via <b>'+E(p.geo.via)+'</b></span>':'')+(p.geo&&p.geo.linha?'<span>Linha <b>'+E(p.geo.linha)+'</b></span>':'')+'<span>I = <b class="m">'+E(f2(d.I))+' m</b></span><span>Esc = <b class="m">'+E(f2(d.d))+' m</b></span></div>';
     cs.forEach((c,i)=>{ h+=consolaHtml(c,i,cs.length,d) });
     if(ot.length)h+='<div class="h4">OUTROS EQUIPAMENTOS</div>'+tab(['','EQUIPAMENTO','DES.','REF.','COTA','QTD.'],ot.map((o,i)=>[NUM(i+3),E(o.dg),M(o.des),E(o.ref),M(o.cota),M(o.q)]),'eq');
     h+=postesHtml(d)+'</div><div class="dir"><div class="desenho">'+alcado(p,d,cs,ot)+'</div><div class="nota">Alçado à escala, visto ao longo da via; as espias estão em perspetiva. Níveis ao plano de rolamento (PR). Os números são as linhas da tabela.</div></div></div>';
@@ -8383,7 +8409,7 @@ async function abreCaderno(ps,titulo){
   w.document.open(); w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Caderno de montagem · '+E(titulo)+'</title><style>'+ff.join('\n')+CSS+'</style></head><body><div class="barra"><b>Caderno de montagem</b><span>'+E(titulo)+' · '+ps.length+(ps.length===1?' estrutura':' estruturas')+'</span><span style="margin-left:auto">Para PDF: Imprimir › Guardar como PDF (A4 horizontal)</span><button onclick="print()">Imprimir</button></div>'+corpo+'</body></html>'); w.document.close();
   /* a coluna das tabelas encolhe se não couber na folha */
   try{ w.document.querySelectorAll('.esq').forEach(e=>{ let z=1; while(e.scrollHeight>e.clientHeight+1&&z>0.6){ z-=0.02; e.style.zoom=z.toFixed(2) } }) }catch(e){} }
-window.__cadIP={cadCota,cadOutros,alcado,folhas,abreCaderno,consolaHtml,postesHtml,tab,NUM,M,E,f2,desenho,fixSvg};
+window.__cadIP={fam:ALC.fam,cadCota,cadOutros,alcado,folhas,abreCaderno,consolaHtml,postesHtml,tab,NUM,M,E,f2,desenho,fixSvg};
 document.addEventListener('click',async e=>{ if(!e.target.closest('#bCadIP'))return;
   const m=$('#pMenu'); if(m)m.hidden=true; const p=poste(); if(!p)return;
   const t=grupoDe(p), doG=st.postes.filter(x=>grupoDe(x)===t);
@@ -8422,16 +8448,24 @@ const st0=document.createElement('style'); st0.textContent=
 +'html[data-modo=dim][data-dimed] .itCota{border-color:var(--line,#E2E5EA);background:var(--sheet,#fff)}'
 +'html[data-modo=dim][data-dimed] #vLista .pad::before{content:"Estrutura editável: as alterações ficam no Dimensionamento até enviares para as Medições CAT."}'
 +'.dimSeg{display:inline-flex;border:1px solid var(--line,#D5D9E0);border-radius:8px;overflow:hidden;margin-left:10px;vertical-align:middle}.dimSeg button{border:0;border-right:1px solid var(--line,#D5D9E0);background:var(--sheet,#fff);padding:4px 10px;font:600 12px inherit;color:var(--muted);cursor:pointer}.dimSeg button:last-child{border-right:0}.dimSeg button[aria-pressed=true]{background:#12161C;color:#fff}.dimSeg[aria-disabled=true]{opacity:.55;pointer-events:none}'
++'html[data-modo=dim] #nx [data-nxdc=csis],html[data-modo=dim] #nx [data-nxdc=vento],html[data-modo=dim] #nx [data-nxdc=zona],html[data-modo=dim] #nx [data-nxdc=raio],html[data-modo=dim] #nx [data-nxdc=lado],html[data-modo=dim] #nx [data-nxdc=va],html[data-modo=dim] #nx [data-nxdc=vb],html[data-modo=dim] #nx [data-nxdc=d],html[data-modo=dim] #nx [data-nxdados]{pointer-events:auto;opacity:1}.dpD .alcN{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#12161C;color:#fff;font:700 11px var(--f-mono,monospace);margin-right:8px}'
++'.dpEq{grid-column:1/-1;font-size:12.5px;margin-top:6px}.dpEq summary{cursor:pointer;font-weight:600;padding:4px 0}.dpEq table{width:100%;border-collapse:collapse}.dpEq th,.dpEq td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line,#E2E5EA);white-space:nowrap;font-variant-numeric:tabular-nums}.dpEq th:first-child,.dpEq td:first-child{text-align:left;white-space:normal;min-width:170px}.dpEq small{display:block;color:var(--muted)}.dpEq small.est{color:#8A4B00}.dpEq p{color:var(--muted);margin:6px 0 0}'
++'.dipV{flex:1;min-height:0;overflow:auto;cursor:grab;touch-action:none;color:#5B6472;font-size:13px}.dipV canvas{display:block}.dimFt{display:flex;gap:0}.dimFt button{flex:1;border-radius:0;padding:6px 4px;font-weight:600}.dimFt button:first-child{border-radius:8px 0 0 8px}.dimFt button:last-child{border-radius:0 8px 8px 0}.dimFt button+button{border-left:0}.dimFt [aria-pressed=true]{background:#12161C;color:#fff}html[data-modo=dim] #barAgrup{display:none}html[data-modo=dim] #listaPostes .ct{font-size:11.5px;color:var(--muted);white-space:nowrap}html[data-modo=dim] #listaPostes .nm{white-space:nowrap}html[data-modo=dim] #itens tr.mt{cursor:pointer}'
++'.dpFo{grid-column:1/-1;background:#FDF1DC;color:#7A4A06;border-radius:8px;padding:8px 10px;font-size:12.5px;margin:6px 0}.dpTb{display:flex;flex-wrap:wrap;gap:6px}.dpTb [aria-pressed=true]{background:#12161C;color:#fff}.porV{flex:1;min-height:0;overflow:auto;display:flex}.porV svg{width:100%;height:100%;margin:auto}'
 +'.dimAuto{font-size:12px;color:#17663A;background:#E3F4EA;border-radius:6px;padding:2px 8px;margin-left:8px}'
 +'.dimLivre{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;background:#E6EEFB;border:1px solid #B9CBEE;margin-bottom:10px;font-size:13px}.dimLivre span{margin-right:auto}'
 +'html[data-modo=dim][data-dimlivre] #vLista .pad::before{display:none}';
 document.head.appendChild(st0);
 H.removeAttribute('data-dimver');
+let poste0Novo=false;
 const ED={id:null,snap:null};
 const exec=p=>(st.exec||[]).some(r=>r.p===p.nome);
 const daMed=p=>NM.medIds&&NM.medIds.has(p.id);
 const podeEd=p=>p&&(!daMed(p)||ED.id===p.id);
-function res0(p){ for(const c of p.consolas||[]){ const r=c.res; if(r&&r.poste&&r.k===ncChave(p,c))return r.poste } return null }
+function res0(p){ if(!(p.consolas||[]).length)return soPoste(p); for(const c of p.consolas||[]){ const r=c.res; if(r&&r.poste&&r.k===ncChave(p,c))return r.poste } return null }
+/* poste sem consolas (só amarrações, espias, seccionadores…): calcula-se com o que carrega o poste; o resultado não se guarda */
+const SP=new Map();
+function soPoste(p){ const d=ncDc(p), o=ncPosteCaso(d,p); if(!p.dc||!String(d.perfil||'').trim()||!o.eq.some(x=>!/^espia/.test(x.f))||pModo(p)==='ex'||(NM.medIds&&(p.itens||[]).some(it=>DES[it.di]&&/^(E-618[0-3]|E-7083|E-6161|E-6179|EC-30[79])$/.test(DES[it.di][0]))))return null; const k=JSON.stringify([o,d.csis,d.va,d.vb,d.raio,d.lado,d.I,d.zona]), s=SP.get(p.id); if(s&&s.k===k)return s.r; SP.set(p.id,{k,r:null}); ncVerif({soPoste:true,I:d.I,zona:d.zona,csis:d.csis,cva:d.va,cvb:d.vb,craio:d.raio,clado:d.lado,poste:o}).then(r=>{ const z=SP.get(p.id); if(z&&z.k===k){ z.r=r.poste||null; const q=poste(); if(q&&q.id===p.id)desenha() } }); return null }
 function consAtual(p){ const el=document.querySelector('#nx [data-nxres]'); const id=el&&el.dataset.nxres; return (p.consolas||[]).find(c=>String(c.id)===String(id))||(p.consolas||[])[0]||null }
 /* ---------- painel da direita ---------- */
 function desenha(){
@@ -8451,24 +8485,33 @@ function desenha(){
   let cor='#8a949d', v='Por verificar';
   const consNok=ec.nok>0, consOk=ec.n>0&&ec.ok===ec.n, posNok=pj&&pj.nok&&pj.nok.length, posOk=pj&&!posNok&&pj.estado==='ok';
   if(consNok||posNok){ cor='#b3261e'; v='✕ Não verifica' } else if(consOk&&(posOk||ex||!pj)){ cor='#17744a'; v='✓ Verifica' }
-  if(!cs.length&&!pj){ v='Sem consolas'; cor='#8a949d' }
+  if(!cs.length&&!pj){ v='Sem consolas'; cor='#8a949d' } else if(!cs.length&&!posNok&&posOk){ cor='#17744a'; v='✓ Poste verifica' }
+  const FF={feeder:'feeder',fsusp:'feeder',fiso:'feeder isolado',amarr:'amarração',tensor:'amarração compensada',espia:'espia',espiaS:'espia',cdta:'cabo de terra aéreo',estr:'seccionador',secc:'seccionador',postoA:'transformador',postoT:'transformador',ta:'transformador',tt:'transformador'};
+  const fora=ex||!pj?[]:(pj.eqFora||[]).slice(), inc=(p.consolas||[]).filter(c=>['H','D','E','A','F'].some(k=>ncNum(c[k])==null)).length;
+  if(!ex&&inc&&cs.length>1)fora.unshift(inc===1?'1 consola sem cotas':inc+' consolas sem cotas');
+  if(fora.length&&cor==='#17744a'){ cor='#B45309'; v='Poste por completar' }
   const altP=pModo(p)==='dim'?(pj&&pj.L||null):(ncNum(d.alt)??(pj&&pj.L||null));
   const kp=(t,v,pc,n,mau)=>'<div>'+t+'<b>'+v+'</b>'+(pc!=null?'<div class="dpBar"><i style="width:'+Math.min(100,pc)+'%'+';background:'+(mau||pc>100?'#b3261e':'#17744a')+'"></i></div>':'')+(n?'<em>'+n+'</em>':'')+'</div>';
-  let h='<div class="dpCab" style="--dpc:'+cor+'"><div class="dpT"><b class="v">'+v+'</b><small>'+E([p.geo&&p.geo.via?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'',d.csis||'',d.va||d.vb?'vãos '+(d.va||'—')+' / '+(d.vb||'—'):''].filter(Boolean).join(' · '))+'</small></div><div class="dpK">';
-  if(ex)h+=kp('Poste','existente',null,'não se calcula'); else if(pj&&pj.perfil)h+=kp('Poste',E(pj.perfil)+(altP!=null?'/'+C.f2(altP):'')+' · '+pj.util+'&nbsp;%',pj.util,[pj.L&&altP!=null&&Math.abs(pj.L-altP)>.05?'calculado com '+C.f2(pj.L)+' m':'',pj.auto&&pj.auto!==pj.perfil?'o mais leve: '+E(pj.auto):''].filter(Boolean).join(' · '),posNok); else h+=kp('Poste',pj?E(pj.erro||'sem resultado'):'por calcular');
+  let h='<div class="dpCab" style="--dpc:'+cor+'"><div class="dpT"><b class="v">'+v+'</b><small>'+E([p.geo&&p.geo.via?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'',d.csis||'',d.va||d.vb?'vãos '+(d.va||'—')+' / '+(d.vb||'—')+(ncVaoDef(p)?' (por defeito)':''):'',ncNum(d.raio)>0?'R '+d.raio:'reta'+(ncRaioDef(p)?' (por defeito)':'')].filter(Boolean).join(' · '))+'</small></div><div class="dpK">';
+  if(ex)h+=kp('Poste','existente',null,'não se calcula'); else if(pj&&pj.perfil)h+=kp('Poste',E(pj.perfil)+(altP!=null?'/'+C.f2(altP):'')+' · '+pj.util+'&nbsp;%',pj.util,[pj.L&&altP!=null&&Math.abs(pj.L-altP)>.05?'calculado com '+C.f2(pj.L)+' m':'',pj.auto&&pj.auto!==pj.perfil?'o mais leve: '+E(pj.auto):'',pj.cf!=null?'contraflecha '+(pj.cf>0?'+':'')+pj.cf+' cm'+(ncStr(d.cf)!==''&&ncNum(d.cf)!==pj.cf?' (projeto: '+E(d.cf)+')':''):''].filter(Boolean).join(' · '),posNok); else h+=kp('Poste',pj?E(pj.erro||'sem resultado'):'por calcular');
   h+=(pj&&pj.macico)?kp('Maciço',E(pj.macico.tipo)+(pj.macico.uso!=null?' · '+Math.round(pj.macico.uso*100)+' %':''),pj.macico.uso!=null?pj.macico.uso*100:null,pj.macicoProj?'projeto: '+E(pj.macicoProj):''):kp('Maciço',E(d.macico||'—'));
   h+=ec.n?kp('Consolas',ec.ok+' de '+ec.n+' verificam',ec.ok/ec.n*100,ec.nok?ec.nok+(ec.nok===1?' não verifica':' não verificam'):'',consNok):kp('Consolas','nenhuma');
-  h+='</div>';
+  h+='</div>'; if(fora.length&&cs.length)h+='<div class="dpFo">Falta contar no poste e no maciço: <b>'+E(fora.join(', '))+'</b>.</div>';
+  if(pj&&pj.aviso)h+='<div class="dpFo">'+E(pj.aviso)+'.</div>';
+  if(pj&&(pj.eqL||[]).length){ const nk=x=>x?String(x).replace('-','−'):'—', al=x=>typeof x==='number'?C.f2(x):E(x||'—'); h+='<details class="dpEq"'+(PV.eq?' open':'')+'><summary>Outros esforços contados no poste: '+pj.eqL.length+(pj.eqL.some(x=>x.est)?' · há valores por confirmar':'')+'</summary><div style="overflow-x:auto"><table><thead><tr><th>Equipamento</th><th>Peso</th><th>⊥ via</th><th>Vento ⊥</th><th>∥ via</th><th>Altura</th></tr></thead><tbody>'+pj.eqL.map(x=>'<tr><td>'+E(x.n)+'<small'+(x.est?' class="est"':'')+'>'+E(x.nt)+'</small>'+(x.am?'<button type="button" class="nxGh" data-dpesp="'+E(x.am)+'" data-v="'+(x.esp?0:1)+'">'+(x.esp?'Calcular sem espia':'Calcular com espia')+'</button>':'')+'</td><td>'+nk(x.P)+'</td><td>'+nk(x.F)+'</td><td>'+nk(x.V)+'</td><td>'+nk(x.A)+'</td><td>'+al(x.h)+'</td></tr>').join('')+'</tbody></table></div><p>Em kgf. ⊥ via: positivo para o lado da via. Altura acima do plano de rolamento.</p></details>' }
   if(pModo(p)==='dim'&&pj&&pj.perfil&&podeEd(p))h+='<button type="button" class="nxGh" data-dpapl title="Passa o perfil, a altura e o maciço calculados para o poste">Aplicar ao poste: '+E(pj.perfil)+(pj.L?' / '+C.f2(pj.L):'')+(pj.macico?' · '+E(pj.macico.tipo):'')+'</button>';
   h+='</div>';
+  if(PV.pid!==p.id)Object.assign(PV,{pid:p.id,cid:null,mt:null}); const mI=PV.mt==null?-1:ot.findIndex(o=>o.i===PV.mt); if(mI<0)PV.mt=null; if(PV.cid&&!cs.some(c=>String(c.id)===PV.cid))PV.cid=null;
+  if(cs.length||mI>=0)h+='<div class="dpTb" role="group" aria-label="Desenho"><button type="button" class="nxGh" data-dpv="" aria-pressed="'+(!PV.cid&&mI<0)+'">Estrutura</button>'+cs.map((c,i)=>'<button type="button" class="nxGh" data-dpv="'+E(c.id)+'" aria-pressed="'+(mI<0&&PV.cid===String(c.id))+'">Pormenor consola '+(i+1)+'</button>').join('')+(mI>=0?'<button type="button" class="nxGh" aria-pressed="true">'+E(ot[mI].des+(ot[mI].ref?' '+ot[mI].ref:''))+'</button>':'')+'</div>';
   h+='<div class="dpD" id="dpAlc"></div>';
   h+='<div class="dpAc"><button type="button" class="nxGh" data-dpcad>Imprimir folha</button><button type="button" class="nxGh" data-dpcop>Copiar para nova</button>';
   if(daMed(p)&&ED.id!==p.id){ if(exec(p))h+='</div><div class="dpEx">🔒 Tem trabalho executado: só se lê ou copia.</div>'; else h+='<button type="button" class="nxGh" data-dpalt>Alterar</button></div>' }
   else if(NM.livre)h+='<button type="button" class="nxGh pri" data-dpass>Associar a uma obra…</button></div><div class="dpN">Cálculo livre: não fica guardado.</div>';
   else if(!daMed(p))h+='<button type="button" class="nxGh pri" data-dpenv>Enviar para as Medições CAT</button></div><div class="dpN">Estrutura só do Dimensionamento: ainda não conta no material.</div>';
   else h+='</div>';
-  h+='<button type="button" class="nxGh" data-dplivre style="align-self:flex-start">Cálculo livre ↗</button>';
-  box.innerHTML=h; alcMostra(document.getElementById('dpAlc'),p,d,cs,ot); alcLinhas(p,ot);
+  h+='<button type="button" class="nxGh" data-dplivre style="align-self:flex-start">Só consolas ↗</button>';
+  box.innerHTML=h; { const dq=box.querySelector('.dpEq'); if(dq)dq.ontoggle=()=>{ PV.eq=dq.open }; box.querySelectorAll('[data-dpesp]').forEach(b=>b.onclick=()=>{ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); p.dc.esp=Object.assign({},p.dc.esp,{[b.dataset.dpesp]:+b.dataset.v}); nxAlterou(p,null,true) }) } { const cx=document.getElementById('dpAlc'), c=PV.cid&&cs.find(x=>String(x.id)===PV.cid); if(mI>=0)montMostra(cx,ot[mI],mI+3); else if(c)porMostra(cx,p,c); else if(!cs.length&&!p.dc&&/\//.test(p.nome))cx.innerHTML='<div class="alcB"><b>Pórtico '+E(p.nome)+'</b></div><p class="dpN" style="padding:14px">As montagens estão à esquerda. O alçado do pórtico ainda não se desenha aqui: faltam os dois postes, as vias e as cotas das consolas.</p>'; else alcMostra(cx,p,d,cs,ot) } alcLinhas(p,ot);
+  box.querySelectorAll('[data-dpv]').forEach(b=>b.onclick=()=>{ PV.mt=null; PV.cid=b.dataset.dpv||null; if(PV.cid){ const c=cs.find(x=>String(x.id)===PV.cid); if(c&&NX.sel[p.id]!==c.id){ NX.sel[p.id]=c.id; rAll(); return } } desenha() });
   const on=(k,f)=>{ const x=box.querySelector('[data-'+k+']'); if(x)x.onclick=f };
   on('dpcad',()=>C.abreCaderno([p],p.nome)); on('dpcop',()=>copia(p)); on('dpalt',()=>altera(p)); on('dpenv',()=>envia(p));
   on('dpass',()=>associa()); on('dpapl',()=>{ if(aplicaP(p,res0(p))){ nmMudou(); apply(); toast('Perfil, altura e maciço calculados passaram para o poste.') } });
@@ -8477,6 +8520,26 @@ function desenha(){
   const ac=document.querySelector('#nx .nxAcs'); if(ac&&!ac.querySelector('[data-dppor]')){ const x=document.createElement('button'); x.type='button'; x.className='nxGh'; x.dataset.dppor='1'; x.textContent='Ver pormenor ↗'; x.title='Abre o pormenor cotado desta consola numa página à parte'; x.onclick=()=>{ const pp=poste(), c=pp&&consAtual(pp); if(c)pormenor(pp,c) }; ac.insertBefore(x,ac.firstChild) }
   if(POR.w&&!POR.w.closed)pintaPor();
 }
+/* ---------- pormenor cotado da consola, no lugar do alçado ---------- */
+const PV={pid:null,cid:null,mt:null};
+/* desenho IP da montagem, da biblioteca da empresa (o mesmo do Catálogo), à direita */
+const DIP={L:null,u:new Map()};
+async function dipAcha(cod){ if(!DIP.L)DIP.L=sb.storage.from('documentos').list('_org/'+NM.org+'/desenhos',{limit:1000}).then(r=>{ if(r.error)throw r.error; return (r.data||[]).map(x=>x.name).filter(n=>/\.pdf$/i.test(n)) }).catch(e=>{ DIP.L=null; throw e });
+  const L=await DIP.L, c=String(cod).toLowerCase().replace(/\s+/g,''), ig=L.filter(n=>n.toLowerCase().replace(/\.pdf$/,'').split('_').some(x=>x.replace(/\s+/g,'')===c)); /* a revisão mais recente: 10002000942-02_E-7171 */
+  return ig.sort((a,b)=>(+(/-(\d+)_/.exec(b)||[0,0])[1])-(+(/-(\d+)_/.exec(a)||[0,0])[1]))[0]||null }
+async function dipDoc(cod){ if(!DIP.u.has(cod))DIP.u.set(cod,(async()=>{ const n=await dipAcha(cod); if(!n)return null; const r=await sb.storage.from('documentos').createSignedUrl('_org/'+NM.org+'/desenhos/'+n,3600); if(r.error)throw r.error; await carregaPdfJs(); return {n,pdf:await pdfjsLib.getDocument(r.data.signedUrl).promise} })().catch(e=>{ DIP.u.delete(cod); throw e }));
+  return DIP.u.get(cod) }
+async function montMostra(cx,o,n){ cx.innerHTML='<div class="alcB"><b><span class="alcN">'+n+'</span>'+E(o.des+(o.ref?' '+o.ref:''))+'</b><button type="button" data-dz="-" aria-label="Afastar">−</button><button type="button" data-dz="+" aria-label="Aproximar">+</button><button type="button" data-dz="0">Ajustar</button><button type="button" data-dip>Abrir à parte ↗</button></div><div class="dpN">'+E(o.dg)+' · quantidade '+o.q+(o.cota?' · cota '+E(o.cota):' · sem cota')+'</div><div class="dipV">A abrir o desenho…</div>';
+  cx.querySelector('[data-dip]').onclick=()=>abreDesenhoDi(o.di); const V=cx.querySelector('.dipV'); let d; try{ d=await dipDoc(o.des) }catch(e){ if(V.isConnected)V.textContent='Não consegui abrir o desenho. Verifica a rede e carrega outra vez na montagem.'; return }
+  if(!V.isConnected)return; if(!d){ V.textContent='O desenho '+o.des+' ainda não está no Catálogo.'; return }
+  let k=1, npg=1, ver=0; const pinta=async()=>{ const eu=++ver, pg=await d.pdf.getPage(npg), v0=pg.getViewport({scale:1}), w=Math.max(200,V.clientWidth-4)*k, s=w/v0.width, dpr=Math.min(2,window.devicePixelRatio||1)*(k<2?1.5:1), vp=pg.getViewport({scale:Math.min(s*dpr,7000/v0.width)}), cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height; cv.style.width=w+'px'; await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise; if(eu!==ver||!V.isConnected)return; const fx=(V.scrollLeft+V.clientWidth/2)/(V.scrollWidth||1), fy=(V.scrollTop+V.clientHeight/2)/(V.scrollHeight||1); V.replaceChildren(cv); V.scrollLeft=fx*V.scrollWidth-V.clientWidth/2; V.scrollTop=fy*V.scrollHeight-V.clientHeight/2 };
+  cx.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{ k=b.dataset.dz==='0'?1:Math.max(1,Math.min(6,k*(b.dataset.dz==='+'?1.6:1/1.6))); pinta() });
+  let ar=null; V.onpointerdown=e=>{ ar=[e.clientX,e.clientY,V.scrollLeft,V.scrollTop]; try{ V.setPointerCapture(e.pointerId) }catch(x){} }; V.onpointermove=e=>{ if(ar){ V.scrollLeft=ar[2]-e.clientX+ar[0]; V.scrollTop=ar[3]-e.clientY+ar[1] } }; V.onpointerup=V.onpointercancel=()=>{ ar=null };
+  try{ await pinta() }catch(e){ console.error(e); V.textContent='Não consegui desenhar este PDF. Usa «Abrir à parte».' } }
+async function porMostra(cx,p,c){ const n=(p.consolas||[]).indexOf(c)+1; cx.innerHTML='<div class="alcB"><b>Pormenor da consola '+n+'</b><button type="button" data-pj>Abrir à parte ↗</button></div><div class="porV">A desenhar…</div>';
+  cx.querySelector('[data-pj]').onclick=()=>pormenor(p,c);
+  let r; try{ r=await C.desenho(ncCaso(p,c)) }catch(e){ r={erro:String(e&&e.message||e)} } const V=cx.querySelector('.porV'); if(!V||!cx.isConnected)return;
+  V.innerHTML=r.svg?C.fixSvg(r.svg,c):'<p class="dpN">Sem desenho: '+E(r.erro||'faltam cotas')+'</p>' }
 /* ---------- alçado: zoom, peça escolhida, lupa e ecrã inteiro ---------- */
 const AL={pid:null,n:null,k:1,x:0,y:0,cot:true};
 function alcMostra(cx,p,d,cs,ot,grande){ if(!cx)return; if(AL.pid!==p.id)Object.assign(AL,{pid:p.id,n:null,k:1,x:0,y:0});
@@ -8492,8 +8555,8 @@ function alcMostra(cx,p,d,cs,ot,grande){ if(!cx)return; if(AL.pid!==p.id)Object.
     let sv=''; if(g&&g.getAttribute('transform')){ const s=+S.dataset.s||40, a=S.querySelector('[data-alcl="'+AL.n+'"]'), t=/translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform')||''), b=g.getBBox(); const c=S.cloneNode(true); c.classList.remove('foco'); c.querySelectorAll('[data-alcl],.alcC').forEach(x=>x.remove()); let q;
       if(t){ const k=s/30, x0=+t[1]+b.x*k, y0=+t[2]+b.y*k, w=b.width*k, h=b.height*k, m=2.1*s, ch=Math.min(h,m), cy=h>m?Math.max(y0,Math.min(+t[2]-m*.55,y0+h-m)):y0; q=[x0-.25*s,cy-.2*s,w+.5*s,ch+.4*s] } else q=[b.x-4,b.y-4,b.width+8,b.height+8];
       c.setAttribute('viewBox',q.join(' ')); sv=c.outerHTML } 
-    L.innerHTML='<button type="button" class="x" aria-label="Fechar">×</button>'+sv+'<b>'+AL.n+' · '+E(o.des+(o.ref?' '+o.ref:''))+'</b><div style="color:#5B6472;margin:2px 0 6px">'+E(o.dg)+(g?'':'<br>Não se desenha: é acessório ou falta a cota.')+'</div><button type="button" data-ip>Abrir desenho IP ↗</button>';
-    cx.appendChild(L); L.querySelector('.x').onclick=()=>escolhe(null); L.querySelector('[data-ip]').onclick=()=>{ try{ abreDesenhoDi(o.di) }catch(e){} } };
+    L.innerHTML='<button type="button" class="x" aria-label="Fechar">×</button>'+sv+'<b>'+AL.n+' · '+E(o.des+(o.ref?' '+o.ref:''))+'</b><div style="color:#5B6472;margin:2px 0 6px">'+E(o.dg)+(g?'':'<br>Não se desenha: é acessório ou falta a cota.')+'</div><button type="button" data-ip>Ver o desenho IP</button>';
+    cx.appendChild(L); L.querySelector('.x').onclick=()=>escolhe(null); L.querySelector('[data-ip]').onclick=()=>{ alcFecha(); PV.mt=o.i; desenha() } };
   const escolhe=n=>{ AL.n=n; marca(); alcAcende() }; cx._escolhe=escolhe;
   let ar=null, andou=false;
   V.onpointerdown=e=>{ ar=[e.clientX,e.clientY,Z.x,Z.y]; andou=false; try{ V.setPointerCapture(e.pointerId) }catch(x){} };
@@ -8507,7 +8570,7 @@ function alcEsc(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(
 function alcAbre(p,d,cs,ot){ alcFecha(); const a=document.createElement('div'); a.className='alcA'; a.setAttribute('role','dialog'); a.setAttribute('aria-label','Alçado de '+p.nome); document.body.appendChild(a); document.addEventListener('keydown',alcEsc,true); alcMostra(a,p,d,cs,ot,true); const b=a.querySelector('[data-ac="gr"]'); if(b)b.focus() }
 /* a tabela dos equipamentos leva o número do alçado; passar ou carregar na linha acende a peça */
 function alcLinhas(p,ot){ const M=new Map(ot.map((o,i)=>[o.i,i+3])); document.querySelectorAll('#itens tr.mt[data-mt]').forEach(tr=>{ const n=M.get(+tr.dataset.mt), td=tr.cells[0]; if(n==null||!td||td.querySelector('.alcN'))return; tr.dataset.alcn=n; td.insertAdjacentHTML('afterbegin','<span class="alcN">'+n+'</span>');
-    tr.addEventListener('click',e=>{ if(e.target.closest('input,button'))return; const cx=document.getElementById('dpAlc'); AL.n=String(n); if(cx&&cx._escolhe)cx._escolhe(String(n)) },true) }); alcAcende() }
+    tr.addEventListener('click',e=>{ if(e.target.closest('input,button'))return; e.stopPropagation(); AL.n=String(n); PV.mt=+tr.dataset.mt; desenha() },true) }); alcAcende() }
 function alcAcende(){ document.querySelectorAll('#itens tr[data-alcn]').forEach(t=>t.classList.toggle('alcOn',t.dataset.alcn===String(AL.n))) }
 /* ---------- pormenor da consola numa página à parte (atualiza-se) ---------- */
 const POR={w:null,pid:null,cid:null,t:null};
@@ -8561,13 +8624,13 @@ const _np=nxPintaRes; nxPintaRes=function(){ const r=_np.apply(this,arguments); 
 /* ---------- fase 2: ① Poste Dimensionar / Verificar / Existente ---------- */
 const PM={dim:'Dimensionar',ver:'Verificar',ex:'Existente'};
 function pModo(p){ const d=ncDc(p); if(d.ptipo==='ex')return 'ex'; const pf=String(d.perfil||'').trim().toLowerCase(); return (!pf||pf==='auto')?'dim':'ver' }
-function poeP(p,m){ const d=Object.assign({},ncDc(p)); delete d.ext; d.ext=clone((p.dc&&p.dc.ext)||ncDc(p).ext||[]);
+function poeP(p,m){ const d=Object.assign({},ncDc0(p)); delete d.ext; d.ext=clone((p.dc&&p.dc.ext)||ncDc(p).ext||[]);
   if(m==='ex'){ d.ptipo='ex' }
   else{ if(d.ptipo==='ex')d.ptipo='';
     if(m==='dim'){ if(String(d.perfil||'').toLowerCase()!=='auto')d._pv={perfil:d.perfil||'',alt:d.alt||'',macico:d.macico||''}; d.perfil='auto'; d.alt=''; d.macico='' }
     else if(String(d.perfil||'').toLowerCase()==='auto'||!d.perfil){ const v=d._pv||{}; d.perfil=v.perfil||''; d.alt=v.alt||''; d.macico=v.macico||''; delete d._pv } }
   p.dc=d; apply(); }
-function aplicaP(p,pj){ if(!pj||!pj.perfil)return false; const d=Object.assign({},ncDc(p)); d.perfil=nxPerfilN(String(pj.perfil).replace(/^HE([AB])(\d+)$/,'HE $2$1')); if(pj.L)d.alt=C.f2(pj.L); if(pj.macico)d.macico=pj.macico.tipo; delete d._pv; p.dc=d; return true }
+function aplicaP(p,pj){ if(!pj||!pj.perfil)return false; const d=Object.assign({},ncDc0(p)); d.perfil=nxPerfilN(String(pj.perfil).replace(/^HE([AB])(\d+)$/,'HE $2$1')); if(pj.L)d.alt=C.f2(pj.L); if(pj.macico)d.macico=pj.macico.tipo; delete d._pv; p.dc=d; return true }
 /* ---------- fase 3: ② Consola Dimensionar / Verificar (a app escolhe os tubos e calcula os cortes) ---------- */
 const COMB=[]; for(const tc of ['30x38','40x49'])for(const tt of ['19x26','24x32'])for(const ta of ['24x32','34x42'])COMB.push([tc,tt,ta]);
 const DC={corre:new Set()};
@@ -8626,7 +8689,10 @@ window.addEventListener('beforeunload',e=>{ if(NM.livre&&st.postes&&st.postes.le
 { const _g=window.idbGet, _s=window.idbSet; if(_g)window.idbGet=idbGet=function(k){ return k==='rascunho:rapido'?Promise.resolve(null):_g.apply(this,arguments) };
   if(_s)window.idbSet=idbSet=function(k){ return k==='rascunho:rapido'?Promise.resolve():_s.apply(this,arguments) } }
 abreEditorPoste=function(){}; /* a janela antiga de vigas não se usa no Dimensionamento */
-{ const bj=document.getElementById('bAddPoste'); if(bj){ bj.textContent='Nova'; bj.title='Cria estruturas novas só no Dimensionamento (escreve o nome ao lado, ex.: 201-05)' } }
+{ const bj=document.getElementById('bAddPoste'); if(bj){ bj.textContent='Poste novo'; bj.title='Projetar um poste de raiz: fica só no Dimensionamento até o enviares';
+  const ip=document.getElementById('novoPoste'); ip.placeholder='Nome, ex.: 300-01'; bj.addEventListener('click',()=>{ if(!ip.value.trim()&&document.activeElement!==ip&&!poste0Novo){ ip.focus(); toast('Escreve o nome do poste ao lado e carrega em «Poste novo».') } poste0Novo=false }); ip.addEventListener('input',()=>{ poste0Novo=true });
+  const bf=document.createElement('div'); bf.className='bar dimFt'; bf.setAttribute('role','group'); bf.setAttribute('aria-label','Mostrar'); bf.innerHTML=[['','Todas'],['pos','Postes'],['por','Pórticos']].map(([k,n])=>'<button type="button" data-fd="'+k+'" aria-pressed="'+(k==='')+'">'+n+'</button>').join('');
+  document.getElementById('barAgrup').after(bf); bf.onclick=e=>{ const b=e.target.closest('[data-fd]'); if(!b)return; FDIM=b.dataset.fd; bf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); rPostes() } } }
 window.__dimU={copia,altera,envia,cancela,ED,pormenor,poeP,aplicaP,dimCons,exporta,associa,LV};
 desenha();
 })();
