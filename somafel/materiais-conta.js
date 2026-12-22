@@ -56,6 +56,10 @@ function conta(d){
   /* valor combinado para um conjunto de peças por comprar (ex.: pórticos rígidos): substitui a soma peça a peça */
   (d.fixos||[]).forEach(function(fx){ var G=L.filter(function(x){ return x.falta>0&&(fx.cods||[]).some(function(c){ return x.cod.indexOf(c)===0 }) }), t=G.reduce(function(z,x){ return z+x.faltaV },0); fx.soma=t; if(!G.length||!(n(fx.v)>0))return;
     G.forEach(function(x){ var w=t>0?x.faltaV/t:1/G.length, v=n(fx.v)*w; x.apr+=v-x.faltaV; x.faltaV=v; x.puF=v/x.falta; x.fonte='valor combinado'; x.semPreco=false }) });
+  /* conjunto a um só preço (ex.: pórticos de um fornecedor): as peças incluídas deixam de contar uma a uma; conta o valor do conjunto */
+  (d.conj||[]).forEach(function(cj){ cj.tira=0; if(!(n(cj.v)>0))return;
+    L.forEach(function(x){ var q=n((cj.pecas||{})[x.cod]); if(!q||!(x.falta>0))return; var a=Math.min(q,x.falta), v=x.faltaV*a/x.falta; x.inc=(x.inc||0)+a; x.falta-=a; x.faltaV-=v; x.apr-=v; cj.tira+=v; x.semPreco=x.falta>1e-6&&!x.puF });
+    L.push({k:'CJ:'+cj.id,cod:'',des:cj.nome||'Conjunto',un:'vg',fam:FAM.indexOf(cj.fam)>=0?cj.fam:FAM[6],conj:true,orcQ:0,orc:0,pre:0,comQ:0,com:0,rec:0,mon:0,sai:0,ne:[],puF:n(cj.v),fonte:'conjunto',falta:1,faltaV:n(cj.v),apr:n(cj.v),tem:0,temV:0,monC:0,monV:0,disp:0,dispV:0,dispDec:0,porDec:0,desQ:0,desV:0,reQ:0,dest:[],pu:0}) });
   /* verba geral do orçamento por gastar: fica até a gastares ou a mudares */
   var F={}; FAM.forEach(function(f){ F[f]={fam:f,orc:0,apr:0,com:0,mon:0,tem:0,falta:0,disp:0,porDec:0,des:0,semPreco:0} });
   L.forEach(function(x){ var f=F[x.fam]; f.orc+=x.orc; f.apr+=x.apr; f.com+=x.com; f.mon+=x.monV; f.tem+=x.temV; f.falta+=x.faltaV; f.disp+=x.dispV; f.porDec+=x.porDec*x.pu; f.des+=x.desV; if(x.semPreco)f.semPreco++ });
