@@ -866,6 +866,16 @@ html[data-modo=dim] #vLista .pad::before{content:"Estrutura das Medições CAT. 
 html[data-modo=dim] .dimF{list-style:none;margin:0;padding:0}html[data-modo=dim] .dimF li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--rule)}html[data-modo=dim] .dimE{margin-left:auto;font-weight:600}
 html[data-modo=dim] .dimJ{display:flex;gap:12px;align-items:center;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--verdbg);border:1px solid var(--verdbd)}html[data-modo=dim] .dimJ button{margin-left:auto;background:#F9D115;color:#2B3038;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
 html:not([data-modo=dim]) #dimFolhas{display:none}
+.onS{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--sheet,#fff)}.onS button{font:inherit;font-size:12px;font-weight:600;border:0;border-radius:0;background:none;color:var(--muted);padding:6px 10px;cursor:pointer;white-space:nowrap}.onS button+button{border-left:1px solid var(--rule)}.onS button[aria-pressed=true]{background:var(--ink);color:var(--paper,#fff)}.onS button:disabled{opacity:.5}
+#porSg{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;margin-bottom:10px;flex-wrap:wrap}#porSg[hidden]{display:none}.onX{background:#FDF1DC;color:#7A4A06;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}.onOk{background:#E3F4EA;color:#17663A;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.porDt{width:8px;height:8px;border-radius:50%;background:#E08A1E;flex:none;display:inline-block;margin:0 2px 0 4px}
+#itens:has(.gOn){overflow-x:auto}table.gOn .onH{text-align:center;white-space:nowrap;padding-left:3px;padding-right:3px}table.gOn .onT{text-align:center;padding-left:3px;padding-right:3px}table.gOn .on{background:rgba(249,209,21,.13)}table.gOn td:nth-child(2){max-width:150px!important}table.gOn .itCota{width:64px}table.gOn .qin{width:46px}
+.onQ{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--sheet,#fff)}.onQ button{width:22px;height:28px;border:0;border-radius:0;background:var(--paper,#F4F5F7);color:var(--ink);font-size:15px;line-height:1;padding:0;cursor:pointer}.onQ button:disabled{opacity:.35;cursor:default}.onQ input{width:28px;height:28px;border:0;border-radius:0;background:none;text-align:center;font-family:var(--mono);font-size:13px;font-weight:600;padding:0;color:var(--ink)}.onQ input.z{color:var(--muted);font-weight:400}
+.porP{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:10px}.porC{border:2px solid var(--rule);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}.porC.on{border-color:var(--ink);background:rgba(249,209,21,.07)}.porC.ex .porG{opacity:.6}.porH{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.porH b{font-size:16px;font-family:var(--mono)}.porG{display:grid;grid-template-columns:1fr 1.35fr .8fr;gap:8px}.porF{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.porL{margin:10px 0 12px}.nxSec:not(.nxFech) .porP{margin-top:6px}
+#matSg{padding-top:0}#bMatAbre{display:none;position:fixed;right:0;top:40%;z-index:30;border:1px solid var(--rule);border-right:0;border-radius:8px 0 0 8px;background:var(--sheet,#fff);padding:12px 0;width:20px;writing-mode:vertical-rl;text-align:center;font-weight:600;font-size:12px;line-height:18px;cursor:pointer}
+@media (min-width:1001px){main.semMat{grid-template-columns:var(--sw) 236px minmax(0,1fr)!important}main.semMat.colapsado{grid-template-columns:var(--sw) 34px minmax(0,1fr)!important}main.semMat #painelMaterial{display:none!important}main.semMat #bMatAbre{display:block}}
+html[data-modo=dim] #bMatAbre,html[data-modo=dim] #bColMat{display:none!important}
+.cpO{border:1px solid var(--rule);border-radius:10px;padding:9px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}.cpT td,.cpT th{padding:7px 8px;vertical-align:top}.cpT details{font-size:12.5px}
 </style>
 <style id="norma-v2">
 /* ===== norma visual v2 (28 out 2026): cabeçalho claro e cantos como a Somafel Catenária, Produção e RCT ===== */
@@ -958,7 +968,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     <div class="ph"><button id="bColapsa" class="colapsaBtn" title="Esconder a lista de estruturas">«</button><h2>Estruturas</h2><span class="n" id="nPost">0</span><span id="nSel" class="nsel"></span><button id="bMuda" type="button" class="muda" hidden>Mudar</button></div>
     <div class="bar" id="barAgrup">
       <select id="agrup" style="flex:1;font-size:11.5px;padding:3px 5px" aria-label="Agrupar por">
-        <option value="troco">por troço</option><option value="via">por via</option></select>
+        <option value="tipo">postes e pórticos</option><option value="troco">por troço</option><option value="via">por via</option></select>
       <button id="bColl" style="padding:3px 8px;flex:0 0 auto" title="Abrir ou fechar todos os grupos">Fechar</button>
     </div>
     <div class="bar"><input id="fPoste" placeholder="Filtrar estrutura…" aria-label="Filtrar estruturas"></div>
@@ -1158,8 +1168,9 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     </div>
   </section>
 
-  <section class="pane" aria-label="Lista de material">
-    <div class="ph"><h2>Lista de material</h2><span class="n" id="nArt">0 artigos</span></div>
+  <section class="pane" id="painelMaterial" aria-label="Lista de material">
+    <div class="ph"><h2>Lista de material</h2><span class="n" id="nArt">0 artigos</span><button id="bColMat" class="colapsaBtn" style="margin-left:auto" title="Esconder a lista de material">»</button></div>
+    <div class="bar" id="matSg"><span class="onS"><button type="button" data-mts="obra">Toda a obra</button><button type="button" data-mts="poste">Só esta estrutura</button></span></div>
     <div class="bar">
       <input id="fMat" placeholder="Filtrar artigo…" aria-label="Filtrar material">
       <select id="scope" aria-label="Âmbito">
@@ -3573,6 +3584,9 @@ function grupoDe(p){
   if((st.agrup||'troco')==='via') return ((p.geo&&p.geo.via)||'').trim()||'sem via';
   return troco(p.nome);
 }
+/* a lista da esquerda: havendo pórticos, por defeito separa postes e pórticos (os quadros e os totais continuam por troço ou via) */
+const agrupL=()=>st.agrL||((st.postes||[]).some(p=>/\//.test(p.nome))?'tipo':st.agrup||'troco');
+function grupoL(p){ return !EDIM&&agrupL()==='tipo'?(/\//.test(p.nome)?'Pórticos':'Postes'):grupoDe(p) }
 function rotuloGrupo(){return (st.agrup||'troco')==='via'?'via':'troço'}
 function troco(nome){
   const m=String(nome).match(/^(.*?)[\-\/\.](?=[^\-\/\.]*$)/);
@@ -3608,11 +3622,11 @@ function visiveis(){
 }
 function grupos(){
   const primeiraPos=new Map();
-  st.postes.forEach((p,i)=>{const t=grupoDe(p); if(!primeiraPos.has(t))primeiraPos.set(t,i)});
+  st.postes.forEach((p,i)=>{const t=grupoL(p); if(!primeiraPos.has(t))primeiraPos.set(t,i)});
   const g=new Map();
-  for(const p of visiveis()){const t=grupoDe(p);if(!g.has(t))g.set(t,[]);g.get(t).push(p)}
+  for(const p of visiveis()){const t=grupoL(p);if(!g.has(t))g.set(t,[]);g.get(t).push(p)}
   const od={'Só no Dimensionamento':-3,'Postes':-2,'Pórticos':-1};
-  return [...g.entries()].sort((a,b)=>EDIM?od[a[0]]-od[b[0]]:primeiraPos.get(a[0])-primeiraPos.get(b[0]));
+  return [...g.entries()].sort((a,b)=>EDIM||agrupL()==='tipo'?od[a[0]]-od[b[0]]:primeiraPos.get(a[0])-primeiraPos.get(b[0]));
 }
 
 /* agregação */
@@ -3657,6 +3671,20 @@ function agregado0(scope){
 }
 
 function ctDim(p){ const n=(p.consolas||[]).length, m=(p.itens||[]).length; return n?n+(n===1?' consola':' consolas'):p.dc&&p.dc.ptipo==='ex'?'existente':m?m+' mont.':'' }
+/* pórtico: em que poste fica cada montagem. it.on={A,B,V} (poste da esquerda, da direita, viga e postaletes); o que falta até it.qtd está «por indicar».
+   A quantidade medida é sempre it.qtd: os materiais e os autos não olham para it.on. */
+const ONK=['A','B','V'];
+function onDe(it){ const o={A:0,B:0,V:0}, q=Math.max(0,+it.qtd||0); let s=0; for(const k of ONK){ const v=Math.max(0,Math.min(q-s,+(it.on&&it.on[k])||0)); o[k]=v; s+=v } o.X=+(q-s).toFixed(4); return o }
+function onNomes(p){ const N=porN(p); return {A:N[0],B:N[1],V:'Viga e postaletes',X:'Por indicar'} }
+function onPoe(it,k,v){ const o=onDe(it); o[k]=Math.max(0,v); const s=o.A+o.B+o.V; let subiu=false; if(s>it.qtd){ it.qtd=s; subiu=true } it.on={}; for(const z of ONK)if(o[z])it.on[z]=o[z]; if(!Object.keys(it.on).length)delete it.on; return subiu }
+function porFalta(p){ if(!ehPor(p))return 0; const R=nxRefsConsolas(p); return (p.itens||[]).reduce((a,it)=>{ const e=DES[it.di]&&R.get(DES[it.di][0]+'|'+it.mo); return a+Math.max(0,onDe(it).X-(e?e.n:0)) },0) }
+function porDot(p){ if(!ehPor(p))return ''; const n=porFalta(p); return n?'<span class="porDt" title="'+n+(n===1?' montagem':' montagens')+' por indicar em que poste"></span>':'' }
+/* executado em cada sítio: os registos com poste vão para o seu; os antigos, sem poste, preenchem pela ordem */
+function onExec(p,k,o){ const R=(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k), f={A:0,B:0,V:0,X:0}; let sobra=0; for(const r of R){ if(r.pt&&f[r.pt]!=null)f[r.pt]+=+r.q||0; else sobra+=+r.q||0 }
+  for(const z of ['A','B','V','X'])if(f[z]>o[z]){ sobra+=f[z]-o[z]; f[z]=o[z] } for(const z of ['A','B','V','X']){ const d=Math.min(sobra,o[z]-f[z]); if(d>0){ f[z]+=d; sobra-=d } } return f }
+function onTxt(p,it){ const o=onDe(it), N=onNomes(p); return '<small style="display:block;color:'+(o.X?'#7A4A06':'var(--muted)')+'">'+['A','B','V','X'].filter(k=>o[k]).map(k=>esc(N[k])+(o[k]>1?' × '+fmt(o[k]):'')).join(' · ')+'</small>' }
+const PORJ={id:null,k:'A'}, porAlvo=p=>PORJ.id===p.id?PORJ.k:'A';
+function porEscolhe(p,k){ PORJ.id=p.id; PORJ.k=k; rItens() }
 /* render */
 function rPostes(){
   const box=$('#listaPostes'),gs=grupos();
@@ -3665,7 +3693,7 @@ function rPostes(){
   else box.innerHTML=gs.map(([t,ps])=>{
     const fc=fechados.has(t);
     return `<div class="grp"><div class="gh" data-g="${esc(t)}" role="button" tabindex="0"><span class="cv">${fc?'▸':'▾'}</span>${esc(t)}<span class="gc">${ps.length}</span></div>`
-      +(fc?'':ps.map(p=>`<div class="poste ${p.id===st.sel?'sel':''}" data-id="${p.id}" draggable="true" role="button" tabindex="0"><span class="pega" title="Arrastar para reordenar">⠿</span><span class="nm">${esc(p.nome)}</span><span class="ct">${EDIM?ctDim(p):p.itens.reduce((s,i)=>s+i.qtd,0)||''}</span>${dotExec(p)}</div>`).join(''))+'</div>';
+      +(fc?'':ps.map(p=>`<div class="poste ${p.id===st.sel?'sel':''}" data-id="${p.id}" draggable="true" role="button" tabindex="0"><span class="pega" title="Arrastar para reordenar">⠿</span><span class="nm">${esc(p.nome)}</span><span class="ct">${EDIM?ctDim(p):p.itens.reduce((s,i)=>s+i.qtd,0)||''}</span>${EDIM?'':porDot(p)}${dotExec(p)}</div>`).join(''))+'</div>';
   }).join('');
   $('#nPost').textContent=visiveis().length+(visiveis().length!==st.postes.length?'/'+st.postes.length:'');
 }
@@ -3677,9 +3705,14 @@ function rItens(){
   const cRef=nxRefsConsolas(p), temC=(p.consolas||[]).length>0, tt=$('#itTit');
   if(tt)tt.innerHTML=nxCv(3)+'<span class="nxNum">3</span>Outros equipamentos <span class="n" style="font-weight:400;color:var(--muted);font-size:12px">'+(temC?'todas as montagens que não são das consolas':'todas as montagens carregadas nesta estrutura')+'</span>';
   nxCap3();
-  const PZ=(p.pecas||[]).map((z,i)=>{ const pi=pecaPorCod.get(z.cod); return '<tr class="pz"><td class="mono">'+esc(z.cod)+'<span class="itConsT">peça</span></td><td style="max-width:270px">'+esc(pi!=null?PEC[pi][3]:'')+'</td><td></td><td class="num"><input class="qin" type="number" min="0" step="any" value="'+(+z.qtd||0)+'" data-pz="'+i+'" aria-label="Quantidade"> <span class="n">'+esc(z.un||unDe(z.cod))+'</span></td><td class="num" style="color:var(--muted)">—</td><td style="width:26px"><button class="xb" data-pzdel="'+i+'" aria-label="Remover">×</button></td></tr>' }).join('')
+  const PZ=(p.pecas||[]).map((z,i)=>{ const pi=pecaPorCod.get(z.cod); return '<tr class="pz"><td class="mono">'+esc(z.cod)+'<span class="itConsT">peça</span></td><td style="max-width:270px">'+esc(pi!=null?PEC[pi][3]:'')+'</td><td></td>'+(!EDIM&&ehPor(p)?'<td colspan="4"></td>':'')+'<td class="num"><input class="qin" type="number" min="0" step="any" value="'+(+z.qtd||0)+'" data-pz="'+i+'" aria-label="Quantidade"> <span class="n">'+esc(z.un||unDe(z.cod))+'</span></td><td class="num" style="color:var(--muted)">—</td><td style="width:26px"><button class="xb" data-pzdel="'+i+'" aria-label="Remover">×</button></td></tr>' }).join('')
 ;
-  const TH='<table class="grid"><thead><tr><th>Montagem / peça</th><th>Designação</th><th class="itCotaH" title="Altura ou cota que aparece no caderno de montagem (ex.: H 8,90 · H2 9,70 L 3,50)">Cota</th><th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>';
+  const PO=!EDIM&&ehPor(p), NN=PO?onNomes(p):null, AV=PO?porAlvo(p):'', nF=PO?porFalta(p):0, onH=PO?ONK.map(k=>'<th class="onH'+(k===AV?' on':'')+'">'+esc(k==='V'?'Viga':NN[k])+'</th>').join('')+'<th class="onH" title="Montagens que ainda não têm poste">Por indicar</th>':'';
+  const onC=(it,i)=>{ if(!PO)return ''; const o=onDe(it); return ONK.map(k=>'<td class="onT'+(k===AV?' on':'')+'"><span class="onQ"><button type="button" data-onb="'+i+'|'+k+'|-1" aria-label="Menos um em '+esc(NN[k])+'"'+(o[k]?'':' disabled')+'>−</button><input data-on="'+i+'|'+k+'" value="'+fmt(o[k])+'" inputmode="numeric" aria-label="'+esc(label(it.di,it.mo)+' em '+NN[k])+'"'+(o[k]?'':' class="z"')+'><button type="button" data-onb="'+i+'|'+k+'|1" aria-label="Mais um em '+esc(NN[k])+'">+</button></span></td>').join('')+'<td class="onT">'+(o.X?'<span class="onX">'+fmt(o.X)+'</span>':'<span style="color:var(--muted)">–</span>')+'</td>' };
+  if(PO){ let s=$('#porSg'); if(!s){ s=document.createElement('div'); s.id='porSg'; const en=$('#q').closest('.entry'); en.insertBefore(s,en.firstChild) } s.hidden=false;
+    s.innerHTML='<span>Juntar em</span><span class="onS">'+ONK.map(k=>'<button type="button" data-onk="'+k+'" aria-pressed="'+(k===AV)+'">'+esc(NN[k])+'</button>').join('')+'</span>'+(nF?'<span class="onX" style="margin-left:auto">'+fmt(nF)+' por indicar</span>':'<span class="onOk" style="margin-left:auto">todos com lugar</span>');
+    s.querySelectorAll('[data-onk]').forEach(b=>b.onclick=()=>{ porEscolhe(p,b.dataset.onk); $('#q').focus() }) } else if($('#porSg'))$('#porSg').hidden=true;
+  const TH='<table class="grid'+(PO?' gOn':'')+'"><thead><tr><th>Montagem / peça</th><th>Designação</th><th class="itCotaH" title="Altura ou cota que aparece no caderno de montagem (ex.: H 8,90 · H2 9,70 L 3,50)">Cota</th>'+onH+'<th class="num">Qtd.</th><th class="num">Peças</th><th></th></tr></thead><tbody>';
   if(!p.itens.length){box.innerHTML=PZ?TH+PZ+'</tbody></table>':'<div class="empty"><b>'+'Sem outros equipamentos'+'</b>Procura em cima por código ou designação (montagens e peças) e carrega Enter.</div>';return}
   /* as montagens das consolas já aparecem no capítulo 2: aqui só o que sobra */
   const nCons=it=>{ if(!cRef.size||!DES[it.di])return 0; const e=cRef.get(DES[it.di][0]+'|'+it.mo); return e?e.n:0 };
@@ -3688,8 +3721,8 @@ function rItens(){
   box.innerHTML=TH
     +ordem.map(i=>{const it=p.itens[i],n=contaPecas(bomU(it.di,it.mo)),dc=nxDeConsola(it,cRef);
       const sel=despiece&&despiece.di===it.di&&despiece.mo===it.mo;
-      return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"><td class="mono">${esc(label(it.di,it.mo))}${dc&&nCons(it)?'<span class="itConsT" title="Além das que estão nas consolas">+ '+nCons(it)+' nas consolas</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span></td>
-      <td><input class="itCota" value="${esc(dimCota(p,it)||it.cota||'')}" data-cota="${i}" placeholder="${EDIM?'H em m':'—'}" spellcheck="false" autocomplete="off" aria-label="Cota no caderno"></td>
+      return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"><td class="mono">${esc(label(it.di,it.mo))}${dc&&nCons(it)?'<span class="itConsT" title="Além das que estão nas consolas">+ '+nCons(it)+' nas consolas</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span>${EDIM&&ehPor(p)?onTxt(p,it):''}</td>
+      <td><input class="itCota" value="${esc(dimCota(p,it)||it.cota||'')}" data-cota="${i}" placeholder="${EDIM?'H em m':'—'}" spellcheck="false" autocomplete="off" aria-label="Cota no caderno"></td>${onC(it,i)}
       <td class="num"><input class="qin" type="number" min="0" step="1" value="${it.qtd}" data-q="${i}" aria-label="Quantidade"></td>
       <td class="num" style="color:var(--muted);font-size:11.5px">${fmt(n*it.qtd)}</td>
       <td style="width:26px"><button class="xb" data-del="${i}" aria-label="Remover">×</button></td></tr>`}).join('')+PZ+'</tbody></table>';
@@ -3699,6 +3732,7 @@ const cotaK=it=>DES[it.di][0]+'|'+((it.mo==='0'||it.mo==='')?'':it.mo);
 function dimCota(p,it){ return EDIM&&p.dc&&p.dc.cot&&p.dc.cot[cotaK(it)]||'' }
 function dimPoe(p,g,k,v){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); const o=Object.assign({},p.dc[g]); if(v==='')delete o[k]; else o[k]=v; if(Object.keys(o).length)p.dc[g]=o; else delete p.dc[g] }
 function rMat(){
+  { const s=$('#scope').value, pp=poste(); document.querySelectorAll('#matSg [data-mts]').forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.mts===s); if(b.dataset.mts==='poste'){ b.disabled=!pp; b.textContent=pp?'Só o '+pp.nome:'Só esta estrutura' } }) }
   const scope=$('#scope').value,f=norm($('#fMat').value.trim());
   let rows=agregado(scope);
   if(f)rows=rows.filter(r=>norm(PEC[r.pi][0]+' '+PEC[r.pi][3]+' '+PEC[r.pi][2]).includes(f));
@@ -3742,7 +3776,7 @@ function apply(){syncComp();registaHistorico();invalida();rAll();atualizaBotoesU
 /* ---------- desfazer / refazer (Ctrl+Z / Ctrl+Shift+Z) — só a medição, não a base ---------- */
 let historico=[], futuro=[], estadoRef=null, aDesfazer=false;
 const MAX_HIST=60;
-function snapUndo(){ const c={...st}; delete c.sel; delete c.agrup; return JSON.stringify(c) }
+function snapUndo(){ const c={...st}; delete c.sel; delete c.agrup; delete c.agrL; return JSON.stringify(c) }
 function atualizaBotoesUndo(){
   $('#bUndo').disabled=!historico.length; $('#bRedo').disabled=!futuro.length;
 }
@@ -3758,7 +3792,7 @@ function registaHistorico(){
 function restauraSnap(json){
   aDesfazer=true;
   const dados=JSON.parse(json), selAntigo=st.sel, agrupAntigo=st.agrup;
-  st={...dados, sel:selAntigo, agrup:agrupAntigo};
+  st={...dados, sel:selAntigo, agrup:agrupAntigo, agrL:st.agrL};
   if(st.sel!=null&&!st.postes.some(p=>p.id===st.sel)) st.sel=st.postes.length?st.postes[0].id:null;
   despiece=null; garante();
   estadoRef=snapUndo(); aDesfazer=false;
@@ -3795,6 +3829,8 @@ function aplicaColapso(){
   $('#bColapsa').textContent=c?'»':'«';
   $('#bColapsa').title=c?'Mostrar a lista de estruturas':'Esconder a lista de estruturas';
 }
+document.querySelectorAll('#matSg [data-mts]').forEach(b=>b.onclick=()=>{ $('#scope').value=b.dataset.mts; $('#scope').dispatchEvent(new Event('change',{bubbles:true})); rMat() });
+{ const M=document.querySelector('main'), bt=document.createElement('button'); bt.type='button'; bt.id='bMatAbre'; bt.textContent='Material'; bt.title='Mostrar a lista de material'; $('#painelMaterial').after(bt); const pm=v=>{ M.classList.toggle('semMat',v); try{ localStorage.setItem('med_semMat',v?'1':'') }catch(e){} }; let v=''; try{ v=localStorage.getItem('med_semMat')||'' }catch(e){} if(v)M.classList.add('semMat'); $('#bColMat').onclick=()=>pm(true); bt.onclick=()=>pm(false) }
 $('#bColapsa').onclick=()=>{
   const atual=localStorage.getItem('painelEsqEscondido')==='1';
   localStorage.setItem('painelEsqEscondido',atual?'0':'1');
@@ -3888,7 +3924,7 @@ function addPostes(txt){
       st.postes.push(e);criouNovo=true}
     ult=e;
   }
-  if(ult){st.sel=ult.id;fechados.delete(grupoDe(ult))}
+  if(ult){st.sel=ult.id;fechados.delete(grupoL(ult))}
   apply();
   if(criouNovo&&ult)abreEditorPoste();
 }
@@ -3912,6 +3948,7 @@ function addMont(r){
   const p=poste(); if(!p)return;
   const e=p.itens.find(i=>i.di===r.di&&i.mo===r.mo);
   if(e)e.qtd+=1; else p.itens.push({di:r.di,mo:r.mo,qtd:1});
+  if(!EDIM&&ehPor(p)){ const it=e||p.itens[p.itens.length-1], o=onDe(it), k=porAlvo(p); o[k]++; it.on={}; for(const z of ONK)if(o[z])it.on[z]=o[z]; toast(label(r.di,r.mo)+' junta em: '+onNomes(p)[k]+'.',1800) }
   despiece={di:r.di,mo:r.mo}; apply();
 }
 
@@ -4169,7 +4206,7 @@ const fn=()=> fnObra()+sufixoLote();
 $('#bAddPoste').onclick=()=>{const v=$('#novoPoste').value;if(v.trim()){addPostes(v);$('#novoPoste').value='';if(vista==='lista')$('#q').focus()}};
 $('#novoPoste').onkeydown=e=>{if(e.key==='Enter')$('#bAddPoste').click()};
 $('#fPoste').oninput=()=>{rPostes();rGrelha()};
-$('#agrup').onchange=()=>{st.agrup=$('#agrup').value;fechados=new Set();apply()};
+$('#agrup').onchange=()=>{const v=$('#agrup').value;st.agrL=v;if(v!=='tipo')st.agrup=v;fechados=new Set();apply()};
 $('#bColl').onclick=()=>{
   const gs=grupos().map(g=>g[0]);
   if(fechados.size>=gs.length){fechados.clear();$('#bColl').textContent='Fechar'}
@@ -4223,7 +4260,8 @@ $('#itens').onclick=e=>{
   const it=poste().itens[+tr.dataset.mt]; if(!it)return;
   despiece={di:it.di,mo:it.mo}; mtKey=it.di+'|'+it.mo; rItens(); rTree(); rDesenho();
 };
-$('#itens').onchange=e=>{ { const z=e.target.closest('[data-pz],[data-eq]'); if(z){ const p=poste(), v=Math.max(0,Number(String(z.value).replace(',','.'))||0);
+$('#itens').addEventListener('click',e=>{ if(e.target.closest('[data-on]')){ e.stopPropagation(); return } const b=e.target.closest('[data-onb]'); if(!b)return; e.stopPropagation(); const [i,k,d]=b.dataset.onb.split('|'), p=poste(), it=p&&p.itens[+i]; if(!it)return; const v=onDe(it)[k]+ +d; if(v<0)return; PORJ.id=p.id; PORJ.k=k; if(onPoe(it,k,v))toast(label(it.di,it.mo)+': já não havia por indicar, a quantidade subiu para '+fmt(it.qtd)+'.',3500); apply() },true);
+$('#itens').onchange=e=>{ { const b=e.target.closest('[data-on]'); if(b){ const [i,k]=b.dataset.on.split('|'), p=poste(), it=p&&p.itens[+i]; if(it){ PORJ.id=p.id; PORJ.k=k; if(onPoe(it,k,Math.max(0,Math.round(Number(String(b.value).replace(',','.'))||0))))toast(label(it.di,it.mo)+': a quantidade subiu para '+fmt(it.qtd)+'.',3500) } setTimeout(apply,0); return } } { const z=e.target.closest('[data-pz],[data-eq]'); if(z){ const p=poste(), v=Math.max(0,Number(String(z.value).replace(',','.'))||0);
     if(z.dataset.pz!=null){ if(v===0)p.pecas.splice(+z.dataset.pz,1); else p.pecas[+z.dataset.pz].qtd=v } else { if(v===0)p.estr.splice(+z.dataset.eq,1); else p.estr[+z.dataset.eq].qtd=Math.round(v) }
     setTimeout(apply,0); return } }
   { const k=e.target.closest('[data-cota]'); if(k){ const it=poste().itens[+k.dataset.cota]; if(it&&EDIM&&!document.documentElement.hasAttribute('data-dimed')){ const v=String(k.value).trim(); dimPoe(poste(),'cot',cotaK(it),v===(it.cota||'')?'':v); nmMudou(); setTimeout(apply,0); return } if(it){ const v=String(k.value).trim(); if(v)it.cota=v; else delete it.cota; setTimeout(apply,0) } return } }
@@ -4638,7 +4676,7 @@ $('#bDup').onclick=()=>{const p=poste();if(!p)return;
   for(const nome of n.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)){
     let t=st.postes.find(x=>x.nome===nome);
     if(!t){t={id:st.seq++,nome,itens:[],estr:[],pecas:[]};st.postes.push(t)}
-    for(const it of p.itens){const e=t.itens.find(x=>x.di===it.di&&x.mo===it.mo);if(e)e.qtd+=it.qtd;else t.itens.push({di:it.di,mo:it.mo,qtd:it.qtd})}
+    for(const it of p.itens){const e=t.itens.find(x=>x.di===it.di&&x.mo===it.mo);if(e)e.qtd+=it.qtd;else t.itens.push(Object.assign({di:it.di,mo:it.mo,qtd:it.qtd},it.on&&ehPor(t)?{on:{...it.on}}:{}))}
   }
   apply(); toast('Copiado.');
 };
@@ -6145,7 +6183,7 @@ $('#moModal').onclick=e=>{
   if(e.target===$('#moModal'))return fechaMatOrig();
   const b=e.target.closest('[data-mp]'); if(!b)return;
   const p=st.postes.find(x=>x.nome===b.dataset.mp); if(!p)return;
-  fechaMatOrig(); st.sel=p.id; despiece=null; fechados.delete(grupoDe(p));
+  fechaMatOrig(); st.sel=p.id; despiece=null; fechados.delete(grupoL(p));
   if(vista!=='lista')document.querySelector('.tab[data-v="lista"]').click(); rAll();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#moModal').hidden){e.preventDefault();e.stopImmediatePropagation();fechaMatOrig()}},true);
@@ -6185,7 +6223,7 @@ function trocaLote(id,selNome){
     despiece=null; aberto=null; exRev=null; exM.sel=new Set(); fechados=new Set(); exC=null;
     historico=[]; futuro=[]; estadoRef=null; garante(); guardaVers();
   }
-  if(selNome){const p=st.postes.find(x=>x.nome===selNome); if(p){st.sel=p.id; fechados.delete(grupoDe(p))}}
+  if(selNome){const p=st.postes.find(x=>x.nome===selNome); if(p){st.sel=p.id; fechados.delete(grupoL(p))}}
   apply();
   toast(`A trabalhar em: ${b.nome}`,2200);
 }
@@ -6390,7 +6428,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ltModal').hidd
   try{ await normaRestaura() }catch(e){ console.error(e) }
   syncComp();
   $('#obraNome').value=st.nome;
-  $('#agrup').value=st.agrup||'troco';
+  $('#agrup').value=agrupL();
   try{ const h=await idbGet('ficheiroObra'); if(h&&h.name)FICH=h; }catch(e){}
   marcaFich();
   restaurarPasta();
@@ -6461,7 +6499,7 @@ function cmdLista(q){
   out.push({k:'Ação',t:'Mudar o tema (automático, escuro, claro)',f:()=>window.mudaTema()});
   out.push({k:'Ação',t:'Recolher ou abrir o menu lateral',f:()=>window.alternaSide()});
   if((st.lotes||[]).length>1)st.lotes.forEach(l=>out.push({k:'Lote',t:l.nome||'Lote',f:()=>{ trocaLote(l.id); rAll() }}));
-  if(q)(st.postes||[]).forEach(p=>out.push({k:'Estrutura',t:p.nome+' · '+grupoDe(p),f:()=>{ irTab('lista'); st.sel=p.id; fechados.delete(grupoDe(p)); despiece=null; rAll() }}));
+  if(q)(st.postes||[]).forEach(p=>out.push({k:'Estrutura',t:p.nome+' · '+grupoDe(p),f:()=>{ irTab('lista'); st.sel=p.id; fechados.delete(grupoL(p)); despiece=null; rAll() }}));
   return out.filter(x=>!q||norm(x.t+' '+x.k).includes(q)).slice(0,40);
 }
 function cmdPinta(){
@@ -6602,10 +6640,14 @@ function nmAppPostes(){ const out={}, Em=execMap('');
   const lb=(di,mo)=>{ const i=desIx.get(di); return i!=null?label(i,mo):di+(mo?'/'+mo:'') };
   const dg=di=>{ const i=desIx.get(di); return i!=null?DES[i][4]:'' };
   for(const p of st.postes||[]){ const e=Em.get(p.nome)||new Map(), els=[];
-    for(const [k,q] of elsPoste(p)){ const r=rotEl(k), pt=partes(k); els.push({k,t:r.tipo,c:r.cod,d:r.dg,di:pt[0]==='M'?pt[1]:'',q:+(+q).toFixed(4),f:+(+(e.get(k)||0)).toFixed(4)}) }
+    if(ehPor(p)){ const NN=onNomes(p), por=(k,q,f,z)=>{ if(!(q>0))return; const r=rotEl(k), pt=partes(k); els.push({k:z==='X'?k:k+'@'+z,t:r.tipo,c:r.cod,d:r.dg,di:pt[0]==='M'?pt[1]:'',q:+(+q).toFixed(4),f:+(+f).toFixed(4),pt:z,pn:NN[z]}) };
+      const L=nxPostesL(porDc(p)); L.forEach((x,i)=>{ if(x.ex||!String(x.perfil).trim())return; const z=i===0?'A':x.fn==='por'?'B':'X'; por(nxChL(x),1,nxLinhaEx(p,L,i)?1:0,z) });
+      for(const it of p.itens||[]){ const k=chM(it.di,it.mo), o=onDe(it), f=onExec(p,k,o); for(const z of ['A','B','V','X'])por(k,o[z],f[z],z) }
+      for(const z of p.pecas||[]){ const k=chA(z); por(k,+z.qtd||0,e.get(k)||0,'X') } }
+    else for(const [k,q] of elsPoste(p)){ const r=rotEl(k), pt=partes(k); els.push({k,t:r.tipo,c:r.cod,d:r.dg,di:pt[0]==='M'?pt[1]:'',q:+(+q).toFixed(4),f:+(+(e.get(k)||0)).toFixed(4)}) }
     const cons=(p.consolas||[]).map(c=>({mont:c.mont||'',av:!!c.antivento,H:c.H,D:c.D,E:c.E,F:c.F,A:c.A,C:c.C,B:c.B,HFT:c.HFT,tl:c.tl,tt:c.tt,kl:c.kl,k:c.k,la:c.la,
       ms:nxMontCons(c).map(m=>({di:m.di,mo:m.mo,c:lb(m.di,m.mo),d:dg(m.di),q:m.qtd,pp:m.papel||''}))}));
-    if(els.length||cons.length)out[p.nome]={els,cons} }
+    if(els.length||cons.length)out[p.nome]=ehPor(p)?{els,cons,por:onNomes(p)}:{els,cons} }
   return {v:1,em:new Date().toISOString(),ordem:(st.postes||[]).map(p=>p.nome),postes:out} }
 let NM_APPH='';
 async function nmAppGrava(){ try{ if(!NM.ob||!NM.ob.id||NM.livre)return; const j=nmAppPostes(); const t=JSON.stringify(Object.assign({},j,{em:''})); if(t===NM_APPH)return;
@@ -6791,7 +6833,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223c').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223d').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
@@ -6959,8 +7001,8 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Abre a consola no Software Consolas: se alterares algum valor, ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'');
   if(!dimL){ const G=p.geo||{}; html+='<div class="nxGeoBar"><b>Estrutura '+esc(p.nome)+'</b><label class="nxGeo">Via <input data-nxgeo="via" value="'+esc(G.via||'')+'" list="viasUsadas" placeholder="VA" autocomplete="off"></label><label class="nxGeo">Linha <input data-nxgeo="linha" value="'+esc(G.linha||'')+'" list="linhasUsadas" placeholder="Linha do Norte" autocomplete="off" style="width:200px"></label></div>' }
   if(dimL&&ehPor(p))html+=porHtml(p,d); else {
-  html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>Poste</b><span class="n">'+esc(resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span>'+nxPosteExHtml(p)+(dimL?'<button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button>':'')+'</div>';
-  if(!dimL){ html+=nxPostesHtml(p,d) }
+  html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>'+(!dimL&&ehPor(p)?'Postes do pórtico':'Poste')+'</b><span class="n">'+esc(!dimL&&ehPor(p)?porResumo(p,porDc(p)):resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span>'+(ehPor(p)&&!p.dc?'':nxPosteExHtml(p))+(dimL?'<button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button>':'')+'</div>';
+  if(!dimL){ html+=ehPor(p)?porPostesHtml(p,porDc(p)):nxPostesHtml(p,d) }
   else if(ab){ html+='<div class="nxG nxGp">'
     +'<div class="nxF"><label>Zona</label><select data-nxdc="zona">'+ncOpt([['ZT','Terrestre'],['ZM','Marítima']],d.zona)+'</select></div>'
     +'<div class="nxF"><label>Perfil</label><input data-nxdc="perfil" value="'+esc(d.perfil)+'" placeholder="HE300B" autocomplete="off"></div>'
@@ -7030,7 +7072,7 @@ function nxDeConsola(it,ref){ if(!ref.size||!DES[it.di])return ''; const e=ref.g
 /* postes da estrutura: o ① Principal (d.perfil/alt/nperf, usado no cálculo) e os outros (d.ext: 2.º do pórtico, espia, postalete…). Cada um conta no material (geminado = 1 poste, 2 perfis) e tem o seu «Executado». A furação já não entra. */
 const NX_FN=[['pri','Principal'],['por','2.º do pórtico'],['esp','Espia'],['pos','Postalete'],['out','Outro']];
 const nxFnT=k=>(NX_FN.find(x=>x[0]===k)||['','Outro'])[1];
-function nxPostesL(d){ return [{id:'pri',fn:d.ptipo==='pos'?'pos':'pri',ex:d.ptipo==='ex',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1',macico:d.macico||'',niv:d.niv||'',cf:d.cf||'',I:d.I||''}].concat((d.ext||[]).map((x,i)=>({id:x.id||('e'+(i+1)),fn:x.fn||'out',perfil:x.perfil||'',alt:x.alt||'',nperf:x.nperf||'1',macico:x.macico||'',niv:x.niv||'',cf:x.cf||'',I:x.I||''}))) }
+function nxPostesL(d){ return [{id:'pri',fn:d.ptipo==='pos'?'pos':'pri',ex:d.ptipo==='ex',perfil:d.perfil||'',alt:d.alt||'',nperf:d.nperf||'1',macico:d.macico||'',niv:d.niv||'',cf:d.cf||'',I:d.I||''}].concat((d.ext||[]).map((x,i)=>({id:x.id||('e'+(i+1)),fn:x.fn||'out',ex:!!x.ex,perfil:x.perfil||'',alt:x.alt||'',nperf:x.nperf||'1',macico:x.macico||'',niv:x.niv||'',cf:x.cf||'',I:x.I||''}))) }
 const nxChL=x=>chP({tipo:String(x.perfil).trim(),comp:String(x.alt||'').trim(),fur:'',gem:+x.nperf>1?1:0});
 function nxSincPoste(p){ if(!p.estr)p.estr=[];
   const av=p.estr.filter(e=>!e.dc);
@@ -7063,8 +7105,8 @@ function nxLinhaEx(p,L,i){ const k=nxChL(L[i]), R=(st.exec||[]).filter(r=>r.p===
   const livres=sq(R.filter(r=>!r.ln||!ids.has(r.ln))); let j=0;
   for(const x of mesmos){ if(x.id===L[i].id)break; if(!(sq(R.filter(r=>r.ln===x.id))>=1-1e-9))j++ }
   return livres>=j+1-1e-9 }
-function nxPostesHtml(p,d){ const L=nxPostesL(d);
-  const lin=L.map((x,i)=>{ const tem=!x.ex&&String(x.perfil).trim(), ex=tem&&nxLinhaEx(p,L,i), k=tem?nxChL(x):'';
+function nxPostesHtml(p,d,so){ const L=nxPostesL(d);
+  const lin=L.map((x,i)=>{ if(so&&!so(x,i))return ''; const tem=!x.ex&&String(x.perfil).trim(), ex=tem&&nxLinhaEx(p,L,i), k=tem?nxChL(x):'';
     const rs=ex?(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k).sort((a,b)=>(a.ln===x.id)-(b.ln===x.id)||a.d.localeCompare(b.d)):[];
     if(x.ex)return '<div class="nxPs nxPs-ex nxPsExi"><div class="nxF"><label>① Principal</label><select data-nxpl="0|ptipo" title="O principal é o que se calcula e onde vão as consolas">'+ncOpt([['','Poste novo'],['ex','Poste existente'],['pos','Postalete sobrelevado']],'ex')+'</select></div><span class="n">Poste existente: não é nosso, não conta no material nem na execução. Leva as consolas; junta em baixo os postaletes ou espias.</span></div>';
     return '<div class="nxPs nxPs-'+(x.ex?'ex':x.fn)+'"><div class="nxF"><label>'+(i?'Função':'① Principal')+'</label>'+(i?'<select data-nxpl="'+i+'|fn">'+ncOpt(NX_FN.slice(1),x.fn)+'</select>':'<select data-nxpl="0|ptipo" title="O principal é o que se calcula e onde vão as consolas">'+ncOpt([['','Poste novo'],['ex','Poste existente'],['pos','Postalete sobrelevado']],d.ptipo||'')+'</select>')+'</div>'
@@ -7081,9 +7123,22 @@ function nxPostesHtml(p,d){ const L=nxPostesL(d);
   const usados=[...new Set(st.postes.flatMap(q=>(q.estr||[]).map(e=>e.tipo)).filter(Boolean))].filter(t=>!VIGAS_CORR.includes(t)&&!VIGAS_EXC.includes(t)).sort();
   const tipos=VIGAS_CORR.map(t=>[t,'corrente (§18.1)']).concat(VIGAS_EXC.map(t=>[t,'excecional']),usados.map(t=>[t,'já usado nesta obra']));
   const alts=[];for(let v=4;v<=16.001;v+=0.4)alts.push(String(+v.toFixed(1)).replace('.',','));
-  return '<div class="nxPsT"><b>Postes desta estrutura</b></div>'+lin
-    +'<div class="nxPsAdd"><button type="button" class="nxGh" data-nxpadd>+ Juntar poste</button><span class="n">2.º do pórtico · Espia · Postalete · Outro</span></div>'
+  return (so?'':'<div class="nxPsT"><b>Postes desta estrutura</b></div>')+lin
+    +'<div class="nxPsAdd"><button type="button" class="nxGh" data-nxpadd>+ Juntar poste</button><span class="n">'+(so?'Espia · Postalete · Outro':'2.º do pórtico · Espia · Postalete · Outro')+'</span></div>'
     +'<datalist id="nxPerfis">'+tipos.map(([t,l])=>'<option value="'+esc(t)+'" label="'+esc(l)+'">').join('')+'</datalist><datalist id="nxAlts">'+alts.map(a=>'<option value="'+a+'">').join('')+'</datalist>' }
+/* ① do pórtico: sempre dois postes, com o nome tirado da estrutura; as espias e os outros ficam por baixo */
+function porPar(d){ const L=nxPostesL(d), b=L.findIndex((x,i)=>i&&x.fn==='por'); return {L,b} }
+function porResumo(p,d){ const {L,b}=porPar(d), n=[L[0],L[b]].filter(x=>x&&(x.ex||String(x.perfil).trim())).length; return n===2?(L[0].ex&&L[b].ex?'os dois existentes':'os dois preenchidos'):n?'falta um poste':'por preencher' }
+/* um pórtico sem dados não herda os postes da estrutura anterior, só os dados da linha */
+const PORL=['csis','vento','zona','raio','lado','va','vb','d','I'];
+function porDc(p){ if(p.dc)return ncDc(p); const h=ncDc(p), d=Object.assign({},NC_DEF,NC_DEF2,{ptipo:'',macico:'',ext:[]}); for(const k of PORL)if(h[k]!=null)d[k]=h[k]; return d }
+function porGar(p){ if(!p.dc)p.dc=porDc(p); const e=p.dc.ext=p.dc.ext||[]; let i=e.findIndex(x=>x.fn==='por'); if(i<0){ e.unshift({id:'x'+Math.random().toString(36).slice(2,9),fn:'por',perfil:'',alt:'',nperf:'1'}); if(p.dc._k)p.dc._k.splice(1,0,''); i=0 } return i+1 }
+function porPostesHtml(p,d){ const {L,b}=porPar(d), N=porN(p), AV=porAlvo(p), T=porT(p), sg=/220/.test(T.perfil)?'HE 220B':/320/.test(T.perfil)?'HE 320B':'';
+  const c=(x,i,k)=>{ const at=i==null?'P':i, y=x||{perfil:'',alt:'',nperf:'1',macico:'',niv:'',cf:'',I:''}, tem=!y.ex&&String(y.perfil).trim(), ex=tem&&nxLinhaEx(p,L,i), F=(q,l,ph,li)=>'<div class="nxF"><label>'+l+'</label><input data-nxpl="'+at+'|'+q+'" value="'+esc(y[q]||'')+'" placeholder="'+(ph||'')+'" autocomplete="off"'+(li?' list="'+li+'"':'')+'></div>', n=(p.itens||[]).reduce((a,it)=>a+onDe(it)[k],0), nm=esc(N[k==='A'?0:1]);
+    return '<div class="porC'+(AV===k?' on':'')+(y.ex?' ex':'')+'"><div class="porH"><b>'+nm+'</b><span class="onS"><button type="button" data-porx="'+k+'|0" aria-pressed="'+!y.ex+'">Poste novo</button><button type="button" data-porx="'+k+'|1" aria-pressed="'+!!y.ex+'">Existente</button></span></div><div class="porG">'
+      +F('perfil','Perfil',sg||'HE 200A','nxPerfis')+'<div class="nxF"><label>Perfis</label><select data-nxpl="'+at+'|nperf">'+ncOpt([['1','1'],['2','2 (geminado)']],String(y.nperf||'1'))+'</select></div>'+F('alt','Altura <span class="n">m</span>','10,8','nxAlts')+F('macico','Maciço','6 Npt')+F('niv','Nivelamento','−0,85')+F('cf','CF','0')+'</div>'
+      +'<div class="porF"><button type="button" class="nxGh" data-pork="'+k+'">'+(AV===k?'A equipar o ':'Equipar o ')+nm+' · '+fmt(n)+'</button>'+(y.ex?'<span class="n">não conta no material</span>':!tem?'<span class="n">preenche o perfil para contar no material</span>':ex?'<span class="nxPex">✓ executado<button type="button" class="nxPsA" data-nxpexld="'+i+'">anular</button></span>':'<button type="button" class="nxGh nxPexB" data-nxpexl="'+i+'" title="Regista este poste como executado na data do «Registar execução»">Executado</button>')+'</div></div>' };
+  return '<div class="porP">'+c(L[0],0,'A')+c(b>0?L[b]:null,b>0?b:null,'B')+'</div><div class="porL"><button type="button" class="nxGh" data-porcad>Ler o caderno para todos os pórticos…</button></div>'+nxPostesHtml(p,d,(x,i)=>i&&i!==b) }
 /* escrever o perfil à vontade: «heb200», «HEB 200», «HE200 B» ficam «HE 200B» */
 function nxPerfilN(v){ const m=/^\s*HE\s*([AB])?\s*-?\s*(\d{3})\s*([AB])?\s*$/i.exec(v||''); return m&&(m[1]||m[3])?'HE '+m[2]+(m[1]||m[3]).toUpperCase():String(v||'').trim().replace(/\s+/g,' ').toUpperCase() }
 function nxPosteExHtml(p){ if(document.documentElement.getAttribute('data-modo')==='dim')return '';
@@ -7154,7 +7209,7 @@ $('#bDup').onclick=async()=>{ const p=poste(); if(!p)return;
   for(const nome of r.n.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)){
     let t=st.postes.find(x=>x.nome===nome);
     if(!t){ t={id:st.seq++,nome,itens:[],estr:[],pecas:[],consolas:[]}; st.postes.push(t) }
-    if(r.m)for(const it of p.itens){ const e=t.itens.find(x=>x.di===it.di&&x.mo===it.mo); if(e)e.qtd+=it.qtd; else t.itens.push({di:it.di,mo:it.mo,qtd:it.qtd}) }
+    if(r.m)for(const it of p.itens){ const e=t.itens.find(x=>x.di===it.di&&x.mo===it.mo); if(e)e.qtd+=it.qtd; else t.itens.push(Object.assign({di:it.di,mo:it.mo,qtd:it.qtd},it.on&&ehPor(t)?{on:{...it.on}}:{})) }
     if(r.d&&p.dc)t.dc=JSON.parse(JSON.stringify(p.dc));
     if(r.c&&(p.consolas||[]).length){ for(const c of p.consolas)nxCopiaPara(t,c) }
     ult=t }
@@ -7174,6 +7229,10 @@ $('#nx').addEventListener('click',async e=>{ if(e.target.closest('[data-nximp]')
   { const b=t('[data-nxpexl]'); if(b){ const L=nxPostesL(ncDc(p)), x=L[+b.getAttribute('data-nxpexl')]; if(x&&String(x.perfil).trim()){ if(regista(p.nome,nxChL(x),1,exData))st.exec[st.exec.length-1].ln=x.id; apply(); toast(nxFnT(x.fn)+' de '+p.nome+' marcado como executado ('+dataPT(exData)+').',2500) } return } }
   { const b=t('[data-nxpexld]'); if(b){ const L=nxPostesL(ncDc(p)), x=L[+b.getAttribute('data-nxpexld')]; if(x){ const k=nxChL(x), rs=(st.exec||[]).filter(r=>r.p===p.nome&&r.k===k).sort((a,b)=>(a.ln===x.id)-(b.ln===x.id)||a.d.localeCompare(b.d)), r=rs[rs.length-1];
       if(r&&confirm('Anular a execução de '+nxFnT(x.fn)+' de '+p.nome+'?')){ if((+r.q||1)>1)r.q=(+r.q)-1; else st.exec.splice(st.exec.indexOf(r),1); apply(); toast('Execução anulada. Ctrl+Z para voltar atrás.',2500) } } return } }
+  if(t('[data-porcad]')){ cadPorUI(); return }
+  { const b=t('[data-pork]'); if(b){ porEscolhe(p,b.getAttribute('data-pork')); const q=$('#q'); if(q){ q.scrollIntoView({block:'center'}); q.focus({preventScroll:true}) } return } }
+  { const b=t('[data-porx]'); if(b){ const [k,v]=b.getAttribute('data-porx').split('|'), i=porGar(p); if(k==='A')p.dc.ptipo=v==='1'?'ex':''; else p.dc.ext[i-1].ex=v==='1'; nxAlterou(p,null,true); return } }
+  if(ehPor(p)&&t('[data-nxpadd]')){ porGar(p); p.dc.ext.push({id:'x'+Date.now().toString(36),fn:'esp',perfil:'',alt:'',nperf:'1'}); nxAlterou(p,null,true); return }
   if(t('[data-nxpadd]')){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); (p.dc.ext=p.dc.ext||[]).push({id:'x'+Date.now().toString(36),fn:p.dc.ptipo==='ex'?(p.dc.ext.length?'esp':'pos'):(p.dc.ext.length?'esp':'por'),perfil:'',alt:'',nperf:'1'}); nxAlterou(p,null,true); return }
   { const b=t('[data-nxpdel]'); if(b){ const i=+b.getAttribute('data-nxpdel'), x=(p.dc&&p.dc.ext||[])[i-1]; if(x&&(!String(x.perfil).trim()||confirm('Tirar '+nxFnT(x.fn)+' '+x.perfil+' da estrutura '+p.nome+'?'))){ p.dc.ext.splice(i-1,1); if(p.dc._k)p.dc._k.splice(i,1); if(x.id)st.exec=(st.exec||[]).filter(r=>!(r.p===p.nome&&r.ln===x.id)); nxAlterou(p,null,true) } return } }
   if(t('[data-nxaplica]')){ const d=ncDc(p), i=st.postes.indexOf(p); let n=0;
@@ -7220,7 +7279,7 @@ $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
   const po=e.target.closest('[data-nxpor]'); if(po){ dimPoe(p,'por',po.getAttribute('data-nxpor'),ncStr(po.value)); if(!p.dc.por&&!/\//.test(p.nome))p.dc.por={vao:''}; nmMudou(); setTimeout(()=>{ const a=document.activeElement, k=a&&a.getAttribute&&a.getAttribute('data-nxpor'); apply(); const q=k&&document.querySelector('#nx [data-nxpor="'+k+'"]'); if(q){ q.focus(); if(q.select)q.select() } },0); return }
   const g=e.target.closest('[data-nxdc]'); if(g){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); p.dc[g.getAttribute('data-nxdc')]=ncStr(g.value); nxAlterou(p,null,true); return }
   const gg=e.target.closest('[data-nxgeo]'); if(gg){ p.geo=p.geo||{}; p.geo[gg.getAttribute('data-nxgeo')]=gg.value.trim(); invalida(); rPostes(); rMat(); registaHistorico(); atualizaBotoesUndo(); save(); return }
-  const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); const [i,k]=pl.getAttribute('data-nxpl').split('|'), v=k==='perfil'?nxPerfilN(pl.value):k==='alt'?String(pl.value||'').trim().replace('.',','):ncStr(pl.value);
+  const pl=e.target.closest('[data-nxpl]'); if(pl){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); let [i,k]=pl.getAttribute('data-nxpl').split('|'); if(i==='P')i=porGar(p); const v=k==='perfil'?nxPerfilN(pl.value):k==='alt'?String(pl.value||'').trim().replace('.',','):ncStr(pl.value);
     if(+i===0){ p.dc[k]=v } else { const x=(p.dc.ext||[])[+i-1]; if(x)x[k]=v }
     nxAlterou(p,null,true) } });
 $('#nx').addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target.matches('input[data-nxf],input[data-nxdc],input[data-nxpl]'))return; e.preventDefault();
@@ -7302,7 +7361,7 @@ importar0=function(buf,f,s){ const wb=buf&&buf.SheetNames?buf:XLSX.read(buf,{typ
   try{ const al=(r&&r.novo)?r.novo.postes:(s?null:st.postes); if(al){ ncLe(wb,al); if(!s&&!(r&&r.novo))rAll() } }catch(e){ console.error(e) }
   return r };
 /* o resultado da verificação não conta para "por guardar" nem para o desfazer: recalcula-se sozinho */
-snapUndo=function(){ const c={...st}; delete c.sel; delete c.agrup; return JSON.stringify(c,(k,v)=>k==='res'?undefined:v) };
+snapUndo=function(){ const c={...st}; delete c.sel; delete c.agrup; delete c.agrL; return JSON.stringify(c,(k,v)=>k==='res'?undefined:v) };
 
 /* ===================== v27 · importar os cadernos de montagem e a piquetagem ===================== */
 function cadLePagina(items){
@@ -7399,12 +7458,15 @@ function cadLePagina(items){
   /* ---- equipamentos: códigos de desenho fora dos blocos das consolas ---- */
   const dentro=new Set(); out.consolas.forEach(c=>c._its.forEach(i=>dentro.add(i)));
   const eqCods=it.filter(i=>/^(E-\d{4}|EC-\d{3}|C-\d{4})$/.test(i.s)&&!dentro.has(i)&&i.y>yPerfil+8).sort((p,q)=>q.y-p.y||p.x-q.x);
+  /* no pórtico há uma coluna «DES.» para cada poste; as linhas dos postaletes trazem P1, P2… na última coluna */
+  const eqCols=()=>{ const pt=it.find(i=>i.s==='POSTALETES'); if(!pt)return null; const L=it.filter(i=>i.s==='DES.'&&i.y<pt.y+2&&i.y>pt.y-22&&i.x>pt.x-420&&i.x<pt.x).sort((a,b)=>a.x-b.x); return L.length>=2?[L[0].x,L[1].x]:null };
   for(const d of eqCods){
     const lin=it.filter(i=>Math.abs(i.y-d.y)<4);
     const ref=lin.filter(i=>i.x>d.x+d.w-2&&i.x<d.x+d.w+70&&/^[A-Za-z]{1,5}\d?$/.test(i.s)).sort((p,q)=>p.x-q.x)[0];
     const lab=lin.filter(i=>i.x+i.w<=d.x+2&&/[A-ZÇÃÕ]{4}/.test(i.s)&&!/^(DES|REF)/.test(i.s)).sort((p,q)=>q.x-p.x)[0];
     const ex=lin.filter(i=>i.x>d.x&&/^(H|L)\s*=/.test(i.s)).map(i=>i.s).join(' ');
-    out.equip.push({di:d.s,mo:ref?ref.s:'',desc:lab?lab.s:'',obs:ex});
+    const pst=lin.find(i=>/^P\d$/.test(i.s)&&i.x>d.x), viga=lab&&/VIGA/.test(lab.s), xC=out.tipo==='portico'?eqCols():null, qt=lin.map(i=>/^Qtd\s*=\s*(\d+)/i.exec(i.s)).find(Boolean);
+    out.equip.push({di:d.s,mo:ref?ref.s:'',desc:lab?lab.s:'',obs:ex,on:viga||pst?'V':xC&&Math.abs(d.x-xC[0])<=Math.abs(d.x-xC[1])?'A':xC?'B':'',pst:pst?pst.s:'',q:qt?+qt[1]:1});
   }
   return out;
 }
@@ -7511,14 +7573,17 @@ function cadAplicaPlano(l,opt){ let np=0,nc=0,novos=0;
     p.dc=d; p.consolas=q.consolas.map(c=>{ const n={...c,pecas:{...c.pecas}}; delete n._k; return n }); p.verif=true; if(p.consolas.length)NX.sel[p.id]=p.consolas[0].id;
     if(q.equip.length)p.equipCad=q.equip.map(e=>({...e})); np++; nc+=p.consolas.length }
   return {np,nc,novos} }
+/* as consolas do caderno no formato da app, já com o poste ou postalete em que estão presas */
+function cadCons2(pg,p,lidas){ const por=ehPor(p), des=pg.des, v2=x=>String(Math.round(x*100)/100).replace('.',','), vg=s=>ncStr(s).replace('.',','), cs=cadConsolas(lidas).cs; cs.forEach((c,i)=>{ const k=c._k; delete c._k; for(const z of ['tl','tt','kl','k','la','H','D','E','F','A','C','B','HFT'])c[z]=vg(c[z]); c.extra=(k.extras||[]).map(e=>cadAchaMo(e.di,e.mo)).filter(Boolean).map(e=>({di:e.di,mo:e.mo,qtd:1})); if(k.montL){ c.montL=k.montL; if(k.montD)c.montD=k.montD; const mt={A:'tracao',B:'compressao',C:'sobrelevado'}[k.montL]; if(mt){ c.mont=mt; c.montMan=true } } if(k.vao)c.vao=vg(k.vao);
+        const q=por&&des&&des.cons[pg.consolas.indexOf(k)]; if(por){ const ft=(c.pecas.fixTir||{}).di; if(q&&(q.vi!=null||ft==='EC-106'||(q.no!==des.nos[0]&&q.no!==des.nos[des.nos.length-1]))){ c.em='V'; if(q.vi!=null){ c.I=v2(q.vi-.904-.08); c.px=v2(q.xpst-(/220/.test(porT(p).perfil)?.11:.16)); if(q.xpst>q.no)c.lado='D' } } else c.em=q?(q.no<des.T/2?'A':'B'):(i===0?'A':'B'); if(q&&q.via)c.via=q.via } });
+  return cs }
 /* no Dimensionamento: o caderno preenche as consolas que faltam, os vãos, as alturas e os pórticos; nada muda nas Medições */
 function cadDim(ok){ const R={est:0,cons:0,vaos:0,alt:0,por:0,sem:[],dif:[]}, v2=x=>String(Math.round(x*100)/100).replace('.',','), vg=s=>ncStr(s).replace('.',',');
   for(const o of ok){ const pg=o.pg, p=st.postes.find(x=>cadN(x.nome)===cadN(pg.nomeBruto)); if(!p){ R.sem.push(pg.nomeBruto); continue } R.est++; const por=ehPor(p), des=pg.des;
     const po=(pg.postes||[])[0]; if(!por&&po&&po.perfil&&NM.medIds&&NM.medIds.has(p.id)&&ncStr((p.dc||{}).perfil)===''&&(p.dc||{}).ptipo!=='ex'){ if(!p.dc)p.dc=ncDc0(p); const n=cadPerfilNorm(po.perfil), z=/^HE(\d+)([AB])$/.exec(n.perfil); p.dc.pc={perfil:z?'HE '+z[1]+z[2]:n.perfil,nperf:po.nperf||'1',alt:vg(po.altura),macico:po.macico||'',niv:vg(po.niv),cf:vg(po.cf),I:vg(po.i)||'2,20'}; for(const k in p.dc.pc)if(p.dc.pc[k]==='')delete p.dc.pc[k]; R.pos=(R.pos||0)+1 }
     const lidas=pg.consolas.filter(k=>k.H||k.E), med=NM.medCons&&NM.medIds&&NM.medIds.has(p.id)&&NM.medCons.has(p.id), tem=(p.consolas||[]).some(c=>ncNum(c.H)!=null);
     if(por&&des){ const T=porT(p), m=/220/.test(T.perfil)?.11:.16; dimPoe(p,'por','vao',v2(des.T-2*m)); if(des.hv)dimPoe(p,'por','hv',v2(des.hv)); dimPoe(p,'por','IA',v2(des.i1-.904-m)); dimPoe(p,'por','IB',v2(des.i2-.904-m)); dimPoe(p,'por','ev',des.ev.map(x=>x.toFixed(2).replace('.',',')).join(' / ')); dimPoe(p,'por','vn',des.vn.some(Boolean)?des.vn.join(' / '):''); R.por++ }
-    if(lidas.length&&!med&&!tem){ const cs=cadConsolas(lidas).cs; cs.forEach((c,i)=>{ const k=c._k; delete c._k; for(const z of ['tl','tt','kl','k','la','H','D','E','F','A','C','B','HFT'])c[z]=vg(c[z]); c.extra=(k.extras||[]).map(e=>cadAchaMo(e.di,e.mo)).filter(Boolean).map(e=>({di:e.di,mo:e.mo,qtd:1})); if(k.montL){ c.montL=k.montL; if(k.montD)c.montD=k.montD; const mt={A:'tracao',B:'compressao',C:'sobrelevado'}[k.montL]; if(mt){ c.mont=mt; c.montMan=true } } if(k.vao)c.vao=vg(k.vao);
-        const q=por&&des&&des.cons[pg.consolas.indexOf(k)]; if(por){ const ft=(c.pecas.fixTir||{}).di; if(q&&(q.vi!=null||ft==='EC-106'||(q.no!==des.nos[0]&&q.no!==des.nos[des.nos.length-1]))){ c.em='V'; if(q.vi!=null){ c.I=v2(q.vi-.904-.08); c.px=v2(q.xpst-(/220/.test(porT(p).perfil)?.11:.16)); if(q.xpst>q.no)c.lado='D' } } else c.em=q?(q.no<des.T/2?'A':'B'):(i===0?'A':'B'); if(q&&q.via)c.via=q.via } });
+    if(lidas.length&&!med&&!tem){ const cs=cadCons2(pg,p,lidas);
       p.consolas=cs; p.verif=true; NX.sel[p.id]=cs[0].id; R.cons+=cs.length }
     else if(tem){ const L=p.consolas; lidas.forEach((k,i)=>{ const c=L[i]; if(!c)return; if(k.vao&&!c.vao)c.vao=vg(k.vao); const d=['H','D','E','F','A'].filter(z=>k[z]!==''&&ncNum(c[z])!=null&&Math.abs(ncNum(c[z])-ncNum(k[z]))>.011); if(d.length)R.dif.push(p.nome+' C'+(i+1)+': '+d.map(z=>z+' '+vg(c[z])+' (caderno '+vg(k[z])+')').join(', ')) }) }
     for(const e of pg.equip||[]){ const h=/H\s*=\s*(\d+(?:[.,]\d+)?)/.exec(e.obs||''), a=h&&cadAchaMo(e.di,e.mo); if(!a||!(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===a.di&&it.mo===a.mo&&!it.cota))continue; dimPoe(p,'cot',a.di+'|'+(a.mo==='0'?'':a.mo),'H '+vg(h[1])); R.alt++ } }
@@ -7559,6 +7624,36 @@ async function cadImportarUI(){
   nxAlterou(poste()||st.postes[0],null,true); if(o.novos||sinc){ garante(); apply() }
   toast('Importados '+o.np+' poste'+(o.np===1?'':'s')+' com '+o.nc+' consola'+(o.nc===1?'':'s')+(o.novos?' ('+o.novos+' novo'+(o.novos>1?'s':'')+')':'')+'.'); nxRender() }
 
+
+/* Medições: o caderno preenche os dois postes de cada pórtico e diz em que poste está cada montagem. Só se arruma o que bate certo com a quantidade medida; o resto fica «por indicar» e vai para a lista. */
+function cadPorPlano(ok){ const L=[], sem=[], vistos=new Set(); for(const o of ok){ const pg=o.pg; if(pg.tipo!=='portico')continue; const p=st.postes.find(x=>cadN(x.nome)===cadN(pg.nomeBruto)); if(!p){ sem.push(pg.nomeBruto); continue } if(vistos.has(p.id))continue; vistos.add(p.id);
+    const W=new Map(), z0=x=>{ x=String(x==null?'':x).toLowerCase(); return x==='0'?'':x }, poe=(di,mo,k,q)=>{ if(!k)return; /* as montagens sem peças (ex.: E-6178) não estão na lista da base: procuram-se nas medidas */
+      const y=(p.itens||[]).find(y=>DES[y.di]&&DES[y.di][0]===di&&z0(y.mo)===z0(mo)), a=y?{di,mo:y.mo}:cadAchaMo(di,mo||''); if(!a)return; const c=desIx.get(a.di)+'|'+a.mo, w=W.get(c)||{A:0,B:0,V:0}; w[k]+=q; W.set(c,w) };
+    const lidas=pg.consolas.filter(k=>k.H||k.E), cs=lidas.length&&pg.des?cadCons2(pg,p,lidas):[]; cs.forEach((c,i)=>{ for(const s in c.pecas)if(c.pecas[s]&&c.pecas[s].di)poe(c.pecas[s].di,c.pecas[s].mo,c.em,1); (lidas[i].extras||[]).forEach(e=>poe(e.di,e.mo,c.em,1)) });
+    (pg.equip||[]).forEach(e=>poe(e.di,e.mo,e.on,e.q||1));
+    const certo=[], dif=[]; let tot=0, lug=0, ja=0; for(const it of p.itens||[]){ if(!DES[it.di])continue; tot+=it.qtd; const o2=onDe(it); if(o2.X<it.qtd){ ja++; lug+=it.qtd-o2.X; W.delete(it.di+'|'+it.mo); continue } const c=it.di+'|'+it.mo, w=W.get(c), s=w?w.A+w.B+w.V:0; W.delete(c); if(w&&Math.abs(s-it.qtd)<1e-9){ certo.push([c,w]); lug+=it.qtd } else dif.push(label(it.di,it.mo)+': medido '+fmt(it.qtd)+', caderno '+fmt(s)) }
+    for(const [c,w] of W){ const [di,mo]=c.split('|'); dif.push(label(+di,mo)+': no caderno '+fmt(w.A+w.B+w.V)+', não está medido') }
+    const PT=(pg.postes||[]).slice(0,2).map(x=>{ const n=cadPerfilNorm(x.perfil||''), v=s=>ncStr(s).replace('.',','); return {perfil:nxPerfilN(n.perfil),nperf:String(x.nperf||n.nperf||'1'),alt:v(x.altura),macico:x.macico||'',niv:v(x.niv),cf:v(x.cf)} });
+    let nc=0; if(cs.length&&!(p.consolas||[]).length)for(const [k,e] of nxRefsConsolas({consolas:cs})){ const [dc,mo]=k.split('|'), di=desIx.get(dc), it=(p.itens||[]).find(y=>y.di===di&&y.mo===mo); nc+=Math.max(0,e.n-(it?it.qtd:0)) }
+    L.push({p,certo,dif,tot,lug,ja,PT,cs,nc}) }
+  return {L,sem} }
+function cadPorAplica(L,op){ let np=0, ni=0, nc=0; for(const x of L){ const p=x.p;
+    for(const [c,w] of x.certo){ const it=p.itens.find(y=>y.di+'|'+y.mo===c); if(!it)continue; it.on={}; for(const k of ONK)if(w[k])it.on[k]=w[k]; ni++ }
+    if(op.postes!=='nao'&&x.PT.length===2){ const i=porGar(p), D=[p.dc,p.dc.ext[i-1]]; x.PT.forEach((q,j)=>{ const d=D[j]; for(const k of ['perfil','alt','macico','niv','cf'])if(q[k]&&(k==='niv'||k==='cf'||!String(d[k]||'').trim()))d[k]=q[k]; d.nperf=q.nperf; if(j)d.ex=op.postes==='ex'; else d.ptipo=op.postes==='ex'?'ex':'' }); np++ }
+    if(op.cons&&x.cs.length&&!(p.consolas||[]).length){ p.consolas=x.cs; p.verif=true; NX.sel[p.id]=x.cs[0].id; nc+=x.cs.length }
+    nxSincMed(p) }
+  return {np,ni,nc} }
+async function cadPorUI(){ const f=await nmModal({titulo:'Ler o caderno para os pórticos',corpo:'<p class="cdP">Escolhe o PDF do <b>caderno de montagem</b>. Leio os dois postes de cada pórtico e em que poste, viga ou postalete está cada montagem. <b>Vês o resumo antes de aceitar</b>; nada muda até lá.</p><div class="nxF"><label>PDF do caderno</label><input type="file" id="cpPdf" accept=".pdf,application/pdf" multiple></div>',botoes:[{t:'Cancelar',v:null},{t:'Ler',v:c=>[...c.querySelector('#cpPdf').files],p:true}],cancela:null});
+  if(!f)return; if(!f.length){ toast('Não escolheste nenhum PDF.'); return } toast('A ler o caderno…',30000); let l; try{ l=await cadLePdfs(f) }catch(e){ toast(String(e&&e.message||e)); return }
+  const {L,sem}=cadPorPlano(l.ok); toast('Caderno lido.',900); if(!L.length){ await nmDiz('Não encontrei neste PDF nenhum pórtico desta obra.'+(sem.length?' O caderno traz: '+esc(sem.join(', '))+'.':'')); return }
+  const fal=st.postes.filter(p=>ehPor(p)&&!L.some(x=>x.p===p)).map(p=>p.nome), nT=L.reduce((a,x)=>a+x.tot,0), nL=L.reduce((a,x)=>a+x.lug,0), nC=L.reduce((a,x)=>a+x.nc,0), nCs=L.reduce((a,x)=>a+x.cs.length,0), pt=q=>esc((+q.nperf>1?'2 × ':'')+q.perfil+(q.alt?' · '+q.alt+' m':'')+(q.macico?' · '+q.macico:''));
+  const o=await nmModal({titulo:'Resumo: '+L.length+(L.length===1?' pórtico':' pórticos'),corpo:'<p class="cdP"><b>'+fmt(nL)+' de '+fmt(nT)+' montagens ficam com lugar.</b> As quantidades medidas não mudam. Onde o caderno não bate com o que mediste, fica «por indicar».</p>'
+    +(sem.length?'<p class="cdP cdW">No caderno e não na obra: '+esc(sem.join(', '))+'.</p>':'')+(fal.length?'<p class="cdP cdW">Na obra e não no caderno: '+esc(fal.join(', '))+'.</p>':'')
+    +'<div class="cpO"><b>Os postes dos pórticos</b><label class="chk"><input type="radio" name="cpP" value="novo"> são novos: preenche o ① e contam no material ('+fmt(L.length*2)+' postes)</label><label class="chk"><input type="radio" name="cpP" value="ex"> já existem: preenche o ① mas não contam</label><label class="chk"><input type="radio" name="cpP" value="nao" checked> não mexer nos postes agora</label></div>'
+    +(nCs?'<div class="cpO"><label class="chk"><input type="checkbox" id="cpC"> trazer também as '+nCs+' consolas para o ② '+(nC?'<b>(acrescenta '+fmt(nC)+' montagens que o caderno tem e tu não mediste)</b>':'(não muda as quantidades)')+'</label></div>':'')
+    +'<div class="cdScroll"><table class="cdT cpT"><thead><tr><th></th><th>Pórtico</th><th>Postes no caderno</th><th>Com lugar</th><th>Não bate certo</th></tr></thead><tbody>'+L.map((x,i)=>'<tr><td><input type="checkbox" data-cpi="'+i+'" checked aria-label="'+esc(x.p.nome)+'"></td><td><b>'+esc(x.p.nome)+'</b></td><td>'+x.PT.map(pt).join('<br>')+'</td><td>'+fmt(x.lug)+' de '+fmt(x.tot)+'</td><td>'+(x.dif.length?'<details><summary>'+x.dif.length+(x.dif.length===1?' montagem':' montagens')+'</summary>'+x.dif.map(esc).join('<br>')+'</details>':'✓')+'</td></tr>').join('')+'</tbody></table></div>',
+    botoes:[{t:'Cancelar',v:null},{t:'Aceitar os marcados',v:c=>({sel:[...c.querySelectorAll('[data-cpi]:checked')].map(x=>+x.dataset.cpi),postes:c.querySelector('[name=cpP]:checked').value,cons:!!(c.querySelector('#cpC')||{}).checked}),p:true}],cancela:null});
+  if(!o)return; if(!o.sel.length){ toast('Nada marcado.'); return } const R=cadPorAplica(o.sel.map(i=>L[i]),o); nmMudou(); apply(); toast(o.sel.length+(o.sel.length===1?' pórtico arrumado':' pórticos arrumados')+(R.np?', com os postes':'')+(R.nc?' e '+R.nc+' consolas':'')+'. Ctrl+Z desfaz.',5000) }
 
 /* equipamentos que o caderno indica (só uma lista, sem verificação) */
 function nxEqHtml(p){ const L=p.equipCad||[]; if(!L.length)return '';
@@ -7772,7 +7867,7 @@ function nmAplicaServidor(d){
   try{
     if(d&&d.st){ st=d.st; VERS=(d.VERS&&Array.isArray(d.VERS.lista))?d.VERS:{ativa:null,lista:[]}; if(d.pd&&d.pd.P){ pd=d.pd; pdMigra(); try{ rPend() }catch(e){} } }
     else { NM.ob0=NM.ob; NM.ob=null; novaMedicao(); NM.ob=NM.ob0 }
-    garante(); nmRestauraEstado(); nmReaplica(); $('#agrup').value=st.agrup||'troco'; rAll();
+    garante(); nmRestauraEstado(); nmReaplica(); $('#agrup').value=agrupL(); rAll();
   } finally { NM.carregando=false }
   setTimeout(marcaGuardado,300) }
 
@@ -7938,7 +8033,9 @@ async function nmArranque(){
 async function nmImportaExecutado(){ try{
   const r=await sb.from('execucoes').select('id,estrutura,elemento,q_proj,pct,data').eq('obra_id',NM.ob.id).eq('estado','validado').is('medicao_em',null).limit(3000);
   if(r.error||!r.data||!r.data.length)return;
-  let n=0; for(const x of r.data) n+=regista(x.estrutura,x.elemento,(+x.q_proj||1)*(+x.pct||100)/100,x.data);
+  let n=0; for(const x of r.data){ /* «@A», «@B» e «@V»: o poste do pórtico onde foi feito */
+    const m=/^(.*)@([ABV])$/.exec(x.elemento||''), k=m?m[1]:x.elemento; if(!regista(x.estrutura,k,(+x.q_proj||1)*(+x.pct||100)/100,x.data))continue; n++; if(!m)continue; const e=st.exec[st.exec.length-1]; e.pt=m[2];
+    if(k.startsWith('P|')){ const p=st.postes.find(y=>y.nome===x.estrutura), L=p?nxPostesL(ncDc(p)):[], l=m[2]==='A'?L[0]:L.find((y,i)=>i&&y.fn==='por'); if(l)e.ln=l.id } }
   exC=null; try{ apply() }catch(e){} nmMudou();
   const u=await sb.from('execucoes').update({medicao_em:new Date().toISOString()}).in('id',r.data.map(x=>x.id)); if(u.error)console.warn('execucoes',u.error);
   toast(n+' registo'+(n===1?'':'s')+' de executado validado'+(n===1?'':'s')+' entrou na Medição.',5000)
@@ -7953,7 +8050,7 @@ async function nmArrancaLivre(){
   await nmCarregaForn(); let bdL=null; try{ bdL=await idbGet('bdLivre') }catch(e){} await nmCarregaBase(bdL);
   const rasc=await idbGet('rascunho:rapido');
   if(rasc&&rasc.st){ NM.carregando=true;
-    try{ st=rasc.st; if(rasc.VERS&&Array.isArray(rasc.VERS.lista))VERS=rasc.VERS; garante(); nmRestauraEstado(); nmReaplica(); $('#agrup').value=st.agrup||'troco'; rAll() }finally{ NM.carregando=false }
+    try{ st=rasc.st; if(rasc.VERS&&Array.isArray(rasc.VERS.lista))VERS=rasc.VERS; garante(); nmRestauraEstado(); nmReaplica(); $('#agrup').value=agrupL(); rAll() }finally{ NM.carregando=false }
     LASTHASH=estHash(); DIRTY=false }
   nmUi(); nmFlush(); document.title='Medição · sem obra';
   setTimeout(()=>{ nmEcraFim(); NM.pronto=true },60) }
@@ -8653,6 +8750,10 @@ function porSvg(p,d,cs,T){ const s=(p.dc&&p.dc.por)||{}, n=ncNum, N=porN(p), mv=
       +'<circle cx="'+X(xf)+'" cy="'+Y(k.cs)+'" r="3.2" fill="#12161C"/><circle cx="'+X(xf)+'" cy="'+Y(k.H)+'" r="3.2" fill="#C42B1C"/>'
       +'<circle cx="'+X(xf)+'" cy="'+Y(yb)+'" r="8" fill="'+(on?'#D97706':'#12161C')+'"/><text x="'+X(xf)+'" y="'+(+Y(yb)+4).toFixed(1)+'" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">'+(k.i+1)+'</text></g>';
     if(k.e!=='V'){ const z=k.x0+k.sg*mv; g+=dh(.5,z,z+k.sg*k.I,'I '+C.f2(k.I)) } }
+  /* cabo de terra, postalete e feeder no poste em que estão (Medições, coluna de cada poste) */
+  { const tem=(cod,k)=>(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===cod&&onDe(it)[k]>0), VD='#0F766E', LJ='#B45309'; for(const [k,x,d] of [['A',0,1],['B',xB,-1]]){ const y0=hv+.6;
+    if(tem('E-6177',k)){ const y=Math.min(6.6,hv-1.2); g+=L(x+mv*d,y,x+.8*d,y,VD,2.6)+'<circle cx="'+X(x+.8*d)+'" cy="'+Y(y)+'" r="3.2" fill="'+VD+'"/>'+TX(x+1.05*d,y-.15,'CdT',VD,d>0?'start':'end',' font-weight="700"') }
+    if(tem('EC-127',k))g+=L(x,y0,x,y0+1,LJ,3.4); if(tem('E-7171',k))g+=L(x,y0+1,x+1.2*d,y0+1,LJ,2.4)+L(x+1.2*d,y0+1,x+1.2*d,y0+.5,LJ,1.6)+'<circle cx="'+X(x+1.2*d)+'" cy="'+Y(y0+.4)+'" r="3.2" fill="'+LJ+'"/>'+TX(x+1.5*d,y0+.25,'Feeder',LJ,d>0?'start':'end',' font-weight="700"') } }
   /* postalete ao eixo da via, como no caderno */
   { const f=new Set(); for(const k of C1){ if(k.e!=='V'||n(k.c.px)==null||!k.sab)continue; const c=k.x0.toFixed(2)+'|'+k.via.toFixed(1); if(f.has(c))continue; f.add(c); const irm=C1.filter(z=>z.e==='V'&&z.x0===k.x0), y=Math.min(...irm.map(z=>z.pe))-.5-.5*[...f].filter(z=>z.split('|')[0]===k.x0.toFixed(2)&&z!==c).length; g+=L(k.x0,k.pe-.22,k.x0,y-.12,CC,.6)+dh(y,Math.min(k.x0,k.via),Math.max(k.x0,k.via),C.f2(Math.abs(k.via-k.x0))) } }
   /* linha de cotas do caderno: i, entre vias, i; e por baixo o total entre eixos dos postes */
