@@ -1,4 +1,4 @@
-const V='somafel-obra-v25';
+const V='somafel-obra-v26';
 /* a app do telemóvel abre logo do que está guardado e atualiza-se por trás; o resto vai primeiro à rede */
 const APP=['./obra.html','./manifest.json','./movimento.css?m=1','./movimento.js?m=1','./lib/pdfjs-3.11.174/pdf.min.js','./lib/pdfjs-3.11.174/pdf.worker.min.js','./icon-192.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 const CORE=APP.concat(['./dwgview.js']), LOGO=new Set(APP.map(u=>new URL(u,self.location).href));

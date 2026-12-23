@@ -670,8 +670,13 @@ const appJson=(oid,nome)=>cedo('app:'+oid+':'+nome,async()=>{ const r=await lePr
 const fotosApp=oid=>cedo('fapp:'+oid,async()=>{ const r=await lePrivado(oid+'/fotos_app/indice.json'); if(r.error||!r.data)return undefined; return JSON.parse(await r.data.text()).fotos||[] },[]);
 const APPC={};
 async function appDados(oid,forca){ const c=APPC[oid]; if(c&&!forca&&Date.now()-c.t<60000)return c;
-  const [prod,med,fapp]=await Promise.all([appJson(oid,'producao.json'),appJson(oid,'medicao.json'),fotosApp(oid)]);
-  APPC[oid]={prod,med,fapp,t:Date.now()}; topoSinc(); return APPC[oid] }
+  const [prod,med,fapp,cad]=await Promise.all([appJson(oid,'producao.json'),appJson(oid,'medicao.json'),fotosApp(oid),cadIxM(oid)]);
+  APPC[oid]={prod,med,fapp,cad,t:Date.now()}; topoSinc(); return APPC[oid] }
+/* folhas do caderno de montagem ligadas aos postes (as que o escritório confirmou) */
+async function cadIxM(oid){ const ck='cad:'+oid;
+  if(navigator.onLine){ try{ const r=await lePrivado(oid+'/cadernos/indice.json'); if(!r.error&&r.data){ const j=JSON.parse(await r.data.text()); await cachePut(ck,j.f||{}); return j.f||{} } }catch(e){} }
+  return (await cacheGet(ck))||{} }
+const cadFolha=(A,p)=>{ const L=((A&&A.cad)||{})[String(p).toLowerCase().replace(/[^a-z0-9]+/g,'')]; return L&&L[0]?{path:S.obra+'/cadernos/'+L[0].pdf,nome:'Caderno '+String(p).replace(/\//g,'-')+'.pdf',v:L[0].id,n:L[0].n,d:L[0].d}:null };
 const ordPoste=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
 function postesObra(A){ const s=new Set(); ((A.med&&A.med.ordem)||[]).forEach(p=>s.add(p)); if(!s.size)S.dados.est.filter(e=>e.obra_id===S.obra).forEach(e=>s.add(e.codigo)); return [...s] }
 function topoObra(titulo){ const ob=S.dados.obras.find(x=>x.id===S.obra); $('#tt').textContent=titulo||(ob?ob.nome:''); return ob }
@@ -766,8 +771,8 @@ async function docsNoite(N,A,postes){ const oid=S.obra, D=await listaDocs(oid), 
   const os=D.filter(x=>x.cat==='os'&&nums.includes(osDoc(x.nome))), pdt=D.filter(x=>x.cat==='pdt'&&cas(x)), esq=D.filter(x=>/^esq_/.test(x.cat)&&cas(x));
   const ix=await projIdx(oid), proj=postes.length?projDoPoste(ix,postes).liga.filter(d=>!projSoDwg(d)).map(d=>({path:d.path,nome:d.nome,v:d.em||''})):[];
   const di=new Set(); postes.forEach(p=>((A.med&&A.med.postes&&A.med.postes[p]&&A.med.postes[p].els)||[]).forEach(e=>e.di&&di.add(e.di))); const des=[]; for(const d of di){ const x=await desenhoDe(d); if(x&&!des.some(y=>y.path===x.path))des.push(x) }
-  return {os,pdt,esq,proj,des} }
-async function guardaNoite(X){ const T=[...new Map([].concat(X.os,X.pdt,X.esq,X.des,X.proj).map(x=>[x.path,x])).values()], tem=new Set(await docKeys()), F=T.filter(x=>!tem.has(x.path)&&!(x.tam>3e7));
+  return {os,pdt,esq,proj,des,cad:postes.map(p=>cadFolha(A,p)).filter(Boolean)} }
+async function guardaNoite(X){ const T=[...new Map([].concat(X.os,X.pdt,X.esq,X.cad||[],X.des,X.proj).map(x=>[x.path,x])).values()], tem=new Set(await docKeys()), F=T.filter(x=>!tem.has(x.path)&&!(x.tam>3e7));
   const st=S.off={oid:S.obra,n:T.length,ja:T.length-F.length,a:false}; offPinta(); if(!F.length||S.offA||!navigator.onLine||(navigator.connection&&navigator.connection.saveData))return;
   S.offA=true; st.a=true; let mal=0; try{ for(const x of F){ if(!navigator.onLine||mal>3)break; offPinta(); try{ await docBlob(x); st.ja++ }catch(e){ mal++; console.warn('guardar',x.nome,e) } } }finally{ S.offA=false; st.a=false; offPinta() } }
 const offTxt=()=>{ const o=S.off; if(!o||o.oid!==S.obra||!o.n)return ['Documentos da noite','Ainda não há documentos ligados a esta noite']; return o.ja>=o.n?['Pronto para usar sem rede',o.n+(o.n===1?' documento guardado':' documentos guardados')+' neste telemóvel']:o.a?['A guardar para usar sem rede',o.ja+' de '+o.n+' documentos']:['Falta guardar '+(o.n-o.ja)+' de '+o.n+' documentos',navigator.onLine?'Toca para guardar agora':'Guarda quando houver rede'] };
@@ -889,14 +894,14 @@ async function vPoste(){
     if(ab===0&&por)h+='<div class="fls" style="margin-top:-4px">'+Z.map(z=>{ const q=fz(z); return '<button class="fl'+(z===S.ppt?' on':'')+'" data-pz="'+z+'">'+esc(z==='V'?'Viga':M.por[z])+' <span class="mono">'+q.f+'/'+q.n+'</span></button>' }).join('')+'</div>'+(S.ppt==='X'?'<p class="hint" style="margin:0 0 10px">Falta dizer nas Medições em que poste ficam estas.</p>':'');
     if(ab===0){ h+=!E.length?'<div class="card"><p class="hint" style="margin:0">Este poste ainda não tem montagens na Medição.</p></div>':(fal.length?'<div class="lst">'+fal.map(e=>linMont(p,e,ES.de(p,e),E.indexOf(e))).join('')+'</div>':'<div class="card"><b>'+(por?(S.ppt==='V'?'A viga está toda feita.':S.ppt==='X'?'Está tudo feito.':'O '+esc(M.por[S.ppt])+' está todo feito.'):'Está tudo feito neste poste.')+'</b></div>')
         +(fei.length?'<details class="card" style="padding:4px 16px"><summary>Já estava feito ('+fei.length+')</summary>'+fei.map(e=>'<div class="lin"><div class="t"><b class="mono">'+esc(e.c)+(e.q>1?' × '+e.q:'')+'</b><small>'+esc(e.d||'')+'</small></div>'+(e.di?'<button class="dsn" data-ld="'+E.indexOf(e)+'" aria-label="Abrir o desenho '+esc(e.di)+'">'+ico('regua')+'</button>':'')+'</div>').join('')+'</details>':'')+(abertas.length?'<p class="hint">O que marcas aqui entra na parte diária '+(N.dia===hojeISO()?'de hoje':'de '+fmtData(N.dia).slice(0,5))+', que ainda tens de enviar.</p>':'') }
-    if(ab===1){ const cs=M.cons||[]; if(cs.length){ const ci=Math.min(S.posteC||0,cs.length-1), k=cs[ci];
+    const cadf=cadFolha(A,p); if(ab===1){ if(cadf)h+='<div class="lst"><button class="ln" id="pfCad">'+ico('doc')+'<span class="t"><b>Caderno de montagem</b><small>Folha '+esc(cadf.n)+(tem.has(cadf.path)?', guardada neste telemóvel':'')+'</small></span>'+ico('dir')+'</button></div>'; const cs=M.cons||[]; if(cs.length){ const ci=Math.min(S.posteC||0,cs.length-1), k=cs[ci];
         h+=(cs.length>1?'<div class="fls">'+cs.map((x,i)=>'<button class="fl'+(i===ci?' on':'')+'" data-ci="'+i+'">Consola '+(i+1)+'</button>').join('')+'</div>':'')+'<div class="card"><b>'+(cs.length>1?'Consola '+(ci+1)+', m':'M')+(k.mont==='compressao'?'ontagem B, compressão':'ontagem A, tração')+(k.av?', antivento':'')+'</b><div class="cotas">'+['H','D','E','F','A','C','B','HFT','k','tt','la'].filter(x=>k[x]!==''&&k[x]!=null).map(x=>'<span><small>'+({k:'K',tt:'TT',la:'L'}[x]||x)+'</small><b class="mono">'+esc(String(k[x]).replace('.',','))+'</b></span>').join('')+'</div></div>' }
       const dl=E.filter(e=>e.di); h+=dl.length?'<div class="sec">Desenhos das montagens</div><div class="lst">'+dl.map((e,i)=>'<button class="ln" data-dl="'+i+'">'+ico('regua')+'<span class="t"><b class="mono">'+esc(e.c)+'</b><small>'+esc(e.d||'')+'</small></span>'+ico('dir')+'</button>').join('')+'</div>':'';
       const pr=projDoPoste(ix,[p]); h+='<div class="sec">Preparação e projeto</div>'+(pr.liga.length?projGrupos(pr.liga,tem,0,0):'<div class="card"><p class="hint" style="margin:0">Nada ligado só a este poste.</p></div>') }
     if(ab===2){ const mn=R?R.fotos.filter(f=>f.poste===p):[]; h+=(mn.length?'<div class="sec" style="margin-top:0">Na parte por enviar</div><div class="fotos" style="margin-bottom:14px">'+mn.map(f=>'<div><img alt="" src="'+(f.u=f.u||URL.createObjectURL(f.blob))+'"></div>').join('')+'</div>':'')+(F.length?'<div class="fotos" id="pfo">'+F.map((f,i)=>'<div><button class="fth" data-fi="'+i+'" aria-label="Abrir a foto '+esc(f.n)+'">'+esc(f.n.replace(/\.[^.]+$/,''))+'</button></div>').join('')+'</div>':mn.length?'':'<div class="card"><p class="hint" style="margin:0">Ainda não há fotos deste poste.</p></div>') }
     el.innerHTML=h; document.querySelectorAll('.barra').forEach(b=>b.remove());
     const b=document.createElement('div'); b.className='barra'; b.innerHTML='<div class="in"><button id="pfF" aria-label="Tirar uma foto a este poste">'+ico('foto')+'</button>'+(abertas.length?'<button class="pri" id="pfT">'+(tudo?(por?'Desfazer':'Desfazer tudo'):por&&S.ppt!=='X'?(S.ppt==='V'?'Marcar a viga feita':'Marcar o '+esc(M.por[S.ppt])+' feito'):'Marcar tudo feito')+'</button>':'<button class="pri" id="pfT">Abrir a parte diária</button>')+'</div>'; document.body.appendChild(b); $('#nav').hidden=true; document.body.classList.remove('comNav'); document.body.classList.add('comBarra');
-    $('#pfF').onclick=()=>camara(fs=>fotoRapida(fs,p));
+    $('#pfF').onclick=()=>camara(fs=>fotoRapida(fs,p)); if($('#pfCad'))$('#pfCad').onclick=()=>abreDoc(cadf).then(()=>tem.add(cadf.path));
     $('#pfT').onclick=async()=>{ if(!abertas.length){ abreParteHoje(); return } $('#pfT').disabled=true; R=await comParte(r=>abertas.forEach(e=>{ if(tudo)poeMont(r,p,e,0); else if(ES.de(p,e).meu<100)poeMont(r,p,e,100) })); ES=await estados(ob.id,A,R); pinta() };
     el.querySelectorAll('[data-ab]').forEach(x=>x.onclick=()=>{ S.pab=+x.dataset.ab; pinta(); window.scrollTo(0,0) }); el.querySelectorAll('[data-pz]').forEach(x=>x.onclick=()=>{ S.ppt=x.dataset.pz; pinta() }); el.querySelectorAll('[data-ci]').forEach(x=>x.onclick=()=>{ S.posteC=+x.dataset.ci; pinta() });
     const comD=E.filter(e=>e.di).map(e=>({p,e})), idx=e=>comD.findIndex(x=>x.e===e);
@@ -1029,6 +1034,15 @@ async function vNova(){
   pinta(1) }
 /* se o telemóvel for bloqueado ou a app fechada a meio, o que está escrito já ficou guardado */
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ if(S.vista==='nova'&&S.novaGuarda)S.novaGuarda() } else if(S.eu&&['hoje','partes'].includes(S.vista)&&!temFolha()){ atualiza() } });
+
+/* última vez online: só hora, obra e ecrã, sem histórico nem localização; só o administrador lê */
+const PRES={u:Date.now(),t:0,para:false}, PRESV={home:'Obras',hoje:'Hoje',postes:'Postes',poste:'Poste',nova:'Parte diária',partes:'Partes',obra:'Obra',proc:'Procurar'};
+async function presMarca(){ const s=Math.round((Date.now()-PRES.u)/1000); if(PRES.para||!S.eu||!navigator.onLine||document.visibilityState!=='visible'||s>1800)return;
+  try{ const {error}=await sb.rpc('marca_presenca',{p_aparelho:'telemovel',p_obra:S.obra||null,p_ecra:PRESV[S.vista]||'App de obra',p_parado:s}); if(error&&['PGRST202','42883','42501'].includes(error.code))PRES.para=true }catch(e){} }
+const presJa=()=>{ PRES.u=Date.now(); clearTimeout(PRES.t); PRES.t=setTimeout(presMarca,2500) };
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{ const p=Date.now()-PRES.u>300000; PRES.u=Date.now(); if(p)presMarca() },{passive:true,capture:true}));
+new MutationObserver(()=>{ if(S.vista!==PRES.v||S.obra!==PRES.o){ PRES.v=S.vista; PRES.o=S.obra; presJa() } }).observe($('#m'),{childList:true});
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')presJa() }); setInterval(presMarca,60000);
 
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js');const t0=Date.now();navigator.serviceWorker.addEventListener('message',e=>{ if(!e.data||e.data.t!=='nova')return; if(Date.now()-t0<15000&&['home','hoje','entrada'].includes(S.vista)&&!temFolha()&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))location.reload(); else aviso('Há uma versão nova da app. Fecha e volta a abrir quando puderes.') })}catch(e){}}
 arranca();

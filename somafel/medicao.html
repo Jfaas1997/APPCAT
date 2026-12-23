@@ -939,7 +939,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
     <div class="nmenu" id="nmenu" hidden>
       <button data-n="passa" id="nPassa" hidden>Passar para uma obra…</button>
       <button data-n="contratos">Contratos da obra…</button>
-      <button data-n="cadMont" id="nCadMont">Importar cadernos de montagem…</button>
+      <button data-n="cadMont" id="nCadMont">Ler o caderno de montagem…</button>
       <button data-n="verifTodas" id="nVerifTodas">Verificar todas as consolas</button>
       <button data-n="excel">Descarregar Excel</button>
       <button data-n="altProp" id="nAltProp" hidden>Importar base desta obra…</button>
@@ -1224,6 +1224,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
 <div id="toast" role="status"></div>
 
 <script src="xlsx.full.min.js"></script>
+<script src="caderno.js?v=20261223e"></script>
 <script>const DB = {"d":[],"p":[],"m":[]}</script>
 <script>let DWMAP = {}</script>
 <script>
@@ -6833,7 +6834,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223d').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223e').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
@@ -6999,7 +7000,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
     :[d.ptipo==='ex'?'poste existente':d.ptipo==='pos'?'postalete sobrelevado':'', PL.length>1?(PL.some(x=>x.fn==='por')?'pórtico · ':'')+(n=>n+(n===1?' poste':' postes'))(PL.filter(x=>!x.ex).length)+' · '+nPf+(nPf===1?' perfil':' perfis'):(d.perfil?((+d.nperf>1?d.nperf+'×':'')+d.perfil)+(d.alt?' · '+d.alt+' m':''):''), d.macico?'maciço '+d.macico:'', d.csis].filter(Boolean).join(' · ');
   const ab=NX.dados[p.id]===true;
   let html=(dimL?'<div class="nxLe"><b>Lido das Medições CAT.</b> Aqui só se calcula. Abre a consola no Software Consolas: se alterares algum valor, ao fechar fica uma <b>versão Somafel</b> em Projeto › Preparações, e a medição não muda.</div>':'');
-  if(!dimL){ const G=p.geo||{}; html+='<div class="nxGeoBar"><b>Estrutura '+esc(p.nome)+'</b><label class="nxGeo">Via <input data-nxgeo="via" value="'+esc(G.via||'')+'" list="viasUsadas" placeholder="VA" autocomplete="off"></label><label class="nxGeo">Linha <input data-nxgeo="linha" value="'+esc(G.linha||'')+'" list="linhasUsadas" placeholder="Linha do Norte" autocomplete="off" style="width:200px"></label></div>' }
+  if(!dimL){ const G=p.geo||{}; html+='<div class="nxGeoBar"><b>Estrutura '+esc(p.nome)+'</b><label class="nxGeo">Via <input data-nxgeo="via" value="'+esc(G.via||'')+'" list="viasUsadas" placeholder="VA" autocomplete="off"></label><label class="nxGeo">Linha <input data-nxgeo="linha" value="'+esc(G.linha||'')+'" list="linhasUsadas" placeholder="Linha do Norte" autocomplete="off" style="width:200px"></label>'+cadBt(p)+'</div>' }
   if(dimL&&ehPor(p))html+=porHtml(p,d); else {
   html+='<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>'+(!dimL&&ehPor(p)?'Postes do pórtico':'Poste')+'</b><span class="n">'+esc(!dimL&&ehPor(p)?porResumo(p,porDc(p)):resumo||'por preencher')+(h?' · herdado de '+esc(h.de):'')+'</span><span class="nxSp"></span>'+(ehPor(p)&&!p.dc?'':nxPosteExHtml(p))+(dimL?'<button type="button" class="nxGh" data-nxdados>'+(ab?'Fechar':'Editar')+'</button>':'')+'</div>';
   if(!dimL){ html+=ehPor(p)?porPostesHtml(p,porDc(p)):nxPostesHtml(p,d) }
@@ -7390,7 +7391,7 @@ function cadLePagina(items){
     const mc=/MACI[ÇC]O\s*:?\s*(?!ESPIA)(\d+\s?[A-Za-z]+|[^\s:]+)/.exec(txt);
     const cf=/CF\s*=\s*(-?[\d.]+)/i.exec(txt), nv=/NIV\s*=\s*(-?[\d.]+)/i.exec(txt);
     out.postes.push({perfil:pm?pm[2].replace(/\s/g,''):g.s, nperf, altura:pm?pm[3].replace(',','.'):'', bruto:g.s,
-      R:r?(r[1]||r[2]):'', macico:mc?mc[1]:'', cf:cf?cf[1]:'', niv:nv?nv[1]:''});
+      R:r?(r[1]||r[2]):'', macico:mc?mc[1]:'', cf:cf?cf[1]:'', niv:nv?nv[1]:'', pos:[g.x-2,g.y-16,g.x+g.w+60,g.y+9]});
   }
   /* i= e Esc= (por poste: no pórtico, pela metade esquerda/direita) */
   const ies=it.filter(i=>/^i\s*=/.test(i.s)||/Esc\s*=/.test(i.s));
@@ -7411,7 +7412,7 @@ function cadLePagina(items){
       bot=Math.max(a.y-pitch+8,yPerf(a)+20); if(out.tipo==='poste'&&anc.length===1&&outros.some(o=>o.y<a.y))bot=yPerfil+20; const o=outros.filter(o=>o.y<a.y).map(o=>o.y); if(o.length)bot=Math.max(bot,Math.max(...o)-1) }
     const bl=it.filter(i=>i.y<=top&&i.y>bot&&i.x>=a.x-(out.tipo==='poste'&&anc.length===1?95:62)&&(out.tipo==='poste'?true:i.x<colX(a)));
     /* para um bloco, os da mesma coluna: se há várias colunas (A4), só os x próximos */
-    const c={n:k+1,mont:'',pecas:{},extras:[],tubo:'',tuboAntib:'',tl:'',tt:'',kl:'',k:'',la:'',H:'',D:'',E:'',F:'',A:'',C:'',B:'',HFT:'',vao:'',_x:a.x,_y:a.y};
+    const c={n:k+1,mont:'',pecas:{},extras:[],tubo:'',tuboAntib:'',tl:'',tt:'',kl:'',k:'',la:'',H:'',D:'',E:'',F:'',A:'',C:'',B:'',HFT:'',vao:'',_x:a.x,_y:a.y,pos:{}}, PX=i=>[i.x-1,i.y-2,i.x+Math.max(i.w||0,6)+1,i.y+8];
     const lab=bl.find(i=>/MONT\.\s*\w+/.test(i.s)&&/CONSOLA/.test(i.s)); if(lab){ const mm=/MONT\.\s*([A-Za-z0-9]+)/.exec(lab.s), md=/DES\.\s*([A-Z]{1,2}-\s?\d+)/i.exec(lab.s); if(mm)c.montL=mm[1].toUpperCase(); if(md)c.montD=md[1].replace(/\s/g,'').toUpperCase(); if(mm)c.mont=/^A$/i.test(mm[1])?'tracao':/^B$/i.test(mm[1])?'compressao':mm[1] }
     /* cabeçalhos de coluna */
     const hdr={}; const H=(nome,fn)=>{ hdr[nome]=bl.filter(i=>fn(i.s)) };
@@ -7428,7 +7429,7 @@ function cadLePagina(items){
       for(const col of colunas){ const dy=col.y-v.y; if(dy<2||dy>45)continue; const dx=Math.abs(cx(v)-col.cx); if(dx>13)continue; const d=dy+dx*2; if(d<bd){ bd=d;best=col } }
       if(!best)continue; const nome=best.nome; const val=v.s;
       const key={TL:'tl',TT:'tt',KL:'kl',K:'k',L:'la'}[nome]||(nome.startsWith('c')?(nome==='cVÃO'?'vao':nome.slice(1)):null);
-      if(key&&!c[key])c[key]=val;
+      if(key&&!c[key]){ c[key]=val; c.pos[key]=PX(v) }
     }
     /* peças: códigos de desenho + referência à direita na mesma linha */
     const cod=bl.filter(i=>/^(E-\d{4}|EC-\d{3}|C-\d{4})$/.test(i.s)).sort((p,q)=>(Math.abs(p.y-q.y)<3?p.x-q.x:q.y-p.y));
@@ -7446,14 +7447,15 @@ function cadLePagina(items){
       c.extras.push({di:code,mo:ref});
     }
     /* há folhas sem o título «L»: o comprimento está na linha do antibalançante, à direita da referência */
-    if(!c.la){ const d=cod.find(d=>d.s==='E-6183'||d.s==='E-6185'), v=d&&nums.filter(i=>Math.abs(i.y-d.y)<5&&i.x>d.x+d.w+12&&/\./.test(i.s)).sort((p,q)=>q.x-p.x)[0]; if(v)c.la=v.s }
+    if(!c.la){ const d=cod.find(d=>d.s==='E-6183'||d.s==='E-6185'), v=d&&nums.filter(i=>Math.abs(i.y-d.y)<5&&i.x>d.x+d.w+12&&/\./.test(i.s)).sort((p,q)=>q.x-p.x)[0]; if(v){ c.la=v.s; c.pos.la=PX(v) } }
     /* fixações: 1.ª = tirante, 2.ª = pé; E-6161 é sempre do pé, E-6179 sempre do tirante */
     let ft=null,fp=null; const amb=[];
     for(const f of fixas){ if(f.code==='E-6179'&&!ft)ft=f; else if(f.code==='E-6161'&&!fp)fp=f; else amb.push(f) }
     for(const f of amb){ if(!ft&&!(fp&&amb.length===1&&false))ft=f; else if(!fp)fp=f; else c.extras.push({di:f.code,mo:f.ref}) }
     if(ft)c.pecas.fixTir={di:ft.code,mo:ft.ref}; if(fp)c.pecas.fixPe={di:fp.code,mo:fp.ref};
+    for(const s in c.pecas){ const d=cod.find(d=>d.s===c.pecas[s].di&&refDe(d)===c.pecas[s].mo); if(d)c.pos[s]=PX(d) } c.extras.forEach((e,j)=>{ const d=cod.find(d=>d.s===e.di&&refDe(d)===e.mo); if(d)c.pos['x'+j]=PX(d) });
     /* i da consola (pórtico) */
-    c._its=new Set(bl); c.col=Math.round(a.x/200); if(!cod.length&&!nums.length)continue; c.n=out.consolas.length+1; out.consolas.push(c);
+    c._its=new Set(bl); c.col=Math.round(a.x/200); if(!cod.length&&!nums.length)continue; { const B=cod.concat(nums,[a]); c.box=[Math.min(...B.map(i=>i.x))-60,Math.min(...B.map(i=>i.y))-6,Math.max(...B.map(i=>i.x+i.w))+30,a.y+9] } c.n=out.consolas.length+1; out.consolas.push(c);
   }
   /* ---- equipamentos: códigos de desenho fora dos blocos das consolas ---- */
   const dentro=new Set(); out.consolas.forEach(c=>c._its.forEach(i=>dentro.add(i)));
@@ -7466,13 +7468,12 @@ function cadLePagina(items){
     const lab=lin.filter(i=>i.x+i.w<=d.x+2&&/[A-ZÇÃÕ]{4}/.test(i.s)&&!/^(DES|REF)/.test(i.s)).sort((p,q)=>q.x-p.x)[0];
     const ex=lin.filter(i=>i.x>d.x&&/^(H|L)\s*=/.test(i.s)).map(i=>i.s).join(' ');
     const pst=lin.find(i=>/^P\d$/.test(i.s)&&i.x>d.x), viga=lab&&/VIGA/.test(lab.s), xC=out.tipo==='portico'?eqCols():null, qt=lin.map(i=>/^Qtd\s*=\s*(\d+)/i.exec(i.s)).find(Boolean);
-    out.equip.push({di:d.s,mo:ref?ref.s:'',desc:lab?lab.s:'',obs:ex,on:viga||pst?'V':xC&&Math.abs(d.x-xC[0])<=Math.abs(d.x-xC[1])?'A':xC?'B':'',pst:pst?pst.s:'',q:qt?+qt[1]:1});
+    out.equip.push({di:d.s,mo:ref?ref.s:'',desc:lab?lab.s:'',obs:ex,on:viga||pst?'V':xC&&Math.abs(d.x-xC[0])<=Math.abs(d.x-xC[1])?'A':xC?'B':'',pst:pst?pst.s:'',q:qt?+qt[1]:1,pos:[(lab?lab.x:d.x)-2,d.y-2,Math.max(d.x+d.w,...lin.filter(i=>i.x>d.x&&i.x<d.x+320).map(i=>i.x+i.w))+2,d.y+8]});
   }
   return out;
 }
 /* folha da amarração com espia: só o desenho; o poste e o maciço da espia */
 function cadLeAmar(ss){ const s=ss.map(x=>String(x).trim()).filter(Boolean); if(!s.some(x=>/^Amarra[çc][ãa]o\b/i.test(x)))return null; const n=s.find(x=>/^\d{3,4}[A-Z]?-\d{1,3}[A-Z]?$/.test(x)); return n?{poste:n,macico:s.filter(x=>/^\d\s?A[a-z]{1,3}$/.test(x))}:null }
-const files1=l=>new Set(l.nada.concat(l.ok).map(x=>x.ficheiro)).size===1;
 /* os tipos de folha do caderno: sem consola, simples, dupla, tripla e pórtico */
 function cadTipos(l){ const q={s:0,d:0,t:0,m:0,p:0,z:0}; l.ok.forEach(o=>{ const n=o.pg.consolas.length; if(o.pg.tipo==='portico')q.p++; else q[n===0?'z':n===1?'s':n===2?'d':n===3?'t':'m']++ }); const f=(n,a,b)=>n?n+' '+(n===1?a:b):'';
   return [f(q.s,'poste de consola simples','postes de consola simples'),f(q.d,'de consola dupla','de consola dupla'),f(q.t,'de consola tripla','de consola tripla'),f(q.m,'com mais de 3 consolas','com mais de 3 consolas'),f(q.p,'pórtico','pórticos'),f(q.z,'poste sem consola','postes sem consola'),f((l.amar||[]).length,'desenho de amarração com espia (só consulta)','desenhos de amarração com espia (só consulta)')].filter(Boolean).join(', ') }
@@ -7500,14 +7501,14 @@ const PDFJS_V='3.11.174', PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.
 function carregaPdfJs(){ return window.pdfjsLib?Promise.resolve():new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=PDFJS_URL+'pdf.min.js';
   s.onload=()=>{ pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_URL+'pdf.worker.min.js'; res() }; s.onerror=()=>rej(new Error('Não consegui carregar o leitor de PDF (sem rede?).')); document.head.appendChild(s) }) }
 /* lê os PDFs: devolve [{ficheiro, pagina, pg}] e os que não deram nada */
-async function cadLePdfs(files,prog){ await carregaPdfJs(); const ok=[], falhas=[], amar=[], nada=[], flex=[];
+async function cadLePdfs(files,prog){ await carregaPdfJs(); const ok=[], falhas=[], amar=[], nada=[], flex=[], folhas=[];
   for(let i=0;i<files.length;i++){ const f=files[i]; if(prog)prog(i+1,files.length,f.name);
     try{ const buf=await f.arrayBuffer(); const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise; let achou=0, texto=0;
       for(let n=1;n<=doc.numPages;n++){ const pg=await doc.getPage(n); const tc=await pg.getTextContent(); texto+=tc.items.length;
-        const r=cadLePagina(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str}))); if(r){ if(r.tipo==='portico')try{ r.des=cadDesPor(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str})),r) }catch(e){ console.error(e) } ok.push({ficheiro:f.name,pagina:n,pg:r}); achou++ } else { const a=cadLeAmar(tc.items.map(t=>t.str)); if(a){ amar.push(a); achou++ } else if(tc.items.some(t=>/^P[óo]rtico\s+\d/.test(String(t.str).trim())))flex.push({ficheiro:f.name,pagina:n}); else nada.push({ficheiro:f.name,pagina:n}) } }
+        const r=cadLePagina(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str}))); if(r){ if(r.tipo==='portico')try{ r.des=cadDesPor(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str})),r) }catch(e){ console.error(e) } r.consolas.forEach(c=>delete c._its); ok.push({ficheiro:f.name,pagina:n,pg:r}); folhas.push({fi:i,fn:f.name,n,k:'ler',pg:r}); achou++ } else { const a=cadLeAmar(tc.items.map(t=>t.str)); if(a){ amar.push(a); folhas.push({fi:i,fn:f.name,n,k:'espia',nome:a.poste}); achou++ } else if(tc.items.some(t=>/^P[óo]rtico\s+\d/.test(String(t.str).trim()))){ flex.push({ficheiro:f.name,pagina:n}); folhas.push({fi:i,fn:f.name,n,k:'flex',nome:(tc.items.map(t=>/^P[óo]rtico\s+(\S+)/.exec(String(t.str).trim())).find(Boolean)||[])[1]||''}) } else{ nada.push({ficheiro:f.name,pagina:n}); folhas.push({fi:i,fn:f.name,n,k:'nada',nome:''}) } } }
       if(!achou)falhas.push({ficheiro:f.name,motivo:texto?'não reconheci o formato do caderno':'o PDF não tem texto (letras convertidas em desenho)'}) }
     catch(e){ falhas.push({ficheiro:f.name,motivo:'não consegui abrir: '+(e&&e.message||e)}) } }
-  return {ok,falhas,amar,nada,flex} }
+  return {ok,falhas,amar,nada,flex,folhas} }
 /* ---- piquetagem (Excel): coordenadas -> vãos ; maciços/pórticos -> dados do poste para cruzar ---- */
 const cadN=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,'');
 function cadPerfilNorm(s){ s=String(s||'').trim(); let n=1; const m=/^(\d+)\s*x?\s*(H.*)$/i.exec(s); if(m){ n=+m[1]; s=m[2] }
@@ -7588,10 +7589,8 @@ function cadDim(ok){ const R={est:0,cons:0,vaos:0,alt:0,por:0,sem:[],dif:[]}, v2
     else if(tem){ const L=p.consolas; lidas.forEach((k,i)=>{ const c=L[i]; if(!c)return; if(k.vao&&!c.vao)c.vao=vg(k.vao); const d=['H','D','E','F','A'].filter(z=>k[z]!==''&&ncNum(c[z])!=null&&Math.abs(ncNum(c[z])-ncNum(k[z]))>.011); if(d.length)R.dif.push(p.nome+' C'+(i+1)+': '+d.map(z=>z+' '+vg(c[z])+' (caderno '+vg(k[z])+')').join(', ')) }) }
     for(const e of pg.equip||[]){ const h=/H\s*=\s*(\d+(?:[.,]\d+)?)/.exec(e.obs||''), a=h&&cadAchaMo(e.di,e.mo); if(!a||!(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===a.di&&it.mo===a.mo&&!it.cota))continue; dimPoe(p,'cot',a.di+'|'+(a.mo==='0'?'':a.mo),'H '+vg(h[1])); R.alt++ } }
   return R }
-async function cadDimUI(){ const f=await nmModal({titulo:'Ler o caderno de montagem',corpo:'<p class="cdP">Escolhe o PDF do <b>caderno de montagem</b> (pode ter todas as estruturas). Preenche no Dimensionamento as consolas que faltam, os vãos, as alturas e os pórticos. <b>As Medições CAT não mudam</b>, e as consolas que já têm cotas ficam como estão.</p><div class="nxF"><label>PDF do caderno</label><input type="file" id="cdPdf" accept=".pdf,application/pdf" multiple></div>',botoes:[{t:'Cancelar',v:null},{t:'Ler',v:c=>[...c.querySelector('#cdPdf').files],p:true}],cancela:null});
-  if(!f)return; if(!f.length){ toast('Não escolheste nenhum PDF.'); return } toast('A ler o caderno…',20000); let l; try{ l=await cadLePdfs(f) }catch(e){ toast(String(e&&e.message||e)); return } if(!l.ok.length){ await nmDiz('Não reconheci nenhuma estrutura neste PDF.'+(l.falhas.length?' '+l.falhas.map(x=>esc(x.ficheiro)+': '+esc(x.motivo)).join('; ')+'.':'')); return }
-  const R=cadDim(l.ok); toast('Caderno lido.',1200); nmMudou(); registaHistorico(); atualizaBotoesUndo(); rAll();
-  await nmDiz('<b>'+R.est+' estruturas lidas.</b><br>Folhas: '+cadTipos(l)+'. '+l.ok.reduce((a,o)=>a+o.pg.consolas.length,0)+' consolas no caderno.<br><br>Preenchi: '+R.cons+' consolas, '+(R.pos?R.pos+' postes com perfil e maciço, ':'')+R.por+' pórticos com vão e altura, '+R.alt+' alturas de equipamentos.'+(R.sem.length?'<br><br><b>Não existem nesta obra</b> (não entraram): '+esc(R.sem.join(', '))+'.':'')+(l.flex.length?'<br><br><b>'+l.flex.length+(l.flex.length===1?' pórtico flexível':' pórticos flexíveis')+'</b>: lê-os em «Pórticos» › «Ler caderno…».':'')+(l.nada.length?'<br><br><b>'+l.nada.length+(l.nada.length===1?' folha não reconhecida':' folhas não reconhecidas')+'</b> (capas ou folhas de outro formato): '+esc([...new Set(l.nada.map(x=>x.ficheiro))].map(f=>(files1(l)?'':f.replace(/\.pdf$/i,'')+' ')+'pág. '+l.nada.filter(x=>x.ficheiro===f).map(x=>x.pagina).slice(0,30).join(', ')).join('; '))+'.':'')+(R.dif.length?'<br><br><b>Cotas diferentes das que já tinhas</b> (não mexi):<br>'+R.dif.slice(0,25).map(esc).join('<br>'):'')) }
+/* ler o caderno: página própria, em caderno.js */
+function cadDimUI(){ return cadPagina() }
 /* ---- interface ---- */
 async function cadImportarUI(){
   const r=await nmModal({titulo:'Importar cadernos de montagem',corpo:'<p class="cdP">Escolhe os PDFs do <b>caderno de montagem</b> (um por poste ou pórtico, vários de uma vez) e, se quiseres cruzar e sugerir os vãos, o Excel da <b>piquetagem</b>. Só leio; nada é alterado antes de confirmares.</p>'
@@ -7643,17 +7642,7 @@ function cadPorAplica(L,op){ let np=0, ni=0, nc=0; for(const x of L){ const p=x.
     if(op.cons&&x.cs.length&&!(p.consolas||[]).length){ p.consolas=x.cs; p.verif=true; NX.sel[p.id]=x.cs[0].id; nc+=x.cs.length }
     nxSincMed(p) }
   return {np,ni,nc} }
-async function cadPorUI(){ const f=await nmModal({titulo:'Ler o caderno para os pórticos',corpo:'<p class="cdP">Escolhe o PDF do <b>caderno de montagem</b>. Leio os dois postes de cada pórtico e em que poste, viga ou postalete está cada montagem. <b>Vês o resumo antes de aceitar</b>; nada muda até lá.</p><div class="nxF"><label>PDF do caderno</label><input type="file" id="cpPdf" accept=".pdf,application/pdf" multiple></div>',botoes:[{t:'Cancelar',v:null},{t:'Ler',v:c=>[...c.querySelector('#cpPdf').files],p:true}],cancela:null});
-  if(!f)return; if(!f.length){ toast('Não escolheste nenhum PDF.'); return } toast('A ler o caderno…',30000); let l; try{ l=await cadLePdfs(f) }catch(e){ toast(String(e&&e.message||e)); return }
-  const {L,sem}=cadPorPlano(l.ok); toast('Caderno lido.',900); if(!L.length){ await nmDiz('Não encontrei neste PDF nenhum pórtico desta obra.'+(sem.length?' O caderno traz: '+esc(sem.join(', '))+'.':'')); return }
-  const fal=st.postes.filter(p=>ehPor(p)&&!L.some(x=>x.p===p)).map(p=>p.nome), nT=L.reduce((a,x)=>a+x.tot,0), nL=L.reduce((a,x)=>a+x.lug,0), nC=L.reduce((a,x)=>a+x.nc,0), nCs=L.reduce((a,x)=>a+x.cs.length,0), pt=q=>esc((+q.nperf>1?'2 × ':'')+q.perfil+(q.alt?' · '+q.alt+' m':'')+(q.macico?' · '+q.macico:''));
-  const o=await nmModal({titulo:'Resumo: '+L.length+(L.length===1?' pórtico':' pórticos'),corpo:'<p class="cdP"><b>'+fmt(nL)+' de '+fmt(nT)+' montagens ficam com lugar.</b> As quantidades medidas não mudam. Onde o caderno não bate com o que mediste, fica «por indicar».</p>'
-    +(sem.length?'<p class="cdP cdW">No caderno e não na obra: '+esc(sem.join(', '))+'.</p>':'')+(fal.length?'<p class="cdP cdW">Na obra e não no caderno: '+esc(fal.join(', '))+'.</p>':'')
-    +'<div class="cpO"><b>Os postes dos pórticos</b><label class="chk"><input type="radio" name="cpP" value="novo"> são novos: preenche o ① e contam no material ('+fmt(L.length*2)+' postes)</label><label class="chk"><input type="radio" name="cpP" value="ex"> já existem: preenche o ① mas não contam</label><label class="chk"><input type="radio" name="cpP" value="nao" checked> não mexer nos postes agora</label></div>'
-    +(nCs?'<div class="cpO"><label class="chk"><input type="checkbox" id="cpC"> trazer também as '+nCs+' consolas para o ② '+(nC?'<b>(acrescenta '+fmt(nC)+' montagens que o caderno tem e tu não mediste)</b>':'(não muda as quantidades)')+'</label></div>':'')
-    +'<div class="cdScroll"><table class="cdT cpT"><thead><tr><th></th><th>Pórtico</th><th>Postes no caderno</th><th>Com lugar</th><th>Não bate certo</th></tr></thead><tbody>'+L.map((x,i)=>'<tr><td><input type="checkbox" data-cpi="'+i+'" checked aria-label="'+esc(x.p.nome)+'"></td><td><b>'+esc(x.p.nome)+'</b></td><td>'+x.PT.map(pt).join('<br>')+'</td><td>'+fmt(x.lug)+' de '+fmt(x.tot)+'</td><td>'+(x.dif.length?'<details><summary>'+x.dif.length+(x.dif.length===1?' montagem':' montagens')+'</summary>'+x.dif.map(esc).join('<br>')+'</details>':'✓')+'</td></tr>').join('')+'</tbody></table></div>',
-    botoes:[{t:'Cancelar',v:null},{t:'Aceitar os marcados',v:c=>({sel:[...c.querySelectorAll('[data-cpi]:checked')].map(x=>+x.dataset.cpi),postes:c.querySelector('[name=cpP]:checked').value,cons:!!(c.querySelector('#cpC')||{}).checked}),p:true}],cancela:null});
-  if(!o)return; if(!o.sel.length){ toast('Nada marcado.'); return } const R=cadPorAplica(o.sel.map(i=>L[i]),o); nmMudou(); apply(); toast(o.sel.length+(o.sel.length===1?' pórtico arrumado':' pórticos arrumados')+(R.np?', com os postes':'')+(R.nc?' e '+R.nc+' consolas':'')+'. Ctrl+Z desfaz.',5000) }
+function cadPorUI(){ return cadPagina({por:1}) }
 
 /* equipamentos que o caderno indica (só uma lista, sem verificação) */
 function nxEqHtml(p){ const L=p.equipCad||[]; if(!L.length)return '';
@@ -8193,46 +8182,8 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  const DIM=document.documentElement.getAttribute('data-modo')==='dim';
  const clone=o=>JSON.parse(JSON.stringify(o));
  const $=s=>document.querySelector(s);
- /* ========== Medição: importar cadernos de montagem (só montagens e postes/vigas) ========== */
- async function cadMontUI(){
-  if(NM.soLeitura){toast('Não tem permissão para alterar esta app.');return}
-  const r=await nmModal({titulo:'Importar cadernos de montagem',corpo:'<p class="cdP">Escolhe os PDFs do <b>caderno de montagem</b> (um por poste ou pórtico, vários de uma vez). Retiro de cada um os <b>postes ou vigas</b>, as <b>consolas</b> (com as cotas e os comprimentos de corte) e as <b>montagens</b> (as das consolas e os outros equipamentos). A verificação fica para o Dimensionamento. Só leio; nada é alterado antes de confirmares.</p>'
-   +'<div class="nxF"><label>PDFs do caderno</label><input type="file" id="cdPdf" accept=".pdf,application/pdf" multiple></div>',
-   botoes:[{t:'Cancelar',v:null},{t:'Ler',v:c=>[...c.querySelector('#cdPdf').files],p:true}],cancela:null});
-  if(!r)return; if(!r.length){toast('Não escolheste nenhum PDF.');return}
-  let lido; try{ lido=await cadLePdfs(r,(i,n)=>toast('A ler o caderno… '+i+'/'+n)) }catch(e){toast(String(e&&e.message||e));return}
-  const plano=cadPlano(lido.ok,null);
-  if(!plano.length){await nmDiz('Não encontrei nenhum poste nos PDFs.'+(lido.falhas.length?' '+lido.falhas.slice(0,5).map(f=>esc(f.ficheiro)+': '+esc(f.motivo)).join(' · '):''));return}
-  /* montagens de cada poste: peças das consolas + equipamento do caderno */
-  const monta=q=>{const m=new Map();const add=(code,mo)=>{const a=cadAchaMo(code,mo);if(!a)return false;const k=a.di+'|'+a.mo;m.set(k,{di:a.di,mo:a.mo,qtd:(m.get(k)?m.get(k).qtd:0)+1});return true};
-   const falta=[];for(const c of q.consolas)for(const r of Object.values(c.pecas||{}))add(r.di,r.mo);
-   for(const e of q.equip||[])if(!add(e.di,e.mo))falta.push(e.di+(e.mo?' '+e.mo:''));return {lista:[...m.values()],falta}};
-  const estrDe=q=>{const pc=q.poste||{};if(!pc.perfil||q.tipo==='portico')return null;const n=cadPerfilNorm((pc.nperf>1?pc.nperf+'x':'')+pc.perfil);const m=/^HE(\d{2,3})([AB])$/.exec(n.perfil);const tipo=m?'HE '+m[1]+m[2]:n.perfil;const gem=n.nperf>1?1:0;
-   return {tipo,comp:pc.altura?String(pc.altura).replace('.',','):'',fur:'',gem,qtd:1}};
-  const L=plano.map(q=>({q,m:monta(q),e:estrDe(q)}));
-  const nf=L.filter(x=>!x.q.existe).length;
-  const linha=(x,i)=>{const q=x.q,tem=q.existe&&(q.existe.itens||[]).length;
-   return '<tr><td><input type="checkbox" data-cdi="'+i+'" '+(x.m.lista.length||x.e?'checked':'disabled')+'></td><td><b>'+esc(q.nome)+'</b>'+(q.tipo==='portico'?' <span class="cdN">pórtico</span>':'')+'<div class="cdN">'+esc(q.ficheiro.replace(/\.pdf$/i,''))+'</div></td>'
-    +'<td>'+(x.e?esc((x.e.gem?'2×':'')+x.e.tipo+(x.e.comp?' · '+x.e.comp+' m':'')):'<span class="cdN">–</span>')+'</td><td>'+x.m.lista.length+'</td>'
-    +'<td>'+(q.existe?(tem?'<span class="cdW">já tem montagens (só junto as que faltam)</span>':'na medição'):'<span class="cdN">não está na medição</span>')
-    +((x.m.falta.length||q.avisos.length||q.aConfirmar)?'<div class="cdD">'+x.m.falta.map(f=>esc(f+' não existe na base IP')).concat(q.avisos.map(esc)).concat(q.aConfirmar?['pórtico: as consolas foram repartidas pelos dois postes por ordem; confirma']:[]).join('<br>')+'</div>':'')+'</td></tr>'};
-  const corpo='<p class="cdP"><b>'+plano.length+'</b> poste'+(plano.length>1?'s':'')+' lido'+(plano.length>1?'s':'')+' em '+lido.ok.length+' folha'+(lido.ok.length>1?'s':'')+'.</p>'
-   +(lido.falhas.length?'<p class="cdP cdW">Não consegui ler: '+lido.falhas.slice(0,8).map(f=>esc(f.ficheiro.replace(/\.pdf$/i,''))+' ('+esc(f.motivo)+')').join(' · ')+(lido.falhas.length>8?' …':'')+'</p>':'')
-   +'<div class="cdScroll"><table class="cdT"><thead><tr><th></th><th>Estrutura</th><th>Poste / viga</th><th>Montagens</th><th>Na medição</th></tr></thead><tbody>'+L.map(linha).join('')+'</tbody></table></div>'
-   +'<label class="chk"><input type="checkbox" id="cdCria"'+(nf&&nf===L.length?' checked':'')+'> criar as estruturas que ainda não estão na medição ('+nf+')</label>';
-  const o=await nmModal({titulo:'Caderno lido',corpo,botoes:[{t:'Cancelar',v:null},{t:'Importar os marcados',v:c=>({sel:[...c.querySelectorAll('[data-cdi]:checked')].map(x=>+x.dataset.cdi),criar:c.querySelector('#cdCria').checked}),p:true}],cancela:null});
-  if(!o)return; if(!o.sel.length){toast('Nada marcado.');return}
-  let np=0,nm=0,novos=0;
-  for(const i of o.sel){const x=L[i];let p=x.q.existe;
-   if(!p){if(!o.criar)continue;p={id:st.seq++,nome:x.q.nome,itens:[],estr:[],pecas:[]};st.postes.push(p);novos++}
-   p.itens=p.itens||[];p.estr=p.estr||[];
-   for(const it of x.m.lista){const di=desIx.get(it.di);if(di===undefined)continue;
-    const e=p.itens.find(y=>y.di===di&&y.mo===it.mo);if(e)continue;p.itens.push({di,mo:it.mo,qtd:it.qtd});nm++}
-   if(x.e&&!p.estr.length)p.estr.push(x.e);x.q.existe=p;np++}
-  /* as consolas do caderno (cotas, comprimentos de corte, dados do poste) ficam também na medição */
-  const oc=cadAplicaPlano(o.sel.map(i=>L[i].q).filter(q=>q.existe&&q.consolas.length),{criar:false,subst:false});
-  registaHistorico();atualizaBotoesUndo();nmMudou();garante();apply();
-  toast('Importadas '+np+' estrutura'+(np===1?'':'s')+' com '+nm+' montagem'+(nm===1?'':'ns')+' e '+oc.nc+' consola'+(oc.nc===1?'':'s')+(novos?' ('+novos+' nova'+(novos>1?'s':'')+')':'')+'.',5000)}
+ /* ========== Medição: importar cadernos de montagem (página própria, em caderno.js) ========== */
+ function cadMontUI(){ return cadPagina() }
  window.cadMontUI=cadMontUI;
  const nm=$('#nmenu');
  if(nm&&!DIM)nm.addEventListener('click',e=>{if(e.target.closest('button[data-n="cadMont"]'))cadMontUI()});
@@ -8675,7 +8626,7 @@ function desenha(){
   const altP=pModo(p)==='dim'?(pj&&pj.L||null):(ncNum(d.alt)??(pj&&pj.L||null));
   const kp=(t,v,pc,n,mau)=>'<div>'+t+'<b>'+v+'</b>'+(pc!=null?'<div class="dpBar"><i style="width:'+Math.min(100,pc)+'%'+';background:'+(mau||pc>100?'#b3261e':'#17744a')+'"></i></div>':'')+(n?'<em>'+n+'</em>':'')+'</div>';
   const pt=ehPor(p)?porT(p):null, pv=pt&&ncNum(((p.dc||{}).por||{}).vao), pm=pt&&pv!=null&&pt.max!=null&&(pv<pt.min-1e-9||pv>pt.max+1e-9); if(pm){ cor='#b3261e'; v='✕ Vão fora do tipo' } else if(pt&&cor==='#17744a'&&(inc||pv==null)){ cor='#B45309'; v='Pórtico por completar' }
-  let h='<div class="dpCab" style="--dpc:'+cor+'"><div class="dpT"><b class="v">'+v+'</b><small>'+E([p.geo&&p.geo.via?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'',d.csis||'',cs.some(c=>c.vao)?'vão '+[...new Set(cs.filter(c=>c.vao).map(c=>c.vao))].slice(0,3).join(' · '):d.va||d.vb?'vãos '+(d.va||'—')+' / '+(d.vb||'—')+(ncVaoDef(p)?' (por defeito)':''):'',ncNum(d.raio)>0?'R '+d.raio:'reta'+(ncRaioDef(p)?' (por defeito)':'')].filter(Boolean).join(' · '))+'</small></div><div class="dpK">';
+  let h='<div class="dpCab" style="--dpc:'+cor+'"><div class="dpT"><b class="v">'+v+'</b><small>'+E([p.geo&&p.geo.via?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'',d.csis||'',cs.some(c=>c.vao)?'vão '+[...new Set(cs.filter(c=>c.vao).map(c=>c.vao))].slice(0,3).join(' · '):d.va||d.vb?'vãos '+(d.va||'—')+' / '+(d.vb||'—')+(ncVaoDef(p)?' (por defeito)':''):'',ncNum(d.raio)>0?'R '+d.raio:'reta'+(ncRaioDef(p)?' (por defeito)':'')].filter(Boolean).join(' · '))+'</small>'+cadBt(p)+'</div><div class="dpK">';
   if(pt)h+=kp('Postes e viga',E(pt.des||'por escolher'),null,E([pt.k==='auto'?'autoportante':pt.k==='atir'?'atirantado':pt.k==='flex'?'flexível':'',pt.perfil,pt.k&&pt.k!=='flex'?'conjunto tipo da IP: não se calcula':''].filter(Boolean).join(' · '))); else if(ex)h+=kp('Poste','existente',null,'não se calcula'); else if(pj&&pj.perfil)h+=kp('Poste',E(pj.perfil)+(altP!=null?'/'+C.f2(altP):'')+' · '+pj.util+'&nbsp;%',pj.util,[pj.L&&altP!=null&&Math.abs(pj.L-altP)>.05?'calculado com '+C.f2(pj.L)+' m':'',pj.auto&&pj.auto!==pj.perfil?'o mais leve: '+E(pj.auto):'',pj.cf!=null?'contraflecha '+(pj.cf>0?'+':'')+pj.cf+' cm'+(ncStr(d.cf)!==''&&ncNum(d.cf)!==pj.cf?' (projeto: '+E(d.cf)+')':''):''].filter(Boolean).join(' · '),posNok); else h+=kp('Poste',pj?E(pj.erro||'sem resultado'):'por calcular');
   h+=pt?kp('Vão livre',pv!=null?C.f2(pv)+' m':'falta',null,pt.min!=null?'permitido: '+C.f2(pt.min)+' a '+C.f2(pt.max)+' m':'',pm):(pj&&pj.macico)?kp('Maciço',E(pj.macico.tipo)+(pj.macico.uso!=null?' · '+Math.round(pj.macico.uso*100)+' %':''),pj.macico.uso!=null?pj.macico.uso*100:null,pj.macicoProj?'projeto: '+E(pj.macicoProj):''):kp('Maciço',E(d.macico||'—'));
   h+=ec.n?kp('Consolas',ec.ok+' de '+ec.n+' verificam',ec.ok/ec.n*100,ec.nok?ec.nok+(ec.nok===1?' não verifica':' não verificam'):nFora?nFora+(nFora===1?' fora do cálculo':' fora do cálculo')+' (FC sobrelevado ou abertura reduzida)':'',consNok):kp('Consolas','nenhuma');

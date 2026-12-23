@@ -1,5 +1,5 @@
 /* versão publicada: muda a cada publicação para o browser não usar páginas antigas guardadas em cache */
-const APPV = '20261223d';
+const APPV = '20261223e';
 /* Somafel — aplicação única (casca)
    Uma só navegação por cima das apps que já existem. Nesta fase as apps abrem dentro da casca
    (Central em «modo casca», Medição, Materiais, Produção, RCT e Dimensionamento sem a barra lateral delas).
@@ -156,6 +156,7 @@ async function inicia() {
     abreItem(it);
   }
   avisos(); setInterval(avisos, 120000);
+  presenca();
   prepara();
 }
 function entrada(msg) {
@@ -194,6 +195,7 @@ function casca() {
     + '<span id="gravado">' + ico('check') + 'Guardado</span>'
     + '<button class="ib" id="bBibTop" aria-label="Biblioteca: normas, desenhos e esquemas" title="Biblioteca: normas, desenhos e esquemas" aria-haspopup="dialog">' + ico('book') + '</button>'
     + '<div style="position:relative"><button class="ib" id="bAv" aria-label="Avisos" aria-haspopup="true">' + ico('bell') + '<span class="n" id="nAv" hidden></span></button><div class="pop" id="avisosPop" hidden></div></div>'
+    + (adm() ? '<div style="position:relative"><button id="bOn" aria-haspopup="true" aria-label="Quem está online" title="Quem está online (só tu vês)"></button><div class="pop" id="onPop" hidden></div></div>' : '')
     + '<button class="ib" id="bTema" aria-label="Mudar o tema"></button>'
     + '<div id="eu"><button id="bEu" aria-label="A minha conta" aria-haspopup="true">' + esc(ini) + '</button><div class="pop" id="euPop" hidden><div class="q"><b>' + esc(S.eu.nome) + '</b><span>' + esc(PAPEL[S.eu.papel] || S.eu.papel) + '</span></div><div class="popSep"></div>'
     + '<a class="pItem" href="../obra.html" target="_blank" rel="noopener">' + ico('phone') + 'App de obra (telemóvel)</a>'
@@ -209,6 +211,7 @@ function casca() {
   $('#bObra').onclick = e => { e.stopPropagation(); pop('#obrasPop', rObras) };
   $('#procura').onclick = abreCmd;
   $('#bAv').onclick = e => { e.stopPropagation(); pop('#avisosPop', rAvisos) };
+  if ($('#bOn')) $('#bOn').onclick = e => { e.stopPropagation(); pop('#onPop', rOnPop); if (!$('#onPop').hidden) onLe() };
   $('#bEu').onclick = e => { e.stopPropagation(); pop('#euPop') };
   $('#bSair').onclick = async () => { await sb.auth.signOut(); location.reload() };
   $('#bTema').onclick = () => tema(temaAtual() === 'escuro' ? 'claro' : 'escuro');
@@ -224,7 +227,7 @@ function casca() {
   if ($('#bBib')) $('#bBib').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'lado') };
   $('#bBibTop').onclick = e => { e.stopPropagation(); abreBibPop(e.currentTarget, 'topo') };
   document.addEventListener('click', e => { $$('.pop').forEach(p => { if (!p.hidden && !p.contains(e.target)) p.hidden = true }); $$('[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')); rBibBtn() });
-  rTema(); rTop();
+  rTema(); rTop(); rOn();
   frCentral(); /* aquece a Central logo no arranque */
 }
 function pop(sel, render) {
@@ -363,7 +366,7 @@ async function guardaAntes(alvo) {
   try { const n = f.contentWindow.__nm; if (n && n.nmAuto) await Promise.race([n.nmAuto(), new Promise(r => setTimeout(r, 1800))]) } catch (e) { }
 }
 async function executa(a, nome) {
-  const meu = ++EXEC;
+  const meu = ++EXEC; onEcra(nome);
   document.title = (nome ? nome + ' · ' : '') + (S.obra ? S.obra.nome : (S.livre ? 'Sem obra' : 'Todas as obras')) + ' — Somafel';
   try {
     if (a.c) {
@@ -395,6 +398,53 @@ async function executa(a, nome) {
       }
     }
   } catch (e) { console.error(e); toast('Não foi possível abrir este ecrã.') }
+}
+
+/* ---------- quem está online ----------
+   cada um marca só a última vez (hora, obra e ecrã), sem histórico; só o administrador lê */
+const ON = { L: [], P: [], t: 0, u: Date.now(), n: '', para: false };
+const onMexe = () => { const p = Date.now() - ON.u > 300000; ON.u = Date.now(); if (p) onMarca() };
+function onOuve(w) { try { if (w.__onOuve) return; w.__onOuve = 1; ['pointerdown', 'keydown', 'wheel'].forEach(e => w.addEventListener(e, onMexe, { passive: true, capture: true })) } catch (e) { } }
+async function onMarca() {
+  Object.values(FR).forEach(f => { if (f.dataset.ok) onOuve(f.contentWindow) });
+  const s = Math.round((Date.now() - ON.u) / 1000);
+  if (ON.para || !S.eu || !navigator.onLine || s > 1800) return;
+  const m = S.mod ? MOD[S.mod].n + (ON.n && ON.n !== MOD[S.mod].n ? ' › ' + ON.n : '') : ON.n;
+  try { const { error } = await sb.rpc('marca_presenca', { p_aparelho: 'pc', p_obra: S.obra ? S.obra.id : null, p_ecra: m || '', p_parado: s }); if (error && ['PGRST202', '42883', '42501'].includes(error.code)) ON.para = true } catch (e) { }
+}
+function onEcra(n) { ON.n = n || ''; ON.u = Date.now(); clearTimeout(ON.t); ON.t = setTimeout(onMarca, 2500) }
+async function onLe() {
+  if (!adm() || !navigator.onLine) return;
+  try {
+    const [a, b] = await Promise.all([sb.from('presencas').select('pessoa_id,aparelho,obra_id,ecra,visto_em,ativo_em'), sb.from('pessoas').select('id,nome,papel,ativo')]);
+    if (a.error || b.error) { ON.erro = true } else { ON.erro = false; ON.L = a.data || []; ON.P = (b.data || []).filter(p => p.ativo) }
+  } catch (e) { ON.erro = true }
+  rOn(); const p = $('#onPop'); if (p && !p.hidden) rOnPop(p);
+}
+/* 0 = a usar agora, 1 = aberta mas parada, 2 = já saiu, 3 = nunca entrou */
+function onEst(id) {
+  const L = ON.L.filter(x => x.pessoa_id === id).map(x => { const v = Date.now() - Date.parse(x.visto_em), a = Date.now() - Date.parse(x.ativo_em); return Object.assign({ e: v > 180000 ? 2 : a > 300000 ? 1 : 0, a }, x) }).sort((x, y) => x.e - y.e || x.a - y.a);
+  return L[0] || { e: 3, a: Infinity };
+}
+const onHa = ms => { const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return 'há ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; const d = Math.round(h / 24); return d === 1 ? 'há 1 dia' : 'há ' + d + ' dias' };
+const onIni = n => { const p = String(n || '?').split(/\s+/).filter(Boolean); return esc((p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase()) };
+const onAv = (p, e) => '<span class="onA e' + e + '" aria-hidden="true">' + onIni(p.nome) + '</span>';
+const onOutros = () => ON.P.filter(p => p.id !== S.eu.id).map(p => ({ p, x: onEst(p.id) })).sort((a, b) => a.x.e - b.x.e || a.x.a - b.x.a);
+function rOn() {
+  const b = $('#bOn'); if (!b) return; const L = onOutros().filter(o => o.x.e < 2);
+  b.className = L.length ? '' : 'ib'; b.innerHTML = L.length ? L.slice(0, 3).map(o => onAv(o.p, o.x.e)).join('') + (L.length > 3 ? '<span class="onM">+' + (L.length - 3) + '</span>' : '') : ico('users');
+  b.setAttribute('aria-label', 'Quem está online: ' + (L.length ? L.map(o => o.p.nome).join(', ') : 'mais ninguém'));
+}
+function rOnPop(p) {
+  const L = onOutros(), n = L.filter(o => o.x.e < 2).length;
+  p.innerHTML = '<div class="popT">Quem está online</div>' + (ON.erro ? '<div class="onV">Não foi possível ler agora.</div>' : L.map(({ p: q, x }) => {
+    const o = x.obra_id && S.obras.find(y => y.id === x.obra_id), onde = x.e === 3 ? 'Ainda não entrou desde que isto existe' : [x.ecra, o && o.nome].filter(Boolean).join(' · ') || 'Entrada';
+    return '<div class="onL">' + onAv(q, x.e) + '<span class="n"><b>' + esc(q.nome) + '</b><span>' + esc(PAPEL[q.papel] || q.papel) + (x.e < 3 ? (x.aparelho === 'pc' ? ' · PC' : ' · telemóvel') : '') + '</span><span>' + esc(onde) + '</span></span><span class="q">' + (x.e === 0 ? 'agora' : x.e === 1 ? 'parado ' + onHa(x.a) : x.e === 2 ? onHa(x.a) : '') + '</span></div>' }).join('') || '<div class="onV">Não há mais utilizadores.</div>')
+    + '<div class="onV">' + (n ? '' : 'Mais ninguém está ligado. ') + 'Verde: a usar agora. Laranja: aberta mas parada há mais de 5 minutos. Só o administrador vê isto.</div>';
+}
+function presenca() {
+  onOuve(window); onEcra(ON.n); setInterval(onMarca, 60000);
+  if (adm()) { onLe(); setInterval(() => { if (document.visibilityState === 'visible') onLe() }, 60000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onLe() }) }
 }
 
 /* ---------- janelas (iframes) ---------- */
