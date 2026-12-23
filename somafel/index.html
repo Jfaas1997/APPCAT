@@ -301,7 +301,7 @@ setTimeout(function(){var e=document.getElementById('splash');if(e&&e.dataset.es
 <div id="avisos" aria-live="polite"></div>
 <script>window.__mvCentral=1</script><script src="design.js?v=20261105c"></script><script src="interdicoes.js?v=20261203b"></script>
 <script src="planeamento.js?v=20261205b"></script>
-<script src="reorcamento.js?v=20261223e"></script>
+<script src="reorcamento.js?v=20261223f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://dnllrbgzkgrerkybtjjl.supabase.co';
@@ -2295,7 +2295,7 @@ async function docsObra(o){
   }else{const L=todos.filter(x=>x.cat===DOCCAT).filter(okq),tot=todos.filter(x=>x.cat===DOCCAT).length,EA=ESQCAT[DOCCAT]?EAS.filter(x=>x.tipo===ESQCAT[DOCCAT]&&(!q||(x.nome+' '+(x.estacao||'')+' '+(x.via||'')+' '+(x.troco||'')).toLowerCase().includes(q))):[],ehEA=!!ESQCAT[DOCCAT];
     const ehOS=DOCCAT==='os';
     if(DOCCAT==='pdia')h+='<div class="card" style="padding:0"><p class="hint" style="margin:10px 14px 0">'+esc(DOCHINT.pdia)+'</p>'+ptDiarioHtml()+'</div>';
-    else h+='<div class="card" style="padding:0" id="dz"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--rule)"><b>'+CATDOC[DOCCAT]+'</b><button class="pri" id="dup">Adicionar ficheiros…</button>'+(ehEA?'<button id="eaA">Associar da biblioteca…</button>':'')+(ehOS?'<button id="nos">+ Nova OS</button>':'')+'<span class="hint">'+tot+(tot===1?' ficheiro':' ficheiros')+' · ou arrasta os ficheiros para aqui</span><input type="file" id="dfi" multiple hidden></div>'
+    else h+='<div class="card" style="padding:0" id="dz"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--rule)"><b>'+CATDOC[DOCCAT]+'</b><button class="pri" id="dup">Adicionar ficheiros…</button>'+(ehEA?'<button id="eaA">Associar da biblioteca…</button>':'')+(ehOS?'<button id="nos">+ Nova OS</button>':'')+(DOCCAT==='pdt'?'<button id="pksL">PK dos sinais…</button>':'')+'<span class="hint">'+tot+(tot===1?' ficheiro':' ficheiros')+' · ou arrasta os ficheiros para aqui</span><input type="file" id="dfi" multiple hidden></div>'
       +'<p class="hint" style="margin:10px 14px 0">'+esc(DOCHINT[DOCCAT])+'</p>'
       +(DOCCAT==='pdt'?pdtTabela():'')+(DOCCAT==='pt'?ptTabela():'')+(DOCCAT==='pti'?piTabela('pti'):DOCCAT==='ped'?piTabela('pedido'):'')
       +(ehEA&&EA.length?'<table><thead><tr><th>Da biblioteca</th><th>Via / troço</th><th></th></tr></thead><tbody>'+EA.map(x=>'<tr><td><b>'+esc(x.tipo==='sinalizacao'?(x.estacao||x.nome):x.nome)+'</b></td><td>'+esc([x.via,x.troco].filter(Boolean).join(' · ')||'—')+'</td><td class="ac"><button data-eab="'+x.id+'">Abrir</button>'+(x.tipo==='sinalizacao'?'<button data-eas="'+x.id+'">Sinais</button>':'')+'<button data-eat="'+x.id+'">Tirar da obra</button></td></tr>').join('')+'</tbody></table>':'')
@@ -2752,6 +2752,62 @@ function acharSinal(esqs,est,sinalTxt,todos){
   for(const e of esqs){const en=estNorm(e.estacao);if(en!==ne&&!(en.split(' ').includes(ne)||ne.split(' ').includes(en)&&en.length>3))continue;
     for(const c of cand){const s=(e.esquema_sinais||[]).find(x=>(todos||x.confirmado)&&sinNorm(x.sinal).split('/').includes(c));if(s)return s}}
   return null}
+/* ---------- PK dos sinais: o que já se escreveu nos PDT preenche os seguintes ----------
+   Fontes, por ordem: o PK dado como certo (pdt_base.dados.sinais), o sinal confirmado no esquema, e os PDT já feitos.
+   Com PK diferentes nos PDT não se escolhe sozinho: mostram-se os valores até alguém dizer qual é o certo. */
+const PKS={L:[],C:[],t:0,mal:false};
+const pkEst=t=>estNorm(t).split(' ').filter(x=>!/^(de|do|da|dos|das|est|estacao|bif|bifurcacao)$/.test(x)).join(' ');
+const pkVia=t=>{const v=semAc(t).replace(/^via\s*/,'').replace(/\s+/g,'');return /^v?a(sc.*)?$/.test(v)?'A':/^v?d(esc.*)?$/.test(v)?'D':v.toUpperCase()};
+const pkSin=t=>String(t||'').split('/').map(sinNorm).filter(Boolean);
+const pkVal=t=>{const v=normPK(t);return /^\d{1,3}\+\d{3}$/.test(v)?v:''};
+async function pkLe(forca){
+  if(!forca&&PKS.t&&Date.now()-PKS.t<60000)return PKS;
+  const [a,b]=await Promise.all([ok(sb.from('pdts').select('id,obra_id,numero_os,dia,lim:dados->F->lim').order('dia',{ascending:false}).limit(1000)),ok(sb.from('pdt_base').select('obra_id,sinais:dados->sinais'))]);
+  const L=[];(a||[]).forEach(r=>(Array.isArray(r.lim)?r.lim:[]).forEach(l=>{const pk=pkVal(l[4]),s=pkSin(l[3]);if(!s.length||!pkEst(l[0]))return;L.push({id:r.id,os:String(r.numero_os||''),dia:r.dia,est:l[0],e:pkEst(l[0]),via:pkVia(l[2]),sin:l[3],s,pk})}));
+  const C=[];(b||[]).forEach(r=>(Array.isArray(r.sinais)?r.sinais:[]).forEach(x=>C.push(Object.assign({s:pkSin(x.sin),e:pkEst(x.est)},x))));C.sort((x,y)=>String(y.d||'').localeCompare(String(x.d||'')));
+  Object.assign(PKS,{L,C,t:Date.now(),mal:false});return PKS}
+/* o que se sabe de um sinal: {pk, fonte, V:[{pk,n,ult,os}]}; pk vazio = não se sabe ou há valores diferentes */
+function pkSabe(est,via,sin,esqs,fora){
+  const e=pkEst(est),v=pkVia(via),s=pkSin(sin);if(!e||!s.length)return null;const bate=x=>x.e===e&&(!v||!x.via||x.via===v)&&x.s.some(y=>s.includes(y));
+  const M=new Map();PKS.L.filter(x=>x.pk&&x.id!==fora&&bate(x)).forEach(x=>{const g=M.get(x.pk)||{pk:x.pk,ids:new Set(),os:new Set(),ult:''};g.ids.add(x.id);g.os.add(x.os);if(x.dia>g.ult)g.ult=x.dia;M.set(x.pk,g)});
+  const V=[...M.values()].map(g=>({pk:g.pk,n:g.ids.size,ult:g.ult,os:[...g.os]})).sort((a,b)=>b.n-a.n||(a.ult<b.ult?1:-1));
+  const c=PKS.C.find(bate);if(c)return {pk:c.pk,fonte:'certo',d:c.d,V};
+  const q=acharSinal(esqs||[],est,sin);if(q&&pkVal(q.pk)&&(!v||!q.via||pkVia(q.via)===v))return {pk:pkVal(q.pk),fonte:'esquema',V};
+  if(!V.length)return null;return V.length===1?{pk:V[0].pk,fonte:'pdt',V}:{pk:'',fonte:'varios',V}}
+const pkDm=d=>{const p=String(d||'').slice(0,10).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):''};
+const pkN=n=>n===1?'1 PDT':n+' PDT';
+/* grava na base da obra os PK dados como certos; relê antes, para não apagar o resto */
+async function pkGrava(obraId,L){
+  if(!L.length)return;const r=await ok(sb.from('pdt_base').select('dados').eq('obra_id',obraId)),b=r[0]?r[0].dados||{}:{},hoje=new Date().toISOString();
+  let S0=Array.isArray(b.sinais)?b.sinais:[];L.forEach(x=>{const e=pkEst(x.est),v=pkVia(x.via),s=pkSin(x.sin);S0=S0.filter(y=>!(pkEst(y.est)===e&&pkVia(y.via)===v&&pkSin(y.sin).some(z=>s.includes(z))));S0.push({est:String(x.est).trim(),via:v,sin:String(x.sin).trim(),pk:x.pk,d:hoje})});
+  await ok(sb.from('pdt_base').upsert({obra_id:obraId,dados:Object.assign({},b,{sinais:S0}),atualizado_em:hoje}));PKS.t=0}
+/* PK diferente do habitual: qual é o certo? devolve null se fechar */
+function pkPergunta(D){return new Promise(res=>{
+  const w=janela('PK dos sinais');let feito=false;const fim=v=>{if(feito)return;feito=true;mo.disconnect();w.fecha();res(v)};
+  w.corpo.innerHTML='<p class="hint" style="margin-top:0">'+(D.length===1?'O km deste sinal não é o que está nos outros PDT.':'Estes km não são os que estão nos outros PDT.')+' Diz qual é o certo: é esse que passa a ser preenchido.</p>'
+    +D.map((d,i)=>'<fieldset style="border:1px solid var(--rule);border-radius:8px;padding:8px 12px 10px;margin:0 0 10px"><legend style="font-weight:600;padding:0 4px">'+esc(d.est)+' · '+esc(d.sin)+(d.via?' · via '+esc(pkVia(d.via)):'')+'</legend>'
+      +'<label class="chk" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="pk'+i+'" value="'+esc(d.novo)+'"> <b class="mono">'+esc(d.novo)+'</b> o que está neste PDT</label>'
+      +d.V.filter(v=>v.pk!==d.novo).map(v=>'<label class="chk" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="pk'+i+'" value="'+esc(v.pk)+'"> <b class="mono">'+esc(v.pk)+'</b> '+esc(v.t)+'</label>').join('')+'</fieldset>').join('')
+    +'<p class="hint">O km deste PDT fica com o valor que escolheres. Os PDT já feitos não mudam.</p><div class="bt"><button type="button" class="n">Voltar ao PDT</button><button type="button" class="pri s" disabled>Guardar</button></div>';
+  const val=()=>D.map((d,i)=>(w.corpo.querySelector('[name=pk'+i+']:checked')||{}).value||'');w.corpo.onchange=()=>{w.corpo.querySelector('.s').disabled=val().some(v=>!v)};
+  w.corpo.querySelector('.n').onclick=()=>fim(null);w.corpo.querySelector('.s').onclick=()=>fim(val());
+  const ov=w.el.parentNode,mo=new MutationObserver(()=>{if(ov.classList.contains('sai')||!ov.isConnected)fim(null)});mo.observe(ov,{attributes:true,attributeFilter:['class']})})}
+/* lista de todos os sinais que a app já conhece, para rever e acertar */
+async function pkLista(o){
+  const w=janela('PK dos sinais',true);w.corpo.innerHTML='<p class="hint">A ler os PDT…</p>';let esqs=[];
+  const carrega=async()=>{await pkLe(true);esqs=await pdtSinais(o.id)};
+  try{await carrega()}catch(e){w.corpo.innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
+  const pinta=()=>{const G=[];const junta=x=>{const g=G.find(y=>y.e===x.e&&y.via===x.via&&y.s.some(z=>x.s.includes(z)));if(g)x.s.forEach(z=>{if(!g.s.includes(z))g.s.push(z)});else G.push({est:x.est,e:x.e,via:x.via,sin:x.sin,s:x.s.slice()})};
+    PKS.L.forEach(junta);PKS.C.forEach(junta);G.forEach(g=>g.k=pkSabe(g.est,g.via,g.sin,esqs));
+    const pr=g=>g.k&&g.k.fonte==='varios'?0:!g.k?1:2;G.sort((a,b)=>pr(a)-pr(b)||a.est.localeCompare(b.est,'pt')||a.sin.localeCompare(b.sin,'pt',{numeric:true}));const nv=G.filter(g=>pr(g)===0).length,nf=G.filter(g=>pr(g)===1).length;
+    w.corpo.innerHTML='<p class="hint" style="margin-top:0">'+G.length+' sinais, lidos dos PDT já feitos. Preenchem o km dos limites nos PDT seguintes, em todas as obras.'+(nv?' <b>'+nv+(nv===1?' tem':' têm')+' PK diferentes</b>: escolhe o certo.':'')+(nf?' '+nf+(nf===1?' ainda não tem':' ainda não têm')+' km.':'')+'</p>'
+      +(G.length?'<div style="overflow:auto"><table><thead><tr><th>Estação</th><th>Sinal</th><th>Via</th><th>PK</th><th>De onde vem</th></tr></thead><tbody>'+G.map((g,i)=>{const k=g.k,v=pr(g)===0;
+        return '<tr'+(v?' style="background:var(--amberbg)"':'')+'><td>'+esc(g.est)+'</td><td class="mono">'+esc(g.sin)+'</td><td>'+esc(g.via)+'</td><td><input data-pk="'+i+'" value="'+esc(k?k.pk:'')+'" placeholder="000+000" aria-label="PK de '+esc(g.sin)+', '+esc(g.est)+'" class="mono" style="width:96px"></td><td>'
+          +(v?k.V.map(x=>'<button class="sm" data-us="'+i+'|'+esc(x.pk)+'" style="margin:2px 6px 2px 0"><b class="mono">'+esc(x.pk)+'</b> · '+pkN(x.n)+' · OS '+esc(x.os.slice(0,3).join(', '))+'</button>').join(''):!k?'<span class="hint">sem km nos PDT</span>':'<span class="hint">'+(k.fonte==='certo'?'dado como certo a '+pkDm(k.d):k.fonte==='esquema'?'confirmado no esquema':pkN(k.V[0].n)+', último a '+pkDm(k.V[0].ult))+'</span>')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p>Ainda não há PDT com sinais.</p>')+'<div class="bt"><button type="button" class="n">Fechar</button></div>';
+    const grava=async(g,pk)=>{try{await pkGrava(o.id,[{est:g.est,via:g.via,sin:g.sin,pk}]);await carrega();if(w.corpo.isConnected)pinta();aviso(g.sin+' de '+g.est+': '+pk+'.')}catch(e){aviso(erroTxt(e),true)}};
+    w.corpo.querySelector('.n').onclick=w.fecha;w.corpo.querySelectorAll('[data-us]').forEach(b=>b.onclick=()=>{const [i,pk]=b.dataset.us.split('|');grava(G[+i],pk)});
+    w.corpo.querySelectorAll('[data-pk]').forEach(i=>i.onchange=()=>{const g=G[+i.dataset.pk],pk=pkVal(i.value);if(!pk){aviso('Escreve o PK como 198+247.',true);i.value=g.k?g.k.pk:'';return}if(g.k&&g.k.pk===pk){i.value=pk;return}grava(g,pk)})};
+  pinta()}
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const dmy=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 function diasOS(os){
@@ -2959,7 +3015,7 @@ async function pdtAnexosPng(axs,os,dia,W){const L=pdtAxs(axs).filter(x=>x.on!==f
 /* verificações antes de exportar: o que costuma faltar ou estar errado */
 function pdtAvisos(F,dia){
   const a=[],ref=(()=>{const d=String(dia&&dia.k||'').split('/');return d.length===3?d[2]+'-'+d[1]+'-'+d[0]:''})();
-  (F.lim||[]).filter(l=>String(l[3]||'').trim()&&!String(l[4]||'').trim()).forEach(l=>a.push('Limite «'+(l[0]||'?')+'» (sinal '+l[3]+') sem km: confirma o sinal no esquema de sinalização da estação.'));
+  (F.lim||[]).filter(l=>String(l[3]||'').trim()&&!String(l[4]||'').trim()).forEach(l=>a.push('Limite «'+(l[0]||'?')+'» (sinal '+l[3]+') sem km: escreve-o em «Limites de interdição».'));
   if(!String(F.trab||'').trim())a.push('Falta o n.º do trabalho.');
   const cad=(txt,quem)=>{const m=String(txt||'').match(/val\.\s*(\d{2})\/(\d{2})\/(\d{4})/);if(m&&ref&&m[3]+'-'+m[2]+'-'+m[1]<ref)a.push(quem+': certificado caducado em '+m[1]+'/'+m[2]+'/'+m[3]+'.')};
   pdtCampos(F.pe).forEach(r=>{cad(r[1],(r[0]||'?')+' (CVI)');cad(r[2],(r[0]||'?')+' (PVI)')});
@@ -2987,6 +3043,7 @@ function pdtTabela(){
     +'<td class="ac"><button data-pv="'+r.id+'">Ver</button><button data-pc="'+r.id+'" title="Faz um PDT novo para outra OS com esta informação">Copiar para OS…</button><button data-pw="'+r.id+'">Exportar</button><button class="perigo" data-px="'+r.id+'">Apagar</button></td></tr>').join('')+'</tbody></table>'}
 function pdtLiga(el,o,fim){
   const R=b=>PDTS.find(x=>x.id===b.dataset[Object.keys(b.dataset)[0]]);
+  {const b=el.querySelector('#pksL');if(b)b.onclick=()=>pkLista(o)}
   el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>pdtVer(o,R(b),fim));
   el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>pdtEdita(o,R(b),fim));
   el.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>pdtCopiaPara(o,R(b),fim));
@@ -3013,7 +3070,9 @@ async function criaPDT(o,os,fim,ed,cp){
       $('#pdMod',w.corpo).onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await sb.storage.from('documentos').upload(PDTMOD(),f,{upsert:true,contentType:f.type||'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
         if(r.error){aviso(erroTxt(r.error),true);return}w.fecha();aviso('Modelo guardado.');criaPDT(o,os,fim,ed,cp)};return}
     base=await pdtBaseGet(o.id);
-    if(!ed){esqs=await pdtSinais(o.id);
+    try{await pkLe(true)}catch(e){PKS.mal=true}
+    esqs=await pdtSinais(o.id);
+    if(!ed){
       const f=(DOCCACHE.t||[]).find(x=>x.cat==='os'&&x.os===String(os.numero)&&/\.pdf$/i.test(x.nome));
       if(f){const r=await sb.storage.from('documentos').download(f.path);if(!r.error)oc=osCompleta(await itensPdf(await r.data.arrayBuffer()))}}
   }catch(e){w.corpo.innerHTML='<div class="msg e">'+esc(erroTxt(e))+'</div>';return}
@@ -3030,7 +3089,7 @@ async function criaPDT(o,os,fim,ed,cp){
     const X=pdtOSTrab(oc,nt);
     F={trab:nt,ent:X.ent,ms1:oc.interdicao,ms2:oc.corte,lim,ap:(oc.aparelhos||[]).join('\n'),po:'',pt:oc.protTrans,
       fr:base.frentes||'',te:base.terra||'',pe:base.pessoal||'',ma:base.maquinas||X.ma,sc:base.scpvi||'',co:base.coord||'',ct:X.ct}}
-  const dias=ed?[ed.dados.dia]:diasOS(os);w.fecha();pdtEditor(o,os,fim,ed,F,dias,mod,ed?null:Object.assign(oc||{},{baseMa:!!base.maquinas}),cp)}
+  const dias=ed?[ed.dados.dia]:diasOS(os);w.fecha();pdtEditor(o,os,fim,ed,F,dias,mod,ed?null:Object.assign(oc||{},{baseMa:!!base.maquinas}),cp,esqs)}
 /* o que muda com o trabalho escolhido: entidade executante, chefe dos trabalhos nos contactos e meios ferroviários */
 function pdtOSTrab(oc,n){
   oc=oc||{};const ch=(oc.chefe||[]).filter(c=>!n||String(c.Trb)===String(n)),tr=(oc.trabalhos||[]).find(t=>String(t.n)===String(n));
@@ -3048,11 +3107,15 @@ const PDTCOLS={
   sc:[['Nº',1],['Localização',4],['Resp. colocação',3],['Resp. retirada',3]]};
 const PDTMAX={lim:12,ap:24,fr:6,te:8,pe:8,ma:8,sc:8};
 const pdtLinhas=(txt)=>pdtCampos(txt);
-function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
+function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp,esqs){
   const G={};
   const zip=(a,b)=>{const A=String(a||'').split('\n'),B=String(b||'').split('\n'),n=Math.max(A.length,B.length),r=[];for(let i=0;i<n;i++)r.push([(A[i]||'').trim(),(B[i]||'').trim()]);return r.filter(x=>x[0]||x[1])};
   G.ap=zip(F.ap,F.po);['fr','te','pe','ma','sc'].forEach(k=>G[k]=pdtLinhas(F[k]).map(r=>{const n=PDTCOLS[k].length;while(r.length<n)r.push('');return r.slice(0,n)}));
   G.lim=(F.lim&&F.lim.length?F.lim:[['','','','',''],['','','','','']]).map(r=>r.slice());while(G.lim.length<2)G.lim.push(['','','','','']);
+  /* km dos sinais já conhecidos: num PDT novo ou copiado preenche os que estão vazios */
+  const pkK=l=>pkSabe(l[0],l[2],l[3],esqs,ed?ed.id:null),pkIni=new Set(ed?G.lim.map(l=>l.join('|')):[]);
+  const pkEnche=l=>{if(String(l[4]||'').trim()&&!l.auto)return;const k=pkK(l),n=k?k.pk:'';if(l.auto||n){l[4]=n;l.auto=!!n}};
+  if(!ed)G.lim.forEach(l=>{pkEnche(l);if(!l.auto&&l[4]&&!cp){const k=pkK(l);if(k&&k.pk===pkVal(l[4]))l.auto=true}});
   const T={trab:F.trab||'',ent:F.ent||'',ms1:F.ms1||'',ms2:F.ms2||'',pt:F.pt||'',co:F.co||'',ct:F.ct||'',per:ed?(ed.dados.dia.p||[]).join(' ; '):''};
   const sug={};['pe','te','ma'].forEach(k=>{const s=new Set();PDTS.forEach(r=>pdtLinhas(r.dados.F[k]).forEach(l=>{if(l[0])s.add(l[0]);if(k==='te'&&l[1])s.add(l[1])}));G[k].forEach(l=>{if(l[0])s.add(l[0])});sug[k]=[...s]});
   const sel=new Set(dias.map((d,i)=>i));
@@ -3061,7 +3124,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
   const area=(k,rot,rows)=>'<label>'+rot+'</label><textarea data-t="'+k+'" rows="'+(rows||2)+'">'+esc(T[k])+'</textarea>';
   const grid=(k,rot,dica)=>'<div class="pdG" data-g="'+k+'"></div>';
   ov.innerHTML='<style>#pdtEd .pdS{border:1px solid var(--rule);border-radius:8px;background:var(--sheet);margin:0 0 10px}#pdtEd summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13.5px}#pdtEd .pdB{padding:4px 12px 12px}#pdtEd label{font-size:12px;color:var(--muted);display:block;margin:8px 0 3px}'
-   +'#pdtEd .pdr{display:flex;gap:5px;margin-bottom:5px;align-items:center}#pdtEd .pdr input{padding:6px 8px;font-size:13px;min-width:0}#pdtEd .pdh{display:flex;gap:5px;font-size:11px;color:var(--muted);margin-bottom:2px;padding-right:30px}#pdtEd .pdx{overflow-x:auto}'
+   +'#pdtEd .pdr{display:flex;gap:5px;margin-bottom:5px;align-items:center}#pdtEd .pdr input{padding:6px 8px;font-size:13px;min-width:0}#pdtEd .pdh{display:flex;gap:5px;font-size:11px;color:var(--muted);margin-bottom:2px;padding-right:30px}#pdtEd .pdx{overflow-x:auto}#pdtEd .pkH{font-size:12px;color:var(--muted);margin:-1px 30px 8px 2px}#pdtEd .pkH:empty{display:none}#pdtEd .pkH.am{background:var(--amberbg);color:var(--ink);border-radius:6px;padding:6px 9px}#pdtEd .pkH button{margin:2px 0}'
    +'#pdtEd textarea{font-size:13px}#pdtEd .tb{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule);background:var(--sheet);flex-wrap:wrap}#pdtEd .tb b{font-size:14px}#pdtEd .sp{flex:1}'
    +'#pdtEd .cs{display:grid;grid-template-columns:minmax(400px,46%) 1fr;flex:1;min-height:0}#pdtEd .cf{overflow:auto;padding:12px 14px}#pdtEd .cw{display:flex;flex-direction:column;min-height:0;min-width:0}#pdtEd .cp{overflow:auto;background:#6b6f76;position:relative;flex:1;min-height:0}'
    +'@media(max-width:900px){#pdtEd .cs{grid-template-columns:1fr}#pdtEd .cs[data-m="f"] .cw,#pdtEd .cs[data-m="p"] .cf{display:none}}</style>'
@@ -3074,7 +3137,7 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
         :sec('Dias a gerar','<div>'+(dias.length?dias.map((d,i)=>'<label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px"><input type="checkbox" data-dia="'+i+'" checked> '+d.k+' · '+d.p.join(' e ')+(PDTS.some(x=>String(x.numero_os)===String(os.numero)&&x.dia===isoDia(d.d))?' <span class="hint">(já existe, será substituído)</span>':'')+'</label>').join(''):'<span class="hint">Esta OS não tem períodos.</span>')+'<p class="hint">A pré-visualização mostra o primeiro dia marcado; os dados são iguais para todos.</p></div>',true))
    +sec('Geral','<div style="display:flex;gap:8px"><div style="flex:1"><label>Trabalho nº</label>'+(oc&&(oc.trabalhos||[]).length>1?'<select id="pdTrab">'+oc.trabalhos.map(t=>'<option value="'+esc(t.n)+'"'+(String(t.n)===String(T.trab)?' selected':'')+'>('+esc(t.n)+') '+esc(t.empreiteiro||t.desc)+'</option>').join('')+'</select>':'<input data-t="trab" value="'+esc(T.trab)+'">')+'</div><div style="flex:4"><label>Entidade executante</label><input data-t="ent" value="'+esc(T.ent)+'"></div></div>'+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px"><label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px;margin:0"><input type="checkbox" data-x="ms1"'+(T.ms1?' checked':'')+'> Trabalho ao abrigo das MS (interdição)</label><label class="chk" style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px;margin:0"><input type="checkbox" data-x="ms2"'+(T.ms2?' checked':'')+'> Corte de tensão</label></div><p class="hint" style="margin:4px 0 0">No PDT só vai a cruz. Vêm marcadas da OS.</p>',true)
    +sec('Frentes de trabalho','<div class="pdG" data-g="fr"></div>',true)
-   +sec('Limites de interdição','<div class="pdG" data-g="lim"></div><p class="hint">Os km vêm dos sinais confirmados nos esquemas da obra. Se vierem em branco, escreve-os.</p>',true)
+   +sec('Limites de interdição','<div class="pdG" data-g="lim"></div><p class="hint">Os km dos sinais já usados noutros PDT entram sozinhos. Os que faltarem escreves uma vez e ficam guardados. <button type="button" class="sm" id="pdPks">PK dos sinais…</button></p>',true)
    +sec('Corte de tensão: aparelhos e postes limite','<div class="pdG" data-g="ap"></div>',true)
    +sec('Proteções transversais','<textarea data-t="pt" rows="2">'+esc(T.pt)+'</textarea>',false)
    +sec('Ligações à terra','<div class="pdG" data-g="te"></div>',true)
@@ -3091,14 +3154,25 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
     const el=ov.querySelector('[data-g="'+k+'"]'),cols=k==='lim'?FIX.lim:PDTCOLS[k],fixo=false,dl=sug[k]?'dl_'+k:'';
     const mini=k==='ma'?'min-width:'+(cols.reduce((a,c)=>a+c[1],0)*52)+'px':'';
     el.innerHTML='<div class="pdx"><div style="'+mini+'"><div class="pdh">'+cols.map(c=>'<span style="flex:'+c[1]+'">'+c[0]+'</span>').join('')+'</div>'
-      +G[k].map((r,i)=>'<div class="pdr">'+cols.map((c,j)=>'<input style="flex:'+c[1]+'" data-r="'+i+'" data-c="'+j+'" value="'+esc(r[j]||'')+'"'+(dl&&j===(k==='te'?1:0)?' list="'+dl+'"':'')+'>').join('')+(fixo?'<span style="width:24px"></span>':'<button class="x" data-del="'+i+'" title="Tirar linha">×</button>')+'</div>').join('')+'</div></div>'
+      +G[k].map((r,i)=>'<div class="pdr">'+cols.map((c,j)=>'<input style="flex:'+c[1]+'" data-r="'+i+'" data-c="'+j+'" value="'+esc(r[j]||'')+'"'+(dl&&j===(k==='te'?1:0)?' list="'+dl+'"':'')+'>').join('')+(fixo?'<span style="width:24px"></span>':'<button class="x" data-del="'+i+'" title="Tirar linha">×</button>')+'</div>'+(k==='lim'?'<div class="pkH" data-h="'+i+'"></div>':'')).join('')+'</div></div>'
       +(fixo||G[k].length>=(PDTMAX[k]||9)?'':'<button class="sm" data-add="'+k+'">+ Linha</button>')+(k==='te'||k==='pe'?' <button class="sm" data-imp="'+k+'">Importar de Pessoal…</button>':'');
     const im=el.querySelector('[data-imp]');if(im)im.onclick=()=>importaPessoal(k);
-    el.querySelectorAll('input[data-r]').forEach(inp=>inp.oninput=()=>{G[k][+inp.dataset.r][+inp.dataset.c]=inp.value;agenda()});
+    el.querySelectorAll('input[data-r]').forEach(inp=>inp.oninput=()=>{const l=G[k][+inp.dataset.r];l[+inp.dataset.c]=inp.value;if(k==='lim'){if(+inp.dataset.c===4)l.auto=l.certo=false;pkPinta(+inp.dataset.r)}agenda()});
+    if(k==='lim'){el.querySelectorAll('input[data-r]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.r,c=+inp.dataset.c,l=G.lim[i],ik=el.querySelector('[data-r="'+i+'"][data-c="4"]');if(c===4){const v=pkVal(l[4]);if(v&&v!==l[4]){l[4]=v;ik.value=v;agenda()}}else if(c!==1){pkEnche(l);if(ik.value!==l[4]){ik.value=l[4];agenda()}}pkPinta(i)});G.lim.forEach((l,i)=>pkPinta(i))}
     el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{G[k].splice(+b.dataset.del,1);if(k==='lim')while(G.lim.length<2)G.lim.push(['','','','','']);desenhaG(k);agenda()});
     const a=el.querySelector('[data-add]');if(a)a.onclick=()=>{G[k].push(cols.map(()=>''));desenhaG(k);agenda();const ins=el.querySelectorAll('.pdr:last-of-type input');if(ins[0])ins[0].focus()};
     /* Enter na última célula acrescenta linha */
     el.querySelectorAll('input[data-r]').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'&&+inp.dataset.r===G[k].length-1&&+inp.dataset.c===cols.length-1&&!fixo&&G[k].length<(PDTMAX[k]||9)){e.preventDefault();G[k].push(cols.map(()=>''));desenhaG(k);agenda();const ins=el.querySelectorAll('.pdr:last-of-type input');if(ins[0])ins[0].focus()}})}
+  /* por baixo de cada limite: de onde veio o km, ou os valores à escolha */
+  function pkPinta(i){const h=ov.querySelector('.pkH[data-h="'+i+'"]'),l=G.lim[i];if(!h||!l)return;const k=pkK(l),v=pkVal(l[4]),bt=(pk,t)=>'<button type="button" class="sm" data-usa="'+esc(pk)+'"><b class="mono">'+esc(pk)+'</b>'+(t?' · '+esc(t):'')+'</button>',de=k&&(k.fonte==='certo'?'dado como certo a '+pkDm(k.d):k.fonte==='esquema'?'confirmado no esquema':k.V[0]?'usado em '+pkN(k.V[0].n)+', último a '+pkDm(k.V[0].ult):'');
+    let t='',c='';if(PKS.mal&&!k)t='';else if(!k)t=pkSin(l[3]).length&&pkEst(l[0])&&!String(l[4]).trim()?'Sinal novo: escreve o km uma vez e fica guardado.':'';
+    else if(k.fonte==='varios'){const e=k.V.find(x=>x.pk===v);if(l.certo||(e&&ed&&pkIni.has(l.join('|'))))t=l.certo?'Fica como o PK certo deste sinal ao guardares.':'usado em '+pkN(e.n);else{c='am';t=(v?'Há PK diferentes nos PDT. Qual é o certo?':'Este sinal tem PK diferentes nos PDT. Qual é o certo?')+' '+k.V.map(x=>bt(x.pk,pkN(x.n)+', OS '+x.os.slice(0,2).join(', '))).join(' ')}}
+    else if(v===k.pk)t='km '+de;else if(!String(l[4]).trim())t='Conhecido: '+bt(k.pk,de);else{c='am';t='O habitual é '+bt(k.pk,de)}
+    h.className='pkH '+c;h.innerHTML=t;h.querySelectorAll('[data-usa]').forEach(b=>b.onclick=()=>{l[4]=b.dataset.usa;l.auto=false;l.certo=k.fonte==='varios';ov.querySelector('[data-g="lim"] [data-r="'+i+'"][data-c="4"]').value=l[4];sujo=true;pkPinta(i);agenda()})}
+  /* ao guardar: o km escrito é diferente do habitual? */
+  async function pkConfere(){const D=[],C=[];G.lim.forEach((l,i)=>{const v=pkVal(l[4]),k=pkK(l);if(!v||!k||!pkSin(l[3]).length)return;if(ed&&pkIni.has(l.join('|'))&&!l.certo)return;const x={est:l[0],via:l[2],sin:l[3],pk:v};if(l.certo){C.push(x);return}if(k.pk===v)return;
+      const V=k.V.map(y=>({pk:y.pk,t:'em '+pkN(y.n)+', último a '+pkDm(y.ult)}));if(k.pk&&!V.some(y=>y.pk===k.pk))V.unshift({pk:k.pk,t:k.fonte==='esquema'?'confirmado no esquema':'dado como certo'});D.push({i,est:l[0],via:l[2],sin:l[3],novo:v,V})});
+    if(D.length){const r=await pkPergunta(D);if(!r)return null;D.forEach((d,j)=>{G.lim[d.i][4]=r[j];C.push({est:d.est,via:d.via,sin:d.sin,pk:r[j]})});desenhaG('lim')}return C}
   /* importar pessoas e certificados da Somafel Catenária (Pessoal) */
   const curto=n=>{const t=String(n||'').trim().split(/\s+/);return t.length>2?t[0]+' '+t[t.length-1]:t.join(' ')};
   async function importaPessoal(k){
@@ -3448,20 +3522,21 @@ function pdtEditor(o,os,fim,ed,F,dias,mod,oc,cp){
   const tec=e=>{if(e.key==='Escape'&&!document.querySelector('.ov'))pedeFechar()};document.addEventListener('keydown',tec);
   let sujo=false;ov.addEventListener('input',()=>{sujo=true});
   const pedeFechar=async()=>{if(!sujo||await confirmar('Fechar sem guardar as alterações?','Fechar'))fecha()};
-  $('#pdX',ov).onclick=pedeFechar;
+  $('#pdX',ov).onclick=pedeFechar;$('#pdPks',ov).onclick=()=>pkLista(o);
   const doc1=async()=>pdtDocx(mod,pdtDeForm(os.numero,os.semana||(ed&&ed.dados.sem)||'',F2(),diaAtual()));
   const nome=()=>pdtNome({numero_os:os.numero,dados:{F:F2(),dia:diaAtual()}});
   $('#pdExp',ov).onclick=()=>pdtExportaDlg(nome,doc1,axPng,pdtAvisos(F2(),diaAtual()));
   $('#pdOk',ov).onclick=async()=>{
     const escolhidos=ed?[ed.dados.dia]:[...sel].sort((a,b)=>a-b).map(i=>dias[i]);if(!escolhidos.length){aviso('Escolhe pelo menos um dia.',true);return}
-    const f2=F2(),ja=ed?[]:escolhidos.filter(d=>PDTS.some(x=>String(x.numero_os)===String(os.numero)&&x.dia===isoDia(d.d)));
+    const pkC=await pkConfere();if(!pkC)return;const f2=F2(),ja=ed?[]:escolhidos.filter(d=>PDTS.some(x=>String(x.numero_os)===String(os.numero)&&x.dia===isoDia(d.d)));
     if(ja.length&&!await confirmar('Já existe PDT de '+ja.map(d=>d.k).join(', ')+'. Substituir pelo que está no formulário?','Substituir'))return;
     $('#pdOk',ov).disabled=true;
     try{
-      try{await ok(sb.from('pdt_base').upsert({obra_id:o.id,dados:{linha:f2.lim[0][1]||'',trabalho:f2.trab,frentes:f2.fr,terra:f2.te,pessoal:f2.pe,maquinas:f2.ma,scpvi:f2.sc,coord:f2.co},atualizado_em:new Date().toISOString()}))}catch(e){}
+      try{const b0=await ok(sb.from('pdt_base').select('dados').eq('obra_id',o.id));await ok(sb.from('pdt_base').upsert({obra_id:o.id,dados:{sinais:((b0[0]||{}).dados||{}).sinais||[],linha:f2.lim[0][1]||'',trabalho:f2.trab,frentes:f2.fr,terra:f2.te,pessoal:f2.pe,maquinas:f2.ma,scpvi:f2.sc,coord:f2.co},atualizado_em:new Date().toISOString()}))}catch(e){}
       const agora=new Date().toISOString();
       if(ed){const p=diaAtual();await ok(sb.from('pdts').update({dados:{F:f2,dia:{k:p.k,p:p.p},sem:ed.dados.sem,annex:axSave()},atualizado_em:agora}).eq('id',ed.id))}
       else await ok(sb.from('pdts').upsert(escolhidos.map(d=>({obra_id:o.id,numero_os:String(os.numero),dia:isoDia(d.d),dados:{F:f2,dia:{k:d.k,p:d.p},sem:os.semana||'',annex:axSave()},atualizado_em:agora})),{onConflict:'obra_id,numero_os,dia'}));
+      PKS.t=0;if(pkC.length)try{await pkGrava(o.id,pkC)}catch(e){aviso('O PDT ficou guardado, mas o PK do sinal não: '+erroTxt(e),true)}
       aviso(ed?'PDT guardado.':escolhidos.length+' PDT criado'+(escolhidos.length===1?'':'s')+'.');sujo=false;fecha();DOCCAT='pdt';fim&&fim()
     }catch(e){aviso(erroTxt(e),true);$('#pdOk',ov).disabled=false}}}
 

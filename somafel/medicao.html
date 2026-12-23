@@ -1224,7 +1224,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
 <div id="toast" role="status"></div>
 
 <script src="xlsx.full.min.js"></script>
-<script src="caderno.js?v=20261223e"></script>
+<script src="caderno.js?v=20261223f"></script>
 <script>const DB = {"d":[],"p":[],"m":[]}</script>
 <script>let DWMAP = {}</script>
 <script>
@@ -6834,7 +6834,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223e').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223f').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
