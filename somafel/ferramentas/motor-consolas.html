@@ -1699,6 +1699,7 @@ function montar(c){
   else e.braco=BR[c.braco];
   if(!e.antivento&&e.montagem!=='sobrelevado'&&M.REG_BRACOS[c.braco]){ var rg=M.REG_BRACOS[c.braco], lv=num(c.lbr); if(lv===null||isNaN(lv)) lv=rg[1]; e.braco=M.bracoReg(c.braco,lv);
     if(lv<rg[0]-1e-9||lv>rg[1]+1e-9) av.push('Braço regulável '+BR[c.braco].nome+': L = '+fmt(lv,3)+' m fica fora do intervalo do desenho ('+fmt(rg[0],3)+' a '+fmt(rg[1],3)+' m); usado '+fmt(e.braco.bx,3)+' m.'); }
+  if(e.montagem!=='sobrelevado'&&num(c.bsup)>0.1){ var bs=num(c.bsup), hA=e.braco.by-e.braco.bf; e.braco=Object.assign({},e.braco,{by:bs,bf:bs-hA}); } /* suporte regulável do braço (EC-113 Mont. II, E-7199, C-11381): a cota B é a do caderno */
   if(e.montagem==='compressao') av.push('Montagem à compressão: a geometria não foi comparada com nenhum caderno e o antibalançante usa o modelo da 007 (conservador). Confirmar antes de usar.');
   var P=num(c.P),S=num(c.S),C=num(c.C), cargas=null;
   if(P!==null&&S!==null&&C!==null&&!isNaN(P)&&!isNaN(S)&&!isNaN(C)) { cargas={P:P*10,S:S*10,C:C*10}; if(cgr&&cgr.ok&&cgr.r.vento) cargas.vento={S:cgr.r.vento.S*10,C:cgr.r.vento.C*10}; }
@@ -2813,6 +2814,7 @@ function folhasConsolas(todas){
   store.ativo=keep; paraForm(ativo()); atualizar(); return out;
 }
 function verifCaso(cs){
+  if(cs.lcs&&!cs.poste) return {estado:'fora',erro:'abertura reduzida',n:0,nok:[],poste:null,cortes:{}};
   if(cs.soPoste){ var cp=Object.assign({},BASE,cs,{id:'__v',auto:false}), pp0=postePj(cp,cs.poste); return {estado:pp0.estado,erro:pp0.erro||'',n:pp0.n||0,nok:pp0.nok||[],poste:pp0,cortes:{}}; }
   var c=Object.assign({},BASE,cs,{id:'__v',auto:false}), q=montar(c);
   c.irmas=(cs.irmas||[]).map(function(x,i){ return Object.assign({},BASE,x,{id:'__i'+i,auto:false}); });
@@ -2850,7 +2852,7 @@ function postePj(c,d){
   else out.macicoErro=(m&&m.erro)||'sem maciço nas tabelas';
   try{ out.svg=posteSvg(usa); out.planta=plantaSvg(usa); }catch(err){}
   var alt=num(d.alt); if(alt!=null&&!isNaN(alt)&&res.Hmin+res.enc-alt>0.05) out.aviso='poste de '+fmt(alt,2)+' m: o mínimo para a fixação mais alta é '+fmt(res.Hmin+res.enc,2)+' m';
-  out.cf=Math.round(res.ver.ftp*100/3)*3; out.ftp=Math.round(res.ver.ftp*1000)/10; out.esp=res.ver.esp;
+  out.cf=(Math.round(res.ver.ftp*100/3)*3)||0; out.ftp=Math.round(res.ver.ftp*1000)/10; out.esp=res.ver.esp;
   if(usa.eq){ out.eqL=usa.eq.L; out.eqFora=usa.eq.fora; out.espia=usa.eq.espia; if(out.espia&&out.espia.ok===false) out.nok.push({desc:'Espia '+out.espia.tem+' curta para a força amarrada',valor:out.espia.T+' kgf',lim:'≤ '+out.espia.cap+' kgf'}); }
   if(!res.pOk) out.nok.push({desc:'Perfil não verifica (cálculo do poste)',valor:'—',lim:'—'});
   if(out.nok.length) out.estado='nok';

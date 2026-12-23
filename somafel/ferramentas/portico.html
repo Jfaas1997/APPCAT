@@ -157,12 +157,14 @@ html.embebida .marca{display:none}
   body{background:#fff;padding:0}.rail,.acoes,.ferr{display:none!important}.layout{display:block}
   .folha svg{min-width:0}.el,.estado{break-inside:avoid}
 }
+#cad select{width:auto;flex:0 1 auto}#cad{background:var(--sheet);border:1px solid var(--rule);border-left:4px solid var(--brand);border-radius:var(--r);padding:10px 14px;margin-bottom:12px}#cad .nota{margin:4px 0}.cadL{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cadL #cad-x{margin-left:auto}.cadA{color:var(--amber)}
 </style>
 <div class="wrap">
   <div class="bar">
     <div class="marca"><b>Pórticos flexíveis</b><span>GR.IT.CAT.001 §11 · postes, funicular, transversais e maciços</span></div>
     <div class="acoes">
       <select id="exemplo" aria-label="Exemplos"><option value="">Exemplos…</option><option value="0">2 catenárias · vão 14 m</option><option value="1">3 catenárias · vão 20 m</option><option value="2">1 catenária · vão 9 m</option><option value="3">Poste intermédio · 2 vãos de 14 m</option><option value="4">Poste intermédio · vãos de 16 e 12 m</option></select>
+      <button class="btn" id="b-cad">Ler caderno…</button><input type="file" id="cad-f" accept=".pdf,application/pdf" multiple hidden>
       <button class="btn" id="b-repor">Repor</button>
       <button class="btn" id="b-svg">Guardar alçado (SVG)</button>
       <button class="btn p" id="b-print">Imprimir</button>
@@ -171,6 +173,7 @@ html.embebida .marca{display:none}
   <div class="layout">
     <aside class="rail" id="rail" aria-label="Dados do pórtico"></aside>
     <main id="saida">
+      <div id="cad" hidden></div>
       <div id="estado"></div>
       <div class="folha">
         <div class="ferr">
@@ -484,7 +487,7 @@ html.embebida .marca{display:none}
     hFC: 5.50, dFCTI: 0.30, NivE: 0.85, NivD: 0.85, dtp: 0.15, enc0: 1.30,
     alturas: [9, 10, 11, 12, 13, 14, 15, 16], macico: 'Ipe',
     ni: 2, iso: '5t', t0: 200, pressao: 75,
-    fams: ['HEA', 'HEB'], perfil: 'auto', hebNorma: false,
+    fams: ['HEA', 'HEB'], perfil: 'auto', perfilD: '', HE: null, HD: null, encE: null, encD: null, dtpD: null, hebNorma: false,
     caboTransMin: 'Bz50', caboFunMin: 'Bz65', flechaPct: 10};
 
   function caboPara(Nkgf, minimo) {
@@ -532,11 +535,11 @@ html.embebida .marca{display:none}
         if (mont === 'B' || mont === 'C') w += I.ni * wiso * (mont === 'C' ? 3 : 2) / n;
         return w * G;
       });
-      const encF = I.encForce || [null, null], hF = I.Hforce || [null, null];
+      const encF = I.encForce || [I.encE, I.encD], hF = I.Hforce || [I.HE, I.HD], dt = [I.dtp, I.dtpD != null ? I.dtpD : I.dtp];
       enc = [encF[0] != null ? encF[0] : I.enc0, encF[1] != null ? encF[1] : I.enc0];
       const nivs = [I.NivE, I.NivD];
       for (let it = 0; it < 8; it++) {
-        h = [0, 1].map(k => enc[k] + nivs[k] + H1r + e + Q + I.dtp);
+        h = [0, 1].map(k => enc[k] + nivs[k] + H1r + e + Q + dt[k]);
         Hmin = h.map(v => v + I.flechaPct / 100 * L);
         H = Hmin.map((v, k) => hF[k] != null ? hF[k] : normaliza(v, I.alturas));
         if (H.indexOf(null) >= 0) return {erro: 'A altura mínima ' + Math.max.apply(null, Hmin).toFixed(2) + ' m excede as alturas normalizadas disponíveis.'};
@@ -576,7 +579,7 @@ html.embebida .marca{display:none}
     const IE1 = c1 >= 0 ? I1 : t0, ID1 = c1 >= 0 ? t0 : I1;
     const out = [];
     for (let k = 0; k < 2; k++) {
-      const H7 = H[k] - enc[k], H1 = nivs[k] + H1r, H2 = H1 + e, H3 = H7 - I.dtp, R1 = fun.R1;
+      const H7 = H[k] - enc[k], H1 = nivs[k] + H1r, H2 = H1 + e, H3 = H7 - (k && I.dtpD != null ? I.dtpD : I.dtp), R1 = fun.R1;
       const Sx = k === 0 ? SE1 : SD1, Ix = k === 0 ? IE1 : ID1, V = k === 0 ? fun.VE : fun.VD;
       const W = {W1: V, W2: R1 * H3 + Sx * H2 + Ix * H1, W4: S3 * H2 + I3 * H1, W5: R4 * H3 + S4 * H2 + I4 * H1,
         W6: phi(H3, H7, R1) + phi(H2, H7, Sx) + phi(H1, H7, Ix),
@@ -586,6 +589,11 @@ html.embebida .marca{display:none}
     }
     const cand = I.perfil === 'auto' ? listaPerfis(I.fams, I.hebNorma) : [perfil(I.perfil, I.hebNorma)];
     let esc = null;
+    // perfis diferentes nos dois postes (caderno)
+    if (I.perfil !== 'auto' && I.perfilD && I.perfilD !== I.perfil) {
+      [cand[0], perfil(I.perfilD, I.hebNorma)].forEach((p, k) => { out[k].perfil = p; out[k].ver = verificaPoste(p, out[k].H7, out[k].W, qv); out[k].Mp = Math.abs(out[k].W.W2); out[k].Mw = out[k].ver.Mvperp; out[k].macico = escolheMacico(I.macico, out[k].Mp, out[k].Mw); });
+      return out;
+    }
     for (const p of cand) {
       const vs = [0, 1].map(k => verificaPoste(p, out[k].H7, out[k].W, qv));
       if (vs[0].ok && vs[1].ok) { esc = [p, vs]; break; }
@@ -602,7 +610,7 @@ html.embebida .marca{display:none}
   // ---------- Pórtico com poste intermédio (§11.2; IT.CAT.041 §12.6)
   const INTER_DEFAULT = {L2: 14.0, cats2: [{x: 3.5, vao: 54, c1: 0, s1: 0, PE: 0}, {x: 10.5, vao: 54, c1: 0, s1: 0, PE: 0}], NivM: 0.85, macicoM: 'Npe'};
   function calculaInter(inp) {
-    const I = Object.assign({}, DEFAULT, INTER_DEFAULT, inp);
+    const I = Object.assign({}, DEFAULT, INTER_DEFAULT, inp, {perfilD: '', HE: null, HD: null, encE: null, encD: null, dtpD: null});
     const e = I.e != null ? I.e : E_TS_TI[I.montagem][I.zt];
     const Q = I.Q != null ? I.Q : QTab(I.variante, I.montagem, I.zt, I.funic, I.pend);
     if (Q == null) return {erro: 'A Tabela 9 não tem valor de Q para esta combinação; indique o pêndulo manualmente.'};
@@ -691,9 +699,10 @@ const CAMPOS = [
     ['Q', 'Pêndulo Q (tabela)', 'm', 'opc'], ['e', 'TI–TS (tabela)', 'm', 'opc']]],
   ['Cotas de montagem', [
     ['hFC', 'Altura do FC', 'm'], ['dFCTI', 'Distância FC–TI', 'm'], ['NivE', 'Nivelamento E', 'm'], ['NivD', 'Nivelamento D', 'm'],
-    ['dtp', 'Funicular–topo (dtp)', 'm'], ['flechaPct', 'Flecha mínima', '%'], ['enc0', 'Encastramento arbitrado', 'm']]],
+    ['dtp', 'Funicular–topo (dtp)', 'm'], ['flechaPct', 'Flecha mínima', '%'], ['enc0', 'Encastramento arbitrado', 'm'], ['dtpD', 'Funicular–topo no poste D', 'm', 'ext', '= E']]],
   ['Postes e maciços', [
-    ['alturas', 'Alturas normalizadas', 'm', 'lista'], ['perfil', 'Perfil', null], ['macico', 'Maciço dos postes E e D', null]]],
+    ['alturas', 'Alturas normalizadas', 'm', 'lista'], ['perfil', 'Perfil', null], ['perfilD', 'Perfil do poste D', null, 'ext'],
+    ['HE', 'Altura do poste E', 'm', 'ext', 'auto'], ['HD', 'Altura do poste D', 'm', 'ext', 'auto'], ['encE', 'Encastramento E', 'm', 'ext', 'do maciço'], ['encD', 'Encastramento D', 'm', 'ext', 'do maciço'], ['macico', 'Maciço dos postes E e D', null]]],
   ['Cargas e cabos', [
     ['t0', 'Tensão de montagem t0', 'kgf'], ['ni', 'Isol. intermédios', 'un'], ['iso', 'Isolador', [['5t','5 t'],['9t','9 t']]],
     ['pressao', 'Pressão do vento', [['75','75 daN/m²'],['90','90 daN/m²']]], ['caboTransMin', 'Cabo mín. transversais', [['Bz50','Bz50'],['Bz65','Bz65'],['Bz95','Bz95']]],
@@ -706,7 +715,7 @@ function construirRail() {
     h += '<fieldset><legend>' + tit + '</legend>';
     for (const c of campos) {
       const [k, lab, u, modo] = c;
-      const cls = modo === 'int' ? ' data-int="1"' : '';
+      const cls = modo === 'int' ? ' data-int="1"' : modo === 'ext' ? ' data-ext="1"' : '';
       if (u === 'chk') {
         h += '<label class="chk"><input type="checkbox" id="c-inter"> ' + lab + '</label>';
       } else if (k === 'perfil') {
@@ -715,6 +724,8 @@ function construirRail() {
           nomes.map(n => '<option>' + n + '</option>').join('') + '</select></div>';
         h += '<div class="chk"><input type="checkbox" id="c-hea" checked> <label for="c-hea">HEA</label> <input type="checkbox" id="c-heb" checked> <label for="c-heb">HEB</label></div>';
         h += '<label class="chk"><input type="checkbox" id="c-hebn"> Usar o Ix da Tabela 13 nos HEB (tem erro)</label>';
+      } else if (k === 'perfilD') {
+        h += '<div class="f s"' + cls + '><label for="i-perfilD">' + lab + '</label><select id="i-perfilD" data-k="perfilD"><option value="">Igual ao E</option>' + P.listaPerfis(['HEA','HEB'], S.hebNorma).map(p => '<option>' + p.nome + '</option>').join('') + '</select></div>';
       } else if (k === 'macico' || k === 'macicoM') {
         const lista = k === 'macico' ? MAC_E : MAC_M;
         h += '<div class="f s"' + cls + '><label for="i-' + k + '">' + lab + '</label><select id="i-' + k + '" data-k="' + k + '">' +
@@ -725,7 +736,7 @@ function construirRail() {
           op.map(o => '<option value="' + o[0] + '">' + esc(o[1]) + '</option>').join('') + '</select></div>';
       } else {
         h += '<div class="f"' + cls + '><label for="i-' + k + '">' + lab + '</label><input type="text" inputmode="decimal" id="i-' + k + '" data-k="' + k + '"' +
-          (modo === 'lista' ? ' data-lista="1"' : '') + (modo === 'opc' ? ' data-opc="1" placeholder="tabela"' : '') + '><span class="u">' + u + '</span></div>';
+          (modo === 'lista' ? ' data-lista="1"' : '') + (modo === 'opc' ? ' data-opc="1" placeholder="tabela"' : modo === 'ext' ? ' data-opc="1" placeholder="' + c[4] + '"' : '') + '><span class="u">' + u + '</span></div>';
       }
     }
     h += '</fieldset>';
@@ -746,6 +757,7 @@ function pintarCats() {
 }
 function mostrarInter() {
   document.querySelectorAll('#rail [data-int]').forEach(el => { el.hidden = !S.inter; });
+  document.querySelectorAll('#rail [data-ext]').forEach(el => { el.hidden = !!S.inter; });
   $('lg-c1').textContent = S.inter ? 'Catenárias do vão 1 (E–M)' : 'Catenárias suspensas';
 }
 function preencherRail() {
@@ -825,7 +837,7 @@ function render() {
   });
   const Hs = r.inter ? r.H : r.H;
   $('estado').innerHTML = '<div class="estado ' + (ok ? 'ok' : 'nok') + '"><div class="sinal">' + (ok ? '✓' : '✕') + '</div><div class="txt"><h2>' +
-    (ok ? 'Os postes verificam' : 'Os postes não verificam') + '</h2><p>' + (ok ? 'Perfil ' + nomes + ', altura ' + Hs.map(h => fm(h, 0)).join(' / ') + ' m.' :
+    (ok ? 'Os postes verificam' : 'Os postes não verificam') + '</h2><p>' + (ok ? 'Perfil ' + nomes + ', altura ' + Hs.map(h => fm(h, Math.abs(h - Math.round(h)) < .001 ? 0 : 2)).join(' / ') + ' m.' :
       esc(falhas.join(' · ')) + (S.perfil !== 'auto' ? '. Escolha “Automático” para o programa propor o perfil.' : '. Nenhum perfil da lista chegou; ajuste a altura, os cabos ou as forças.')) +
     '</p></div><div class="kp"><b>' + fm(u * 100, 0) + ' %</b><small>utilização máxima</small></div>' +
     '<div class="kp"><b>' + nomes + '</b><small>perfil</small></div></div>';
@@ -1089,7 +1101,7 @@ function cotas(R_, c) {
     const lado = k === 0 ? -1 : 1, xe = X(xp[k]) + lado * Math.max(wp(k) * s / 2, 4);
     const p = post[k], gr = foot[k], top = zTop[k], zb = gr - enc[k];
     o += cadeia(xe + lado * 36, [{z1: zb, z2: gr, t: 'Enc ' + fm(enc[k])}, {z1: gr, z2: gr + p.H1, t: 'H1 ' + fm(p.H1)}, {z1: gr + p.H1, z2: gr + p.H2, t: 'e ' + fm(I.e != null ? I.e : R_.e)},
-      {z1: gr + p.H2, z2: gr + p.H3, t: 'F+Q ' + fm(p.H3 - p.H2)}, {z1: gr + p.H3, z2: top, t: 'dtp ' + fm(I.dtp)}], lado, xe);
+      {z1: gr + p.H2, z2: gr + p.H3, t: 'F+Q ' + fm(p.H3 - p.H2)}, {z1: gr + p.H3, z2: top, t: 'dtp ' + fm(k && !R_.inter && I.dtpD != null ? I.dtpD : I.dtp)}], lado, xe);
     o += cadeia(xe + lado * 112, [{z1: gr, z2: top, t: 'H7 ' + fm(p.H7)}], lado, xe);
     o += cadeia(xe + lado * 160, [{z1: zb, z2: top, t: 'H ' + fm(p.H, 1)}], lado, xe);
     const xn = X(xp[k]) - lado * (Math.max(wp(k) * s / 2, 4) + 22);
@@ -1163,7 +1175,7 @@ function ligarArrasto() {
 /* ---------- botões ---------- */
 function ligarBotoes() {
   $('b-print').onclick = () => window.print();
-  $('b-repor').onclick = () => { S = clone(BASE); preencherRail(); calcular(); };
+  $('b-repor').onclick = () => { CAD.l = []; CAD.i = -1; $('cad').hidden = true; S = clone(BASE); preencherRail(); calcular(); };
   $('exemplo').onchange = ev => { const v = ev.target.value; if (v === '') return; S = Object.assign(clone(BASE), clone(EXEMPLOS[+v])); preencherRail(); calcular(); ev.target.value = ''; };
   $('b-forcas').onclick = ev => { S.forcas = !S.forcas; ev.currentTarget.classList.toggle('on', S.forcas); ev.currentTarget.setAttribute('aria-pressed', S.forcas); calcular(); };
   $('b-cotas').onclick = ev => { S.cotas = !S.cotas; ev.currentTarget.classList.toggle('on', S.cotas); ev.currentTarget.setAttribute('aria-pressed', S.cotas); calcular(); };
@@ -1181,6 +1193,83 @@ function ligarBotoes() {
   };
   $('b-forcas').classList.toggle('on', !!S.forcas); $('b-cotas').classList.toggle('on', !!S.cotas);
 }
+/* leitor de folhas de pórtico flexível (IDOM): cotas em texto; perfis e cabos desenhados a traço */
+const PF=(function(){
+const LET={"0":[[[0.23,1],[0.11,0.96],[0.03,0.81],[0,0.58],[0,0.43],[0.03,0.19],[0.11,0.05],[0.23,0],[0.31,0],[0.42,0.05],[0.49,0.19],[0.53,0.43],[0.53,0.58],[0.49,0.81],[0.42,0.96],[0.31,1],[0.23,1]]],"1":[[[0,0.81],[0.08,0.86],[0.19,1],[0.19,0]]],"2":[[[0.03,0.76],[0.03,0.81],[0.08,0.91],[0.11,0.96],[0.19,1],[0.34,1],[0.42,0.96],[0.46,0.91],[0.49,0.81],[0.49,0.72],[0.46,0.62],[0.38,0.48],[0,0],[0.53,0]]],"3":[[[0.08,1],[0.49,1],[0.26,0.62],[0.38,0.62],[0.46,0.58],[0.49,0.53],[0.53,0.38],[0.53,0.29],[0.49,0.14],[0.42,0.05],[0.31,0],[0.19,0],[0.08,0.05],[0.03,0.1],[0,0.19]]],"4":[[[0.4,0],[0.4,1],[0,0.33],[0.6,0.33]]],"5":[[[0.48,1],[0.08,1],[0.04,0.57],[0.08,0.62],[0.2,0.66],[0.32,0.66],[0.44,0.62],[0.53,0.52],[0.57,0.38],[0.57,0.28],[0.53,0.14],[0.44,0.04],[0.32,0],[0.2,0],[0.08,0.04],[0.04,0.09],[0,0.19]]],"6":[[[0.48,0.86],[0.45,0.95],[0.32,1],[0.25,1],[0.12,0.95],[0.04,0.81],[0,0.57],[0,0.33],[0.04,0.14],[0.12,0.04],[0.25,0],[0.28,0],[0.41,0.04],[0.48,0.14],[0.53,0.28],[0.53,0.33],[0.48,0.47],[0.41,0.57],[0.28,0.62],[0.25,0.62],[0.12,0.57],[0.04,0.47],[0,0.33]]],"7":[[[0.15,0],[0.53,1],[0,1]]],"8":[[[0.2,1],[0.08,0.95],[0.04,0.86],[0.04,0.76],[0.08,0.66],[0.16,0.62],[0.32,0.57],[0.44,0.52],[0.53,0.42],[0.57,0.33],[0.57,0.19],[0.53,0.09],[0.48,0.04],[0.36,0],[0.2,0],[0.08,0.04],[0.04,0.09],[0,0.19],[0,0.33],[0.04,0.42],[0.12,0.52],[0.24,0.57],[0.41,0.62],[0.48,0.66],[0.53,0.76],[0.53,0.86],[0.48,0.95],[0.36,1],[0.2,1]]],"9":[[[0.53,0.66],[0.49,0.52],[0.4,0.43],[0.29,0.38],[0.24,0.38],[0.13,0.43],[0.04,0.52],[0,0.66],[0,0.71],[0.04,0.86],[0.13,0.95],[0.24,1],[0.29,1],[0.4,0.95],[0.49,0.86],[0.53,0.66],[0.53,0.43],[0.49,0.19],[0.4,0.05],[0.29,0],[0.2,0],[0.08,0.05],[0.04,0.14]]],"H":[[[0,1],[0,0]],[[0,0.53],[0.53,0.53]],[[0.53,1],[0.53,0]]],"E":[[[0,0],[0,1],[0.5,1]],[[0,0.53],[0.31,0.53]],[[0,0],[0.5,0]]],"B":[[[0.34,0.53],[0.46,0.48],[0.49,0.43],[0.53,0.34],[0.53,0.19],[0.49,0.1],[0.46,0.05],[0.34,0],[0,0],[0,1],[0.34,1],[0.46,0.96],[0.49,0.91],[0.53,0.81],[0.53,0.72],[0.49,0.62],[0.46,0.58],[0.34,0.53],[0,0.53]]],"-":[[[0,0.43],[0.69,0.43]]],"/":[[[0.69,1.19],[0,-0.33]]],".":[[[0.04,0.1],[0,0.05],[0.04,0],[0.08,0.05],[0.04,0.1]]],"P":[[[0,0],[0,1],[0.35,1],[0.46,0.96],[0.5,0.91],[0.53,0.81],[0.53,0.67],[0.5,0.58],[0.46,0.53],[0.35,0.48],[0,0.48]]],"N":[[[0,0],[0,1],[0.53,0],[0.53,1]]],"T":[[[0,1],[0.53,1]],[[0.27,1],[0.27,0]]],"(":[[[0.27,1.19],[0.19,1.1],[0.12,0.96],[0.04,0.76],[0,0.53],[0,0.34],[0.04,0.1],[0.12,-0.09],[0.19,-0.24],[0.27,-0.33]]],"s":[[[0.42,0.53],[0.38,0.62],[0.26,0.67],[0.15,0.67],[0.03,0.62],[0,0.53],[0.03,0.43],[0.11,0.38],[0.31,0.34],[0.38,0.29],[0.42,0.19],[0.42,0.14],[0.38,0.05],[0.26,0],[0.15,0],[0.03,0.05],[0,0.14]]],"e":[[[0,0.38],[0.46,0.38],[0.46,0.48],[0.42,0.58],[0.38,0.62],[0.31,0.67],[0.19,0.67],[0.11,0.62],[0.03,0.53],[0,0.38],[0,0.29],[0.04,0.14],[0.12,0.05],[0.19,0],[0.31,0],[0.38,0.05],[0.46,0.14]]],"m":[[[0,0.67],[0,0]],[[0,0.48],[0.12,0.62],[0.19,0.67],[0.31,0.67],[0.38,0.62],[0.42,0.48],[0.42,0]],[[0.42,0.48],[0.53,0.62],[0.61,0.67],[0.73,0.67],[0.81,0.62],[0.84,0.48],[0.84,0]]],"f":[[[0,0.67],[0.26,0.67]],[[0.31,1],[0.23,1],[0.15,0.96],[0.11,0.81],[0.11,0]]],"u":[[[0,0.67],[0,0.19],[0.03,0.05],[0.11,0],[0.23,0],[0.31,0.05],[0.42,0.19]],[[0.42,0.67],[0.42,0]]],"r":[[[0,0.67],[0,0]],[[0,0.38],[0.04,0.53],[0.12,0.62],[0.19,0.67],[0.31,0.67]]],"o":[[[0.19,0.67],[0.12,0.62],[0.04,0.53],[0,0.38],[0,0.29],[0.04,0.14],[0.12,0.05],[0.19,0],[0.31,0],[0.38,0.05],[0.46,0.14],[0.5,0.29],[0.5,0.38],[0.46,0.53],[0.38,0.62],[0.31,0.67],[0.19,0.67]]],")":[[[0,1.19],[0.08,1.1],[0.15,0.96],[0.23,0.76],[0.26,0.53],[0.26,0.34],[0.23,0.1],[0.15,-0.09],[0.08,-0.24],[0,-0.33]]],"F":[[[0,0],[0,1],[0.53,1]],[[0,0.52],[0.32,0.52]]],"n":[[[0,0.66],[0,0]],[[0,0.47],[0.12,0.62],[0.2,0.66],[0.32,0.66],[0.41,0.62],[0.45,0.47],[0.45,0]]],"z":[[[0.45,0],[0,0],[0.45,0.66],[0,0.66]]],"=":[[[0,0.57],[0.73,0.57]],[[0,0.28],[0.73,0.28]]],"S":[[[0.56,0.86],[0.48,0.96],[0.36,1],[0.19,1],[0.08,0.96],[0,0.86],[0,0.76],[0.03,0.67],[0.08,0.62],[0.16,0.58],[0.4,0.47],[0.48,0.43],[0.53,0.38],[0.56,0.29],[0.56,0.14],[0.48,0.05],[0.36,0],[0.19,0],[0.08,0.05],[0,0.14]]],"A":[[[0,0],[0.31,1],[0.61,0]],[[0.11,0.33],[0.49,0.33]]],",":[[[0.08,0.05],[0.04,0],[0,0.05],[0.04,0.09],[0.08,0.05],[0.08,-0.05],[0.04,-0.14],[0,-0.19]]],"x":[[[0,0.67],[0.42,0]],[[0.42,0.67],[0,0]]],"I":[[[0,0],[0,1]]]};
+const V=/^\d+\.\d\d$/, r2=v=>Math.round(v*100)/100;
+function tracos(ol,O){ let m=[1,0,0,1,0,0]; const st=[],out=[],mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+  ol.fnArray.forEach((f,i)=>{ const a=ol.argsArray[i]; if(f===O.save)st.push(m); else if(f===O.restore)m=st.pop()||m; else if(f===O.transform)m=mul(m,a);
+    else if(f===O.constructPath){ const [ops,c]=a; let k=0,cur=null; const P=()=>{ const x=c[k++],y=c[k++]; return [m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]] };
+      for(const p of ops){ if(p===O.moveTo){ cur=[P()]; out.push(cur) } else if(p===O.lineTo){ const q=P(); if(cur)cur.push(q) } else if(p===O.curveTo)k+=6; else if(p===O.curveTo2||p===O.curveTo3)k+=4; else if(p===O.rectangle)k+=4 } } });
+  return out.filter(q=>q.length>1) }
+/* uma linha de texto a traço dentro de uma caixa */
+function linha(ts,x0,y0,x1,y1){ const r=ts.map(q=>{ let a=1e9,b=-1e9,c=1e9,d=-1e9; for(const [x,y] of q){ a=Math.min(a,x); b=Math.max(b,x); c=Math.min(c,y); d=Math.max(d,y) } return {q,a,b,c,d} }).filter(s=>s.a>=x0&&s.b<=x1&&s.c>=y0&&s.d<=y1).sort((p,q)=>p.a-q.a);
+  const L=[]; for(const s of r.slice().sort((p,q)=>(q.d-q.c)-(p.d-p.c))){ const l=L.find(l=>s.c<l.d+.3&&s.d>l.c-.3); if(l){ l.s.push(s) } else L.push({c:s.c,d:s.d,s:[s]}) }
+  return L.sort((a,b)=>b.c-a.c).map(l=>{ const g=[]; for(const s of l.s.sort((p,q)=>p.a-q.a)){ const u=g[g.length-1]; if(u&&s.a<=u.b+.35){ u.b=Math.max(u.b,s.b); u.s.push(s) } else g.push({a:s.a,b:s.b,s:[s]}) }
+    const e=g.filter(k=>k.s.length===1).map(k=>k.s[0]), hs=g.map(k=>Math.max(...k.s.map(s=>s.d))-Math.min(...k.s.map(s=>s.c))).sort((a,b)=>a-b), h=hs[hs.length>>1], cs=g.map(k=>Math.min(...k.s.map(s=>s.c))).sort((a,b)=>a-b), base=cs[cs.length>>1];
+    let t='',ant=null; for(const k of g){ const c=letra(k,base,h); if(ant!=null&&k.a-ant>h*.75)t+=' '; t+=c; ant=k.b } return t }) }
+const cache={};
+function pts(s){ const o=[]; s.forEach(q=>{ for(let i=0;i<q.length;i++){ o.push(q[i]); if(i){ const [a,b]=q[i-1],[c,d]=q[i],n=Math.floor(Math.hypot(c-a,d-b)/.12); for(let j=1;j<n;j++)o.push([a+(c-a)*j/n,b+(d-b)*j/n]) } } }); return o }
+function letra(k,base,h){ const w=Math.max((k.b-k.a)/h,.01), A=pts(k.s.map(s=>s.q.map(([x,y])=>[(x-k.a)/h,(y-base)/h]))); let m='?',bd=.075;
+  for(const c in LET){ const B=cache[c]||(cache[c]=pts(LET[c])), wb=Math.max(...B.map(p=>p[0]),.01); if(Math.abs(w-wb)>.22&&(w<.1||wb<.1||w/wb>1.6||wb/w>1.6))continue; const f=wb/w, d1=(P,Q,fx,fy)=>P.reduce((s,p)=>s+Math.min(...Q.map(q=>Math.hypot(p[0]*fx-q[0]*fy,p[1]-q[1]))),0)/P.length; const fx=w>.1&&wb>.1?f:1, d=Math.max(d1(A,B,fx,1),d1(B,A,1,fx)); if(d<bd){ bd=d; m=c } } return m }
+function ler(tc,ts){ const I=tc.filter(t=>t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5],w:t.width||0,v:Math.abs(t.transform[0])<Math.abs(t.transform[1]),h:Math.hypot(t.transform[2],t.transform[3])}));
+  const tit=I.find(i=>/^P[óo]rtico\s+\d/.test(i.s)), pmr=I.find(i=>/^PMR/.test(i.s)); if(!tit||!pmr)return null;
+  const nm=I.filter(i=>!i.v&&i.h>10&&i.y>pmr.y+100&&/^\d{3,4}[A-Z]?(-\d+[A-Z]*)?$/.test(i.s)).sort((a,b)=>a.x-b.x); if(nm.length<2)return null;
+  const ny=nm[0].y, av=[], H=I.filter(i=>!i.v&&V.test(i.s)&&i.y>pmr.y+150&&i.y<ny).map(i=>({x:i.x+i.w/2,y:i.y,v:+i.s})).sort((a,b)=>b.y-a.y);
+  if(!H.length)return null; const T=H[0], cd=H.slice(1).filter(i=>T.y-i.y<36&&T.y-i.y>4), nl=i=>cd.filter(k=>Math.abs(k.y-i.y)<1).length, ly=cd.length?cd.slice().sort((a,b)=>nl(b)-nl(a))[0].y:0;
+  /* as cotas pequenas estão fora da linha: entram as que fazem a soma bater com o vão */
+  const fixo=cd.filter(i=>Math.abs(i.y-ly)<1), fora=cd.filter(i=>fixo.indexOf(i)<0).slice(0,8), sf=fixo.reduce((s,i)=>s+i.v,0); let mel=[],dm=1e9; for(let b=0;b<1<<fora.length;b++){ const q=fora.filter((_,k)=>b>>k&1), d=Math.abs(sf+q.reduce((s,i)=>s+i.v,0)-T.v)+q.length*1e-4; if(d<dm){ dm=d; mel=q } }
+  const par=fixo.concat(mel).sort((a,b)=>a.x-b.x), som=par.reduce((s,i)=>s+i.v,0);
+  if(Math.abs(som-T.v)>.035)av.push('os vãos parciais somam '+r2(som).toFixed(2)+' e o vão é '+T.v.toFixed(2));
+  const xs=[]; let s=0; par.slice(0,-1).forEach(p=>{ s+=p.v; xs.push(r2(s)) });
+  const Ve=I.filter(i=>i.v&&V.test(i.s)).map(i=>({x:i.x,y:i.y,v:+i.s,h:i.h}));
+  /* cadeia vertical de cotas à esquerda: enc, nivelamento, FC(+FC-TI), TI-TS, funicular, topo */
+  const lado=()=>{ const q=Ve.filter(i=>i.h>5.3&&i.x<nm[0].x+70), bx=q.filter(i=>i.y<pmr.y+2).sort((a,b)=>a.y-b.y), col=[]; for(const c of q.filter(i=>i.y>=pmr.y+2)){ const k=col.find(z=>Math.abs(z[0].x-c.x)<3); k?k.push(c):col.push([c]) }
+    const ch=col.filter(c=>c.length>=4).sort((a,b)=>b.length-a.length||a[0].x-b[0].x)[0]; if(!ch||bx.length<2)return null; const v=[bx[0].v,bx[1].v].concat(ch.sort((a,b)=>a.y-b.y).map(c=>c.v)), tot=v.reduce((a,b)=>a+b,0), t=col.filter(c=>c.length===1&&c[0].x<ch[0].x&&c[0].v>8).map(c=>c[0].v)[0], cima=tot-v[0]-v[1];
+    return {v,tot:r2(tot),t:t==null?null:Math.abs(t-cima)<.035?r2(t+v[0]+v[1]):t} };
+  const E=lado(), fc=Ve.filter(i=>i.h<5.3&&i.v>4&&i.v<7).sort((a,b)=>a.x-b.x).map(i=>i.v), nb=I.filter(i=>!i.v&&/^\d{1,2}$/.test(i.s)&&i.h>7&&i.y>pmr.y+110&&i.y<ly-20&&i.x>nm[0].x&&i.x<nm[1].x+60&&!(i.x<nm[0].x+22||i.x>nm[1].x+22)), nc=nb.reduce((a,i)=>Math.max(a,+i.s),0);
+  if(nc&&nc!==xs.length)av.push('o desenho numera '+nc+' suspensões e as cotas dão '+xs.length+' posições');
+  const o={nome:tit.s.replace(/^\S+\s+/,''),postes:[nm[0].s,nm[1].s],nomes:nm.map(n=>n.s),L:T.v,xs,fc,nc,av};
+  const c=E&&E.v; if(c){ 
+    const fcm=fc.length?fc.slice().sort((a,b)=>a-b)[fc.length>>1]:5.5; o.enc=c[0]; o.niv=c[1]; o.dtp=c[c.length-1]; o.fq=c[c.length-2]; o.e=c[c.length-3]; o.zTI=r2(c.slice(2,-3).reduce((a,b)=>a+b,0)); o.hFC=c.length>6?c[2]:fcm; o.dFCTI=r2(o.zTI-o.hFC); o.H=r2(Math.round(E.tot*20)/20); if(Math.abs(o.H-E.tot)>.015)o.H=E.tot } else av.push('não encontrei as cotas verticais');
+  if(ts){ o.per=nm.slice(0,2).map(n=>linha(ts,n.x-125,n.y-26,n.x+(n===nm[0]?205:260),n.y-7).sort((a,b)=>b.length-a.length)[0]||''); const cx=(nm[0].x+nm[1].x)/2+25; o.cab=linha(ts,cx-110,ny-32,cx+110,ny+16) }
+  if(o.per){ o.pf=o.per.map(t=>{ const m=/(2?)(HE[AB])-?(\d{3})\/(\d\d\.\d\d)/.exec(t); return m?{g:!!m[1],perfil:m[2]+m[3],H:+m[4]}:null }); const cl=o.cab.filter(t=>t.length>9), cb=(k,z)=>{ const l=cl[k]||'', m=/B[z?]\s?(50|65|95|120)(?=\D)/.exec(l); return m&&cl.length===3&&l.indexOf(z)>=0?'Bz'+m[1]:null }; o.F=cb(0,'u'); o.TS=cb(1,'S'); o.TI=cb(2,'T'); if(!o.F||!o.TS||!o.TI)av.push('não li os cabos todos');
+    o.pf.forEach((p,i)=>{ if(!p){ av.push('não li o perfil do '+o.postes[i]); return } if(!o.H)return; const d=r2(p.H-o.H); p.enc=o.enc; p.dtp=o.dtp; if(Math.abs(d)<.035)return;
+      if(d>.3&&d<.5){ p.enc=r2(o.enc+.4) } else if(o.dtp+d>=.1){ p.dtp=r2(o.dtp+d) } else { av.push('o '+o.postes[i]+' tem '+p.H.toFixed(2)+' m no título e '+o.H.toFixed(2)+' m nas cotas'); p.H=o.H } }) }
+  return o }
+return {tracos,ler,linha}})();
+
+/* ---------- Ler caderno: pórticos flexíveis ---------- */
+const CAD = {l: [], i: -1, fora: 0};
+function pdfjsCad() { return window.pdfjsLib ? Promise.resolve() : new Promise((ok, no) => { const b = new URL((window.parent !== window ? '' : '../') + 'lib/pdfjs-3.11.174/', document.baseURI).href, s = document.createElement('script'); s.src = b + 'pdf.min.js';
+  s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = b + 'pdf.worker.min.js'; ok(); }; s.onerror = () => no(new Error('não consegui carregar o leitor de PDF')); document.head.appendChild(s); }); }
+function cadMsg(t) { const c = $('cad'); c.hidden = false; c.innerHTML = '<p class="nota">' + esc(t) + '</p>'; }
+async function lerCadernos(fs) {
+  const l = [], mal = []; let fora = 0;
+  try { cadMsg('A abrir o caderno…'); await pdfjsCad();
+    for (const f of fs) { try { const d = await pdfjsLib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
+      for (let n = 1; n <= d.numPages; n++) { if (n % 5 === 1) cadMsg('A ler ' + f.name + ', folha ' + n + ' de ' + d.numPages + '…'); const p = await d.getPage(n), tc = (await p.getTextContent()).items;
+        let o = PF.ler(tc); if (o) o = PF.ler(tc, PF.tracos(await p.getOperatorList(), pdfjsLib.OPS)); if (o && o.xs.length && o.H) { o.pag = n; o.fich = f.name; l.push(o); } else fora++; p.cleanup(); } } catch (e) { mal.push(f.name); } }
+  } catch (e) { cadMsg('Não deu para ler: ' + (e && e.message || e) + '.'); return; }
+  if (!l.length) { cadMsg('Não encontrei nenhum pórtico flexível' + (mal.length ? '. Não consegui abrir: ' + mal.join(', ') : ' nestas folhas. Os pórticos rígidos e as consolas leem-se em «Dimensionar».')); return; }
+  CAD.l = l; CAD.fora = fora; CAD.mal = mal; usaCad(0);
+}
+function usaCad(i) {
+  const o = CAD.l[i]; if (!o) return; CAD.i = i; const a = o.pf[0], b = o.pf[1], g = [a, b].some(p => !p || p.g || !P.listaPerfis(['HEA','HEB']).some(q => q.nome === p.perfil));
+  S = Object.assign(clone(BASE), {forcas: S.forcas, cotas: S.cotas, L: o.L, cats: o.xs.map(x => C2(x, 54, 50, 50)), montagem: 'C', e: o.e, hFC: o.hFC, dFCTI: o.dFCTI, NivE: o.niv, NivD: o.niv, enc0: o.enc,
+    dtp: a ? a.dtp : o.dtp, dtpD: b && a && b.dtp !== a.dtp ? b.dtp : null, HE: a ? a.H : o.H, HD: b ? b.H : o.H, encE: a ? a.enc : o.enc, encD: b ? b.enc : o.enc,
+    perfil: g ? 'auto' : a.perfil, perfilD: g || a.perfil === b.perfil ? '' : b.perfil, caboFunMin: o.F || 'Bz65', caboTransMin: 'Bz50'});
+  preencherRail(); calcular(); pintaCad();
+}
+function pintaCad() {
+  const o = CAD.l[CAD.i], c = $('cad'); if (!o) { c.hidden = true; return; } c.hidden = false; const n = CAD.l.length, p = o.pf.map((q, i) => o.postes[i] + ' ' + (q ? (q.g ? '2' : '') + q.perfil + ', ' + fm(q.H, 2) + ' m' : 'perfil por ler')), av = o.av.slice();
+  if (o.pf.some(q => q && q.g)) av.push('poste geminado: a ferramenta não o calcula e propõe um perfil simples para os dois');
+  c.innerHTML = '<div class="cadL"><b>Do caderno</b><button class="btn" id="cad-a" aria-label="Pórtico anterior"' + (CAD.i ? '' : ' disabled') + '>‹</button><select id="cad-s" aria-label="Pórtico do caderno">' + CAD.l.map((q, i) => '<option value="' + i + '"' + (i === CAD.i ? ' selected' : '') + '>' + esc(q.postes.join(' / ')) + '</option>').join('') + '</select><button class="btn" id="cad-p" aria-label="Pórtico seguinte"' + (CAD.i < n - 1 ? '' : ' disabled') + '>›</button><span class="nota">' + n + (n === 1 ? ' pórtico flexível' : ' pórticos flexíveis') + (CAD.fora ? ' · ' + CAD.fora + ' folhas de outro tipo' : '') + '</span><button class="btn" id="cad-x">Fechar</button></div>' +
+    '<p class="nota"><b>Folha ' + o.pag + '.</b> ' + esc(p.join(' · ')) + ' · funicular ' + (o.F || '?') + ', TS ' + (o.TS || '?') + ', TI ' + (o.TI || '?') + ' · ' + o.xs.length + ' suspensões.' + (av.length ? ' <b class="cadA">Atenção:</b> ' + esc(av.join('; ')) + '.' : '') + (CAD.mal && CAD.mal.length ? ' Não abri: ' + esc(CAD.mal.join(', ')) + '.' : '') + '</p>' +
+    '<p class="nota">A folha não traz os vãos da catenária nem as forças radiais: ficam 54 m e 50 kgf, a confirmar em «Catenárias suspensas».</p>';
+  $('cad-a').onclick = () => usaCad(CAD.i - 1); $('cad-p').onclick = () => usaCad(CAD.i + 1); $('cad-s').onchange = ev => usaCad(+ev.target.value); $('cad-x').onclick = () => { CAD.l = []; CAD.i = -1; $('cad').hidden = true; };
+}
+$('b-cad').onclick = () => $('cad-f').click(); $('cad-f').onchange = ev => { const f = [...ev.target.files]; ev.target.value = ''; if (f.length) lerCadernos(f); };
 construirRail(); preencherRail(); ligarRail(); ligarBotoes(); ligarArrasto(); calcular();
 
 /* ---------- desalinhamentos em planta (consulta) ---------- */

@@ -6777,7 +6777,7 @@ window.__norma={NM,nmAuto,nmCopia,nmAbrePasta,nmFlush,get st(){return st}};
 
 /* ================= v26: verificação de consolas por peças (motor do Software Consolas embebido) ================= */
 NM.VERSAO='27'; NM.ESQ=4;
-const NC={f:null,pr:null,ok:null,n:0,reqs:new Map(),t:new Map(),VER:'6',fig:{}};
+const NC={f:null,pr:null,ok:null,n:0,reqs:new Map(),t:new Map(),VER:'9',fig:{}};
 const NC_BRACOS=[['I','Mont. I, 1150, LP10/12 normal'],['II','Mont. II, 1150, LP10/12 S.L.A.'],['III','Mont. III, 1400, compressão'],['IV','Mont. IV, 1300, LP300 normal'],['V','Mont. V, 1300, LP300 S.L.A.'],['IV6','EC-369 corte Ie, 1300, LP300 antibalançante a 0,60 m'],['E1','E-6184 Mont. I, 721, normal'],['E7','E-6184 Mont. VII, 1140, alongado'],['E3','E-6184 Mont. III, 914, curvo S.L.A. (B deduzido)'],['E8','E-6184 Mont. VIII, 1168, alongado curvo S.L.A. (B deduzido)'],['Z1','EC-381 Mont. XII, 1200, ZN seccionada'],['Z2','EC-381 Mont. XIII, 800, ZN seccionada'],['T4','EC-382 Mont. XX, 1300, AMV tangencial'],['T2','EC-382 Mont. XVI, 1000, AMV curvo'],['T3a','EC-382 Mont. XVa, 1000, AMV curvo'],['T3b','EC-382 Mont. XVb, 1300, AMV curvo'],['T3c','EC-382 Mont. XVc, 1750, AMV curvo'],['T3d','EC-382 Mont. XVd, 2000, AMV curvo'],['T1a','EC-382 Mont. XIVa, 1010 a 1100, AMV regulável'],['T1b','EC-382 Mont. XIVb, 1070 a 1430, AMV regulável'],['T1c','EC-382 Mont. XIVc, 1370 a 1790, AMV regulável'],['T1d','EC-382 Mont. XIVd, 1740 a 2160, AMV regulável']];
 const NC_TUBOS={tuboTir:['19x26','30x38'],tubo:['30x38','40x49'],tuboAntib:['24x32','34x42','30x38','40x49']};
 const NC_MONT=[['tracao','tração'],['compressao','compressão'],['sobrelevado','FC sobrelevado']];
@@ -6791,7 +6791,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223b').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261223c').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
@@ -6822,7 +6822,11 @@ const ncStr=v=>String(v==null?'':v).trim();
 function ncDcHerda(p){ const i=st.postes.indexOf(p); for(let j=i-1;j>=0;j--)if(st.postes[j].dc)return {d:st.postes[j].dc,de:st.postes[j].nome}; return null }
 /* no Dimensionamento, o que não estiver escrito conta com vãos de 50 m e raio 0 (reta) */
 const NC_VR={va:'50',vb:'50',raio:'0'};
-function ncDc0(p){ const h=p.dc?null:ncDcHerda(p); return Object.assign({},NC_DEF,NC_DEF2,p.dc||(h&&h.d)||{}) }
+/* catenária da obra: a mais usada nas estruturas que a têm escrita */
+function ncSisObra(){ const n={}; for(const q of st.postes)if(q.dc&&q.dc.csis)n[q.dc.csis]=(n[q.dc.csis]||0)+1; return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||NC_DEF.csis }
+/* sem dados próprios herda do poste anterior; no Dimensionamento só os dados da linha, nunca o perfil nem as alturas. O que falta nas Medições pode vir do caderno (dc.pc) */
+function ncDc0(p){ const h=p.dc?null:ncDcHerda(p); if(!EDIM)return Object.assign({},NC_DEF,NC_DEF2,p.dc||(h&&h.d)||{});
+  let b=p.dc; if(!b&&h){ b={}; for(const k of ['csis','vento','zona','raio','lado','va','vb'])if(h.d[k]!=null)b[k]=h.d[k] } const o=Object.assign({},NC_DEF,NC_DEF2,b||{}); if(!b||!b.csis)o.csis=ncSisObra(); if(o.pc&&o.ptipo!=='ex'&&ncStr(o.perfil)==='')Object.assign(o,o.pc); return o }
 function ncDc(p){ const d=ncDc0(p); if(document.documentElement.getAttribute('data-modo')==='dim')for(const k in NC_VR)if(ncStr(d[k])==='')d[k]=(k==='va'&&ncStr(ncDc0(p).vb))||(k==='vb'&&ncStr(ncDc0(p).va))||NC_VR[k]; return d }
 const ncVaoDef=p=>{ const d=ncDc0(p); return ncStr(d.va)===''&&ncStr(d.vb)==='' }, ncRaioDef=p=>ncStr(ncDc0(p).raio)==='';
 function ncNovoId(){ return 'k'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36) }
@@ -6839,7 +6843,7 @@ function ncSync(c){
   const b=c.pecas.brach; if(b&&!c.bracoMan&&NC_B381[b.mo])c.braco=NC_B381[b.mo];
   if(!c.montMan)c.mont=c.pecas.sobr?'sobrelevado':(c.braco==='III'?'compressao':'tracao') }
 function ncIdx(p,c){ return (p.consolas||[]).indexOf(c)+1 }
-function ncChave(p,c){ const d=ncDc(p); return JSON.stringify([NC.VER,ncEq(p),d.esp||0,ncIrmas(p,c).map(x=>[x.mont,x.braco,!!x.antivento,x.H,x.D,x.E,x.A,x.F,x.tubo,x.tuboTir,x.tuboAntib]),d.csis,d.vento,d.zona,d.raio,d.lado,d.va,d.vb,porI(p,c)||d.I,d.d,c.mont,c.braco,!!c.antivento,c.H,c.D,c.E,c.A,c.F,c.tubo,c.tuboTir,c.tuboAntib,d.perfil,d.nperf,d.niv,d.alt,d.macico]) }
+function ncChave(p,c){ const d=ncDc(p); return JSON.stringify([NC.VER,ncEq(p),d.esp||0,ncBsup(c),ncLcs(c),c.vao||0,ncIrmas(p,c).map(x=>[x.mont,x.braco,!!x.antivento,x.H,x.D,x.E,x.A,x.F,x.tubo,x.tuboTir,x.tuboAntib]),d.csis,d.vento,d.zona,d.raio,d.lado,d.va,d.vb,porI(p,c)||d.I,d.d,c.mont,c.braco,!!c.antivento,c.H,c.D,c.E,c.A,c.F,c.tubo,c.tuboTir,c.tuboAntib,d.perfil,d.nperf,d.niv,d.alt,d.macico]) }
 /* pórtico: tipo, perfil dos postes e vão permitido vêm da montagem do desenho IP */
 const ehPor=p=>!!p&&(/\//.test(p.nome)||!!(p.dc&&p.dc.por));
 function porT(p){ const o={k:'',des:'',perfil:'',min:null,max:null}; for(const it of p.itens||[]){ const d=DES[it.di]; if(!d)continue; const m=/^(EC-307|EC-309|EC-128|EC-129)$/.exec(d[0]); if(!m)continue; const a=/^EC-30/.test(d[0]); Object.assign(o,{k:a?'auto':'atir',des:d[0]+(it.mo&&it.mo!=='0'?' '+it.mo:''),perfil:d[0]==='EC-307'?'HE320B':d[0]==='EC-309'?'geminado HE220B':'',min:d[0]==='EC-307'?9.3:d[0]==='EC-309'?19.8:11.2,max:d[0]==='EC-307'?19.8:d[0]==='EC-309'?30.3:25.2}); if(a)break }
@@ -6856,9 +6860,16 @@ function ncPosteCaso(d,p){ let pf=String(d.perfil||'').replace(/[\s-]/g,'').toUp
 function ncGuarda(c,k,r){ r=Object.assign({k},r); if(r.poste&&(r.poste.svg||r.poste.planta)){ NC.fig[c.id]={svg:r.poste.svg,planta:r.poste.planta}; r.poste=Object.assign({},r.poste); delete r.poste.svg; delete r.poste.planta } c.res=r }
 /* as outras consolas do poste entram no cálculo do poste e do maciço (e na torção); só as que já têm as cotas */
 function ncIrmas(p,c){ return (p.consolas||[]).filter(x=>x!==c&&x.id!==c.id&&(!ehPor(p)||porEm(p,x)===porEm(p,c))&&['H','D','E','A','F'].every(k=>ncNum(x[k])!=null)) }
+/* consola em postalete com fixação EC-106: o pé fica 0,15 m mais perto do postalete do que no poste (aferido com 47 consolas do caderno de Alfarelos: KL a menos de 1 cm) */
+const ncI106=(p,c,I)=>porEm(p,c)==='V'&&((c.pecas||{}).fixTir||{}).di==='EC-106'&&ncNum(I)!=null?String(Math.round((ncNum(I)+.15)*1000)/1000).replace('.',','):I;
+/* braço de chamada em suporte regulável: a cota B vem do caderno, não do braço */
+const ncTem=(c,re)=>(c.extra||[]).some(x=>re.test(x.di+' '+(x.mo||'')))||Object.values(c.pecas||{}).some(x=>x&&re.test(x.di+' '+(x.mo||'')));
+const ncBsup=c=>ncTem(c,/^(EC-113 II|E-7199|C-11381)/i)&&ncNum(c.B)>.1?c.B:'';
+/* consola de abertura reduzida: antibalançante isolado preso ao poste (EC-234) */
+const ncLcs=c=>!(c.pecas&&c.pecas.antib)&&ncTem(c,/^EC-234/);
 function ncCaso(p,c,so){ const d=ncDc(p);
-  return {irmas:so?[]:ncIrmas(p,c).map(x=>ncCaso(p,x,true)),nome:p.nome+' · consola '+ncIdx(p,c),I:porI(p,c)||d.I,d:d.d,H:c.H,D:c.D,E:c.E,A:c.A,F:c.F,P:'',S:'',C:'',li:'',lbr:'',zona:d.zona,montagem:c.mont,braco:c.braco,cat:'LP10',antivento:!!c.antivento,
-    tubo:c.tubo,tuboTir:c.tuboTir,tuboAntib:c.tuboAntib,auto:false,cg:true,csis:d.csis,cva:d.va,cvb:d.vb,craio:d.raio,clado:d.lado,cxa:'',cxb:'',cvz:d.vento,poste:ehPor(p)?null:ncPosteCaso(d,p)} }
+  return {irmas:so?[]:ncIrmas(p,c).map(x=>ncCaso(p,x,true)),nome:p.nome+' · consola '+ncIdx(p,c),I:ncI106(p,c,porI(p,c)||d.I),d:d.d,H:c.H,D:c.D,E:c.E,A:c.A,F:c.F,P:'',S:'',C:'',li:'',lbr:'',zona:d.zona,montagem:c.mont,braco:c.braco,cat:'LP10',antivento:!!c.antivento,
+    tubo:c.tubo,tuboTir:c.tuboTir,tuboAntib:c.tuboAntib,auto:false,cg:true,csis:d.csis,cva:c.vao||d.va,cvb:c.vao||d.vb,craio:d.raio,clado:d.lado,cxa:'',cxb:'',cvz:d.vento,bsup:ncBsup(c),lcs:ncLcs(c),poste:ehPor(p)?null:ncPosteCaso(d,p)} }
 function ncAcha(pid,cid){ const p=st.postes.find(x=>x.id===pid); const c=p&&(p.consolas||[]).find(i=>i.id===cid); return c?{p,c}:null }
 /* o que ainda falta para o motor poder calcular */
 /* para mostrar: sem raio R e vãos (o utilizador não os quer na mensagem) */
@@ -6927,7 +6938,7 @@ function nxCria(p){ const n=nxQuantas(p), L={}; for(const s of NC_PECAS)if(s.k!=
 function porHtml(p,d){ const T=porT(p), s=(p.dc&&p.dc.por)||{}, N=porN(p), v=ncNum(s.vao), mal=v!=null&&T.max!=null&&(v<T.min-1e-9||v>T.max+1e-9), F=(k,l,u,ph)=>'<div class="nxF"><label>'+l+(u?' <i>'+u+'</i>':'')+'</label><input data-nxpor="'+k+'" value="'+esc(s[k]||'')+'" placeholder="'+(ph||'')+'" inputmode="decimal" autocomplete="off"></div>';
   return '<div class="nxSec'+(NXF[1]?' nxFech':'')+'"><div class="nxSh">'+nxCv(1)+'<span class="nxNum">1</span><b>Pórtico</b><span class="n">'+esc([T.k==='auto'?'autoportante':T.k==='atir'?'atirantado':T.k==='flex'?'flexível':'tipo por escolher',T.des,T.perfil?'postes '+T.perfil:''].filter(Boolean).join(' · '))+'</span></div><div class="nxG nxGp">'
     +(T.des&&!T.sug?'':'<div class="nxF"><label>Tipo</label><select data-nxpor="t">'+ncOpt([['','Escolher…'],['auto','Autoportante'],['atir','Atirantado'],['flex','Flexível']],s.t||'')+'</select></div>')
-    +F('vao','Vão livre','m',T.min!=null?String(T.min.toFixed(2)).replace('.',',')+' a '+String(T.max.toFixed(2)).replace('.',','):'')+F('hv','Altura da viga','m')+F('IA','I no '+N[0],'m','2,20')+F('IB','I no '+N[1],'m','2,20')
+    +F('vao','Vão livre','m',T.min!=null?String(T.min.toFixed(2)).replace('.',',')+' a '+String(T.max.toFixed(2)).replace('.',','):'')+F('hv','Altura da viga','m')+F('IA','I no '+N[0],'m','2,20')+F('IB','I no '+N[1],'m','2,20')+'<div class="nxF" style="grid-column:span 2"><label>Entre vias <i>m, da esquerda para a direita</i></label><input data-nxpor="ev" value="'+esc(s.ev||'')+'" placeholder="ex.: 6,40 / 5,25 / 3,99" autocomplete="off"></div>'
     +'<div class="nxF"><label>Catenária</label><select data-nxdc="csis">'+ncOpt([['LP10','LP10'],['LP12','LP12'],['LP300','LP300']],d.csis)+'</select></div>'
     +'<div class="nxF"><label>Vento</label><select data-nxdc="vento">'+ncOpt([['A','A'],['B','B']],d.vento)+'</select></div><div class="nxF"><label>Zona</label><select data-nxdc="zona">'+ncOpt([['ZT','Terrestre'],['ZM','Marítima']],d.zona)+'</select></div>'
     +nxIn('data-nxdc',['raio','Raio R','m'],d.raio)+nxIn('data-nxdc',['va','Vão anterior','m'],d.va)+nxIn('data-nxdc',['vb','Vão seguinte','m'],d.vb)+'</div>'
@@ -6979,7 +6990,7 @@ function nxRender(){ const sec=$('#nxSect'), box=$('#nx'); if(!sec)return; const
   const falta=NC_PECAS.filter(s=>{ const r=c.pecas[s.k]; return r&&!(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===r.di&&it.mo===r.mo) }).length;
   html+='<div class="nxBody"><div class="nxEsq">'
     +'<div class="nxG nxG3"><div class="nxF"><label>Tipo de montagem</label><select data-nxf="mont">'+ncOpt(NC_MONT_UI.concat(NC_MONT_UI.some(x=>x[0]===c.mont)?[]:[[c.mont,(NC_MONT.find(x=>x[0]===c.mont)||[0,c.mont])[1]]]),c.mont)+'</select></div><div class="nxF nxChk"><label class="chk"><input type="checkbox" data-nxf="antivento"'+(c.antivento?' checked':'')+'> antivento</label></div></div>'
-    +(dimL&&ehPor(p)?'<div class="nxG nxG3"><div class="nxF"><label>Presa em</label><select data-nxf="em">'+ncOpt([['A',porN(p)[0]],['B',porN(p)[1]],['V','Postalete da viga']],porEm(p,c))+'</select></div>'+nxIn('data-nxf',['via','Via'],c.via||'',0,'I')+nxIn('data-nxf',['I','I ao carril','m'],c.I||'',0,String(porI(p,c)||d.I||'').replace('.',','))+(porEm(p,c)==='V'?nxIn('data-nxf',['px','Postalete a','m do '+porN(p)[0]],c.px||'',0,''):'')+'</div>':'')
+    +(dimL&&ehPor(p)?'<div class="nxG nxG3"><div class="nxF"><label>Presa em</label><select data-nxf="em">'+ncOpt([['A',porN(p)[0]],['B',porN(p)[1]],['V','Postalete da viga']],porEm(p,c))+'</select></div>'+(porEm(p,c)==='V'?'<div class="nxF"><label>Via para o lado do</label><select data-nxf="lado">'+ncOpt([['',porN(p)[1]],['D',porN(p)[0]]],c.lado||'')+'</select></div>':'')+nxIn('data-nxf',['vao','Vão','m'],c.vao||'',0,String(d.va||''))+nxIn('data-nxf',['via','Via'],c.via||'',0,'I')+nxIn('data-nxf',['I','I ao carril','m'],c.I||'',0,String(porI(p,c)||d.I||'').replace('.',','))+(porEm(p,c)==='V'?nxIn('data-nxf',['px','Postalete a','m do '+porN(p)[0]],c.px||'',0,''):'')+'</div>':'')
     +'<div class="nxSub">Montagem no caderno <span class="n">título da consola na folha do caderno, ex.: Mont. B · Des. E-7168</span></div><div class="nxG nxG8">'+nxIn('data-nxf',['montL','Mont.'],c.montL||'',0,'B')+nxIn('data-nxf',['montD','Des.'],c.montD||'',0,'E-7168')+'</div>'+'<div class="nxSub">Cotas (m) <span class="n">Enter passa ao seguinte · ou cola a linha do caderno</span></div><div class="nxG nxG8">'+['H','D','E','F','A','C','B','HFT'].map(k=>nxIn('data-nxf',[k,k],c[k],0)).join('')+'</div>'
     +'<div class="nxSub">Comprimentos de corte (m) <span class="n">do caderno · TT, K e L comparam-se com o calculado</span></div><div class="nxG nxG5">'
     +nxIn('data-nxf',['tl','TL'],c.tl)+nxIn('data-nxf',['tt','TT'],c.tt)+nxIn('data-nxf',['kl','KL'],c.kl)+nxIn('data-nxf',['k','K'],c.k)+nxIn('data-nxf',['la','L'],c.la)+'</div>'
@@ -7204,7 +7215,7 @@ $('#nx').addEventListener('change',e=>{ const p=poste(); if(!p)return;
   const f=e.target.closest('[data-nxf]'); if(f){ const c=nxSel(p); if(!c)return; const k=f.getAttribute('data-nxf');
     c[k]=(f.type==='checkbox')?f.checked:ncStr(f.value);
     if(k==='braco')c.bracoMan=true; if(k==='mont')c.montMan=true;
-    const re=(k==='braco'||k==='mont'||k==='em'||k==='I'||k==='via'||k==='px'); if(re&&k==='braco'&&!c.montMan)ncSync(c);
+    const re=(k==='braco'||k==='mont'||k==='em'||k==='I'||k==='via'||k==='px'||k==='lado'||k==='vao'); if(re&&k==='braco'&&!c.montMan)ncSync(c);
     nxAlterou(p,c,re); return }
   const po=e.target.closest('[data-nxpor]'); if(po){ dimPoe(p,'por',po.getAttribute('data-nxpor'),ncStr(po.value)); if(!p.dc.por&&!/\//.test(p.nome))p.dc.por={vao:''}; nmMudou(); setTimeout(()=>{ const a=document.activeElement, k=a&&a.getAttribute&&a.getAttribute('data-nxpor'); apply(); const q=k&&document.querySelector('#nx [data-nxpor="'+k+'"]'); if(q){ q.focus(); if(q.select)q.select() } },0); return }
   const g=e.target.closest('[data-nxdc]'); if(g){ if(!p.dc)p.dc=Object.assign({},ncDc0(p)); p.dc[g.getAttribute('data-nxdc')]=ncStr(g.value); nxAlterou(p,null,true); return }
@@ -7317,8 +7328,8 @@ function cadLePagina(items){
     const pm=/^(?:(\d+)\s*x\s*)?([A-Z]+\s?\d+[A-Z]?)\s*\/\s*(\d+(?:[.,]\d+)?)/.exec(g.s);
     const nperf=pm&&pm[1]?pm[1]:'1';
     const r=/\(\s*R\s*=?\s*\(?([\d.]+)\)?\s*\)|R\(\s*([\d.]+)\s*\)/.exec(g.s+' '+txt);
-    const mc=/MACI[ÇC]O\s+(?!ESPIA)([^\s]+)/.exec(txt);
-    const cf=/CF\s*=\s*(-?[\d.]+)/.exec(txt), nv=/NIV\s*=\s*(-?[\d.]+)/.exec(txt);
+    const mc=/MACI[ÇC]O\s*:?\s*(?!ESPIA)(\d+\s?[A-Za-z]+|[^\s:]+)/.exec(txt);
+    const cf=/CF\s*=\s*(-?[\d.]+)/i.exec(txt), nv=/NIV\s*=\s*(-?[\d.]+)/i.exec(txt);
     out.postes.push({perfil:pm?pm[2].replace(/\s/g,''):g.s, nperf, altura:pm?pm[3].replace(',','.'):'', bruto:g.s,
       R:r?(r[1]||r[2]):'', macico:mc?mc[1]:'', cf:cf?cf[1]:'', niv:nv?nv[1]:''});
   }
@@ -7332,12 +7343,14 @@ function cadLePagina(items){
   const anc=it.filter(i=>i.s==='TIRANTE').sort((a,b)=>Math.round(a.x/200)-Math.round(b.x/200)||b.y-a.y);
   const outros=it.filter(i=>/OUTROS EQUIPAMENTOS|^EQUIPAMENTOS$/.test(i.s));
   const yPerfil=grupos.length?Math.max(...grupos.map(g=>g.y)):60;
+  /* no pórtico, os perfis estão no fundo da coluna dos equipamentos: só limitam as consolas dessa coluna */
+  const colX=a=>{ const m=Math.min(...anc.filter(z=>z.x>a.x+150).map(z=>z.x)); return isFinite(m)?m-62:a.x+520 }, yPerf=a=>{ if(out.tipo==='poste')return yPerfil; const g=grupos.filter(g=>g.x>=a.x-62&&g.x<colX(a)).map(g=>g.y); return g.length?Math.max(...g):0 };
   for(let k=0;k<anc.length;k++){
     const a=anc[k], prox=anc.slice(k+1).find(z=>Math.abs(z.x-a.x)<120)||null;
     const top=a.y+8; let bot;
     if(prox)bot=prox.y+8; else { const ant=anc.slice(0,k).reverse().find(z=>Math.abs(z.x-a.x)<120); const pitch=ant?ant.y-a.y:180;
-      bot=Math.max(a.y-pitch+8,yPerfil+20); const o=outros.filter(o=>o.y<a.y).map(o=>o.y); if(o.length)bot=Math.max(bot,Math.max(...o)-1) }
-    const bl=it.filter(i=>i.y<=top&&i.y>bot&&i.x>=a.x-62&&(out.tipo==='poste'?true:i.x<a.x+420));
+      bot=Math.max(a.y-pitch+8,yPerf(a)+20); if(out.tipo==='poste'&&anc.length===1&&outros.some(o=>o.y<a.y))bot=yPerfil+20; const o=outros.filter(o=>o.y<a.y).map(o=>o.y); if(o.length)bot=Math.max(bot,Math.max(...o)-1) }
+    const bl=it.filter(i=>i.y<=top&&i.y>bot&&i.x>=a.x-(out.tipo==='poste'&&anc.length===1?95:62)&&(out.tipo==='poste'?true:i.x<colX(a)));
     /* para um bloco, os da mesma coluna: se há várias colunas (A4), só os x próximos */
     const c={n:k+1,mont:'',pecas:{},extras:[],tubo:'',tuboAntib:'',tl:'',tt:'',kl:'',k:'',la:'',H:'',D:'',E:'',F:'',A:'',C:'',B:'',HFT:'',vao:'',_x:a.x,_y:a.y};
     const lab=bl.find(i=>/MONT\.\s*\w+/.test(i.s)&&/CONSOLA/.test(i.s)); if(lab){ const mm=/MONT\.\s*([A-Za-z0-9]+)/.exec(lab.s), md=/DES\.\s*([A-Z]{1,2}-\s?\d+)/i.exec(lab.s); if(mm)c.montL=mm[1].toUpperCase(); if(md)c.montD=md[1].replace(/\s/g,'').toUpperCase(); if(mm)c.mont=/^A$/i.test(mm[1])?'tracao':/^B$/i.test(mm[1])?'compressao':mm[1] }
@@ -7373,6 +7386,8 @@ function cadLePagina(items){
       if(/^(E-6179|E-6180|E-6161|EC-106)$/.test(code)){ fixas.push({d,code,ref}); continue }
       c.extras.push({di:code,mo:ref});
     }
+    /* há folhas sem o título «L»: o comprimento está na linha do antibalançante, à direita da referência */
+    if(!c.la){ const d=cod.find(d=>d.s==='E-6183'||d.s==='E-6185'), v=d&&nums.filter(i=>Math.abs(i.y-d.y)<5&&i.x>d.x+d.w+12&&/\./.test(i.s)).sort((p,q)=>q.x-p.x)[0]; if(v)c.la=v.s }
     /* fixações: 1.ª = tirante, 2.ª = pé; E-6161 é sempre do pé, E-6179 sempre do tirante */
     let ft=null,fp=null; const amb=[];
     for(const f of fixas){ if(f.code==='E-6179'&&!ft)ft=f; else if(f.code==='E-6161'&&!fp)fp=f; else amb.push(f) }
@@ -7393,6 +7408,24 @@ function cadLePagina(items){
   }
   return out;
 }
+/* folha da amarração com espia: só o desenho; o poste e o maciço da espia */
+function cadLeAmar(ss){ const s=ss.map(x=>String(x).trim()).filter(Boolean); if(!s.some(x=>/^Amarra[çc][ãa]o\b/i.test(x)))return null; const n=s.find(x=>/^\d{3,4}[A-Z]?-\d{1,3}[A-Z]?$/.test(x)); return n?{poste:n,macico:s.filter(x=>/^\d\s?A[a-z]{1,3}$/.test(x))}:null }
+const files1=l=>new Set(l.nada.concat(l.ok).map(x=>x.ficheiro)).size===1;
+/* os tipos de folha do caderno: sem consola, simples, dupla, tripla e pórtico */
+function cadTipos(l){ const q={s:0,d:0,t:0,m:0,p:0,z:0}; l.ok.forEach(o=>{ const n=o.pg.consolas.length; if(o.pg.tipo==='portico')q.p++; else q[n===0?'z':n===1?'s':n===2?'d':n===3?'t':'m']++ }); const f=(n,a,b)=>n?n+' '+(n===1?a:b):'';
+  return [f(q.s,'poste de consola simples','postes de consola simples'),f(q.d,'de consola dupla','de consola dupla'),f(q.t,'de consola tripla','de consola tripla'),f(q.m,'com mais de 3 consolas','com mais de 3 consolas'),f(q.p,'pórtico','pórticos'),f(q.z,'poste sem consola','postes sem consola'),f((l.amar||[]).length,'desenho de amarração com espia (só consulta)','desenhos de amarração com espia (só consulta)')].filter(Boolean).join(', ') }
+/* desenho do pórtico no caderno: cotas ao nível da via (i, entre-vias, i), vão entre eixos, altura da viga, i de cada postalete */
+function cadDesPor(items,out){ const it=items.filter(i=>String(i.s).trim()).map(i=>({x:i.x+(i.w||0)/2,y:i.y,s:String(i.s).trim()})), lim=Math.min(...items.filter(i=>String(i.s).trim()==='TIRANTE').map(i=>i.x))-70, D=it.filter(i=>i.x<lim), N=D.filter(i=>/^\d+\.\d\d$/.test(i.s)).map(i=>({x:i.x,y:i.y,v:+i.s}));
+  const lin=[]; for(const n of N.slice().sort((a,b)=>b.y-a.y)){ const l=lin.find(q=>Math.abs(q.y-n.y)<2.5); if(l)l.n.push(n); else lin.push({y:n.y,n:[n]}) }
+  let R=null; for(const l of lin){ if(l.n.length<2)continue; const s=l.n.reduce((a,b)=>a+b.v,0), t=N.find(q=>q.y<l.y-8&&q.y>l.y-45&&Math.abs(q.v-s)<.08); if(t){ R={l:l.n.sort((a,b)=>a.x-b.x),t,y:l.y}; break } } if(!R)return null;
+  const T=R.t.v, nm=out.nomes.map(n=>D.find(i=>cadN(i.s)===cadN(n))).filter(Boolean); let xa,q; const c0=R.l[0], cn=R.l[R.l.length-1]; q=(cn.x-c0.x)/(T-c0.v/2-cn.v/2); xa=c0.x-c0.v/2*q;
+  const nos=[]; let s=0; R.l.slice(0,-1).forEach(z=>{ s+=z.v; nos.push(s) });
+  const alt=N.filter(z=>z.y>R.y+130&&z.v>6.5&&z.v<11&&Math.min(Math.abs(z.x-xa),Math.abs(z.x-xa-T*q))<100).map(z=>z.v), rot=D.filter(i=>/^(V[AD]|[IVX]{1,5}(-[A-Z])?|V\.?\d+|\d+|G\d+|S_?\d+|AMV.*)$/.test(i.s)&&i.y<R.y+110&&i.y>R.y+25);
+  const cons=out.consolas.map((c,k)=>{ const z=D.filter(i=>i.s===String(k+1)&&i.y>R.y+110).sort((a,b)=>b.y-a.y)[0]; if(!z)return null; const m=(z.x-xa)/q; let j=0; nos.forEach((v,i)=>{ if(Math.abs(v-m)<Math.abs(nos[j]-m))j=i }); const via=rot.map(i=>({s:i.s,d:Math.abs(i.x-xa-nos[j]*q)})).filter(i=>i.d<.9*q).sort((a,b)=>a.d-b.d)[0]; return {no:nos[j],x:m,xp:z.x,yp:z.y,via:via?via.s:'',vi:null,xpst:null} });
+  const us=new Set([...R.l,R.t]); for(const n of N){ if(us.has(n)||n.y<R.y+130||n.v>4.5||n.v<1)continue; let b=null,bd=1e9; cons.forEach((c,k)=>{ if(!c||c.vi!=null||(out.consolas[k].pecas.fixTir||{}).di&&/^(E-6179|E-6180|E-7083)$/.test(out.consolas[k].pecas.fixTir.di))return; const xn=xa+c.no*q, meio=Math.abs(xn-n.x)/q, d=Math.abs(meio-n.v/2)+Math.abs(c.yp-n.y)/q*.3; if(d<bd&&Math.abs(meio-n.v/2)<.45){ bd=d; b=c } }); if(b){ b.vi=n.v; b.xpst=(2*n.x-(xa+b.no*q)-xa)/q } }
+  /* duas consolas no mesmo postalete: a cota só vem escrita uma vez */
+  cons.forEach(c=>{ if(!c||c.vi!=null||c.no===nos[0]||c.no===nos[nos.length-1])return; const o=cons.find(x=>x&&x!==c&&x.vi!=null&&x.no===c.no); if(o){ c.vi=o.vi; c.xpst=o.xpst } });
+  return {T,hv:alt.length?Math.max(...alt):null,i1:c0.v,i2:cn.v,ev:R.l.slice(1,-1).map(z=>z.v),vn:nos.map(v=>rot.filter(i=>Math.abs(i.x-xa-v*q)<.5*q).sort((a,b)=>b.y-a.y||a.x-b.x).map(i=>i.s).filter((s,i,A)=>A.indexOf(s)===i).join(' · ')),nos,cons} }
 /* atribui as consolas a cada poste: poste simples = todas; pórtico = metade/metade por ordem (a confirmar) */
 function cadAtribui(pg){
   const r=[];
@@ -7405,14 +7438,14 @@ const PDFJS_V='3.11.174', PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.
 function carregaPdfJs(){ return window.pdfjsLib?Promise.resolve():new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=PDFJS_URL+'pdf.min.js';
   s.onload=()=>{ pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_URL+'pdf.worker.min.js'; res() }; s.onerror=()=>rej(new Error('Não consegui carregar o leitor de PDF (sem rede?).')); document.head.appendChild(s) }) }
 /* lê os PDFs: devolve [{ficheiro, pagina, pg}] e os que não deram nada */
-async function cadLePdfs(files,prog){ await carregaPdfJs(); const ok=[], falhas=[];
+async function cadLePdfs(files,prog){ await carregaPdfJs(); const ok=[], falhas=[], amar=[], nada=[], flex=[];
   for(let i=0;i<files.length;i++){ const f=files[i]; if(prog)prog(i+1,files.length,f.name);
     try{ const buf=await f.arrayBuffer(); const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise; let achou=0, texto=0;
       for(let n=1;n<=doc.numPages;n++){ const pg=await doc.getPage(n); const tc=await pg.getTextContent(); texto+=tc.items.length;
-        const r=cadLePagina(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str}))); if(r){ ok.push({ficheiro:f.name,pagina:n,pg:r}); achou++ } }
+        const r=cadLePagina(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str}))); if(r){ if(r.tipo==='portico')try{ r.des=cadDesPor(tc.items.map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str})),r) }catch(e){ console.error(e) } ok.push({ficheiro:f.name,pagina:n,pg:r}); achou++ } else { const a=cadLeAmar(tc.items.map(t=>t.str)); if(a){ amar.push(a); achou++ } else if(tc.items.some(t=>/^P[óo]rtico\s+\d/.test(String(t.str).trim())))flex.push({ficheiro:f.name,pagina:n}); else nada.push({ficheiro:f.name,pagina:n}) } }
       if(!achou)falhas.push({ficheiro:f.name,motivo:texto?'não reconheci o formato do caderno':'o PDF não tem texto (letras convertidas em desenho)'}) }
     catch(e){ falhas.push({ficheiro:f.name,motivo:'não consegui abrir: '+(e&&e.message||e)}) } }
-  return {ok,falhas} }
+  return {ok,falhas,amar,nada,flex} }
 /* ---- piquetagem (Excel): coordenadas -> vãos ; maciços/pórticos -> dados do poste para cruzar ---- */
 const cadN=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,'');
 function cadPerfilNorm(s){ s=String(s||'').trim(); let n=1; const m=/^(\d+)\s*x?\s*(H.*)$/i.exec(s); if(m){ n=+m[1]; s=m[2] }
@@ -7457,7 +7490,7 @@ function cadConsolas(lista){ const av=[]; const cs=lista.map(k=>{ const c=ncCons
   c.antivento=false; c.bracoMan=false; c.montMan=false; ncSync(c);
   if(k.tubo&&c.pecas.cons&&ncTuboDe(c.pecas.cons)&&ncTuboDe(c.pecas.cons)!==k.tubo)av.push(nm+': o caderno diz tubo '+k.tubo+' e a base IP dá '+ncTuboDe(c.pecas.cons));
   if(k.tuboAntib&&c.pecas.antib&&ncTuboDe(c.pecas.antib)&&ncTuboDe(c.pecas.antib)!==k.tuboAntib)av.push(nm+': o caderno diz antibalançante '+k.tuboAntib+' e a base IP dá '+ncTuboDe(c.pecas.antib));
-  return c }); return {cs,av} }
+  c._k=k; return c }); return {cs,av} }
 /* junta tudo num plano por poste */
 function cadPlano(ok,piq){ const plano=new Map();
   for(const o of ok){ for(const e of cadAtribui(o.pg)){ const nome=e.nome; if(plano.has(nome))continue;
@@ -7475,9 +7508,25 @@ function cadAplicaPlano(l,opt){ let np=0,nc=0,novos=0;
     const pc=q.poste, d=Object.assign({},ncDc0(p));
     if(pc.perfil)d.perfil=pc.perfil; d.nperf=pc.nperf||'1'; if(pc.altura)d.alt=pc.altura; if(pc.R)d.raio=pc.R; if(pc.macico)d.macico=pc.macico; if(pc.niv)d.niv=pc.niv; if(pc.cf)d.cf=pc.cf; if(pc.i)d.I=pc.i; if(pc.esc!=null&&pc.esc!=='')d.d=pc.esc;
     if(q.vaos){ d.va=q.vaos.va||d.va; d.vb=q.vaos.vb||d.vb }
-    p.dc=d; p.consolas=q.consolas.map(c=>({...c,pecas:{...c.pecas}})); p.verif=true; if(p.consolas.length)NX.sel[p.id]=p.consolas[0].id;
+    p.dc=d; p.consolas=q.consolas.map(c=>{ const n={...c,pecas:{...c.pecas}}; delete n._k; return n }); p.verif=true; if(p.consolas.length)NX.sel[p.id]=p.consolas[0].id;
     if(q.equip.length)p.equipCad=q.equip.map(e=>({...e})); np++; nc+=p.consolas.length }
   return {np,nc,novos} }
+/* no Dimensionamento: o caderno preenche as consolas que faltam, os vãos, as alturas e os pórticos; nada muda nas Medições */
+function cadDim(ok){ const R={est:0,cons:0,vaos:0,alt:0,por:0,sem:[],dif:[]}, v2=x=>String(Math.round(x*100)/100).replace('.',','), vg=s=>ncStr(s).replace('.',',');
+  for(const o of ok){ const pg=o.pg, p=st.postes.find(x=>cadN(x.nome)===cadN(pg.nomeBruto)); if(!p){ R.sem.push(pg.nomeBruto); continue } R.est++; const por=ehPor(p), des=pg.des;
+    const po=(pg.postes||[])[0]; if(!por&&po&&po.perfil&&NM.medIds&&NM.medIds.has(p.id)&&ncStr((p.dc||{}).perfil)===''&&(p.dc||{}).ptipo!=='ex'){ if(!p.dc)p.dc=ncDc0(p); const n=cadPerfilNorm(po.perfil), z=/^HE(\d+)([AB])$/.exec(n.perfil); p.dc.pc={perfil:z?'HE '+z[1]+z[2]:n.perfil,nperf:po.nperf||'1',alt:vg(po.altura),macico:po.macico||'',niv:vg(po.niv),cf:vg(po.cf),I:vg(po.i)||'2,20'}; for(const k in p.dc.pc)if(p.dc.pc[k]==='')delete p.dc.pc[k]; R.pos=(R.pos||0)+1 }
+    const lidas=pg.consolas.filter(k=>k.H||k.E), med=NM.medCons&&NM.medIds&&NM.medIds.has(p.id)&&NM.medCons.has(p.id), tem=(p.consolas||[]).some(c=>ncNum(c.H)!=null);
+    if(por&&des){ const T=porT(p), m=/220/.test(T.perfil)?.11:.16; dimPoe(p,'por','vao',v2(des.T-2*m)); if(des.hv)dimPoe(p,'por','hv',v2(des.hv)); dimPoe(p,'por','IA',v2(des.i1-.904-m)); dimPoe(p,'por','IB',v2(des.i2-.904-m)); dimPoe(p,'por','ev',des.ev.map(x=>x.toFixed(2).replace('.',',')).join(' / ')); dimPoe(p,'por','vn',des.vn.some(Boolean)?des.vn.join(' / '):''); R.por++ }
+    if(lidas.length&&!med&&!tem){ const cs=cadConsolas(lidas).cs; cs.forEach((c,i)=>{ const k=c._k; delete c._k; for(const z of ['tl','tt','kl','k','la','H','D','E','F','A','C','B','HFT'])c[z]=vg(c[z]); c.extra=(k.extras||[]).map(e=>cadAchaMo(e.di,e.mo)).filter(Boolean).map(e=>({di:e.di,mo:e.mo,qtd:1})); if(k.montL){ c.montL=k.montL; if(k.montD)c.montD=k.montD; const mt={A:'tracao',B:'compressao',C:'sobrelevado'}[k.montL]; if(mt){ c.mont=mt; c.montMan=true } } if(k.vao)c.vao=vg(k.vao);
+        const q=por&&des&&des.cons[pg.consolas.indexOf(k)]; if(por){ const ft=(c.pecas.fixTir||{}).di; if(q&&(q.vi!=null||ft==='EC-106'||(q.no!==des.nos[0]&&q.no!==des.nos[des.nos.length-1]))){ c.em='V'; if(q.vi!=null){ c.I=v2(q.vi-.904-.08); c.px=v2(q.xpst-(/220/.test(porT(p).perfil)?.11:.16)); if(q.xpst>q.no)c.lado='D' } } else c.em=q?(q.no<des.T/2?'A':'B'):(i===0?'A':'B'); if(q&&q.via)c.via=q.via } });
+      p.consolas=cs; p.verif=true; NX.sel[p.id]=cs[0].id; R.cons+=cs.length }
+    else if(tem){ const L=p.consolas; lidas.forEach((k,i)=>{ const c=L[i]; if(!c)return; if(k.vao&&!c.vao)c.vao=vg(k.vao); const d=['H','D','E','F','A'].filter(z=>k[z]!==''&&ncNum(c[z])!=null&&Math.abs(ncNum(c[z])-ncNum(k[z]))>.011); if(d.length)R.dif.push(p.nome+' C'+(i+1)+': '+d.map(z=>z+' '+vg(c[z])+' (caderno '+vg(k[z])+')').join(', ')) }) }
+    for(const e of pg.equip||[]){ const h=/H\s*=\s*(\d+(?:[.,]\d+)?)/.exec(e.obs||''), a=h&&cadAchaMo(e.di,e.mo); if(!a||!(p.itens||[]).some(it=>DES[it.di]&&DES[it.di][0]===a.di&&it.mo===a.mo&&!it.cota))continue; dimPoe(p,'cot',a.di+'|'+(a.mo==='0'?'':a.mo),'H '+vg(h[1])); R.alt++ } }
+  return R }
+async function cadDimUI(){ const f=await nmModal({titulo:'Ler o caderno de montagem',corpo:'<p class="cdP">Escolhe o PDF do <b>caderno de montagem</b> (pode ter todas as estruturas). Preenche no Dimensionamento as consolas que faltam, os vãos, as alturas e os pórticos. <b>As Medições CAT não mudam</b>, e as consolas que já têm cotas ficam como estão.</p><div class="nxF"><label>PDF do caderno</label><input type="file" id="cdPdf" accept=".pdf,application/pdf" multiple></div>',botoes:[{t:'Cancelar',v:null},{t:'Ler',v:c=>[...c.querySelector('#cdPdf').files],p:true}],cancela:null});
+  if(!f)return; if(!f.length){ toast('Não escolheste nenhum PDF.'); return } toast('A ler o caderno…',20000); let l; try{ l=await cadLePdfs(f) }catch(e){ toast(String(e&&e.message||e)); return } if(!l.ok.length){ await nmDiz('Não reconheci nenhuma estrutura neste PDF.'+(l.falhas.length?' '+l.falhas.map(x=>esc(x.ficheiro)+': '+esc(x.motivo)).join('; ')+'.':'')); return }
+  const R=cadDim(l.ok); toast('Caderno lido.',1200); nmMudou(); registaHistorico(); atualizaBotoesUndo(); rAll();
+  await nmDiz('<b>'+R.est+' estruturas lidas.</b><br>Folhas: '+cadTipos(l)+'. '+l.ok.reduce((a,o)=>a+o.pg.consolas.length,0)+' consolas no caderno.<br><br>Preenchi: '+R.cons+' consolas, '+(R.pos?R.pos+' postes com perfil e maciço, ':'')+R.por+' pórticos com vão e altura, '+R.alt+' alturas de equipamentos.'+(R.sem.length?'<br><br><b>Não existem nesta obra</b> (não entraram): '+esc(R.sem.join(', '))+'.':'')+(l.flex.length?'<br><br><b>'+l.flex.length+(l.flex.length===1?' pórtico flexível':' pórticos flexíveis')+'</b>: lê-os em «Pórticos» › «Ler caderno…».':'')+(l.nada.length?'<br><br><b>'+l.nada.length+(l.nada.length===1?' folha não reconhecida':' folhas não reconhecidas')+'</b> (capas ou folhas de outro formato): '+esc([...new Set(l.nada.map(x=>x.ficheiro))].map(f=>(files1(l)?'':f.replace(/\.pdf$/i,'')+' ')+'pág. '+l.nada.filter(x=>x.ficheiro===f).map(x=>x.pagina).slice(0,30).join(', ')).join('; '))+'.':'')+(R.dif.length?'<br><br><b>Cotas diferentes das que já tinhas</b> (não mexi):<br>'+R.dif.slice(0,25).map(esc).join('<br>'):'')) }
 /* ---- interface ---- */
 async function cadImportarUI(){
   const r=await nmModal({titulo:'Importar cadernos de montagem',corpo:'<p class="cdP">Escolhe os PDFs do <b>caderno de montagem</b> (um por poste ou pórtico, vários de uma vez) e, se quiseres cruzar e sugerir os vãos, o Excel da <b>piquetagem</b>. Só leio; nada é alterado antes de confirmares.</p>'
@@ -8094,7 +8143,7 @@ window.__nm.ready=nmArranque().catch(e=>{ console.error(e); nmEcra('<div class="
  /* ========== Dimensionamento da obra ========== */
  const APP='dimensionamento';
  /* parâmetros do cálculo que pertencem ao Dimensionamento */
- const DIMK=['csis','vento','zona','raio','lado','va','vb','d','esp','cot','pes','por'];
+ const DIMK=['csis','vento','zona','raio','lado','va','vb','d','esp','cot','pes','por','pc'];
  NM.medIds=new Set();NM.medVer=null;
  nmServidor=async function(){
   const f=a=>sb.from('dados_apps').select('dados,versao,atualizado_em').eq('obra_id',NM.ob.id).eq('app',a).maybeSingle();
@@ -8520,6 +8569,7 @@ function desenha(){
   let cor='#8a949d', v='Por verificar';
   const consNok=ec.nok>0, consOk=ec.n>0&&ec.ok===ec.n, posNok=pj&&pj.nok&&pj.nok.length, posOk=pj&&!posNok&&pj.estado==='ok';
   if(consNok||posNok){ cor='#b3261e'; v='✕ Não verifica' } else if(consOk&&(posOk||ex||!pj)){ cor='#17744a'; v='✓ Verifica' }
+  const nFora=cs.filter(c=>c.res&&c.res.k===ncChave(p,c)&&c.res.estado==='fora').length; if(!consNok&&!posNok&&nFora&&ec.ok+nFora===ec.n){ cor='#17744a'; v=ec.ok||posOk?'✓ Verifica o que se calcula':'Consolas fora do cálculo'; if(!ec.ok&&!posOk)cor='#8a949d' }
   if(!cs.length&&!pj){ v='Sem consolas'; cor='#8a949d' } else if(!cs.length&&!posNok&&posOk){ cor='#17744a'; v='✓ Poste verifica' }
   const FF={feeder:'feeder',fsusp:'feeder',fiso:'feeder isolado',amarr:'amarração',tensor:'amarração compensada',espia:'espia',espiaS:'espia',cdta:'cabo de terra aéreo',estr:'seccionador',secc:'seccionador',postoA:'transformador',postoT:'transformador',ta:'transformador',tt:'transformador'};
   const pt0=ehPor(p), fora=ex||!pj?[]:(pj.eqFora||[]).slice(), inc=(p.consolas||[]).filter(c=>['H','D','E','A','F'].some(k=>ncNum(c[k])==null)).length;
@@ -8528,10 +8578,10 @@ function desenha(){
   const altP=pModo(p)==='dim'?(pj&&pj.L||null):(ncNum(d.alt)??(pj&&pj.L||null));
   const kp=(t,v,pc,n,mau)=>'<div>'+t+'<b>'+v+'</b>'+(pc!=null?'<div class="dpBar"><i style="width:'+Math.min(100,pc)+'%'+';background:'+(mau||pc>100?'#b3261e':'#17744a')+'"></i></div>':'')+(n?'<em>'+n+'</em>':'')+'</div>';
   const pt=ehPor(p)?porT(p):null, pv=pt&&ncNum(((p.dc||{}).por||{}).vao), pm=pt&&pv!=null&&pt.max!=null&&(pv<pt.min-1e-9||pv>pt.max+1e-9); if(pm){ cor='#b3261e'; v='✕ Vão fora do tipo' } else if(pt&&cor==='#17744a'&&(inc||pv==null)){ cor='#B45309'; v='Pórtico por completar' }
-  let h='<div class="dpCab" style="--dpc:'+cor+'"><div class="dpT"><b class="v">'+v+'</b><small>'+E([p.geo&&p.geo.via?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'',d.csis||'',d.va||d.vb?'vãos '+(d.va||'—')+' / '+(d.vb||'—')+(ncVaoDef(p)?' (por defeito)':''):'',ncNum(d.raio)>0?'R '+d.raio:'reta'+(ncRaioDef(p)?' (por defeito)':'')].filter(Boolean).join(' · '))+'</small></div><div class="dpK">';
+  let h='<div class="dpCab" style="--dpc:'+cor+'"><div class="dpT"><b class="v">'+v+'</b><small>'+E([p.geo&&p.geo.via?(/^via/i.test(p.geo.via)?p.geo.via:'Via '+p.geo.via):'',d.csis||'',cs.some(c=>c.vao)?'vão '+[...new Set(cs.filter(c=>c.vao).map(c=>c.vao))].slice(0,3).join(' · '):d.va||d.vb?'vãos '+(d.va||'—')+' / '+(d.vb||'—')+(ncVaoDef(p)?' (por defeito)':''):'',ncNum(d.raio)>0?'R '+d.raio:'reta'+(ncRaioDef(p)?' (por defeito)':'')].filter(Boolean).join(' · '))+'</small></div><div class="dpK">';
   if(pt)h+=kp('Postes e viga',E(pt.des||'por escolher'),null,E([pt.k==='auto'?'autoportante':pt.k==='atir'?'atirantado':pt.k==='flex'?'flexível':'',pt.perfil,pt.k&&pt.k!=='flex'?'conjunto tipo da IP: não se calcula':''].filter(Boolean).join(' · '))); else if(ex)h+=kp('Poste','existente',null,'não se calcula'); else if(pj&&pj.perfil)h+=kp('Poste',E(pj.perfil)+(altP!=null?'/'+C.f2(altP):'')+' · '+pj.util+'&nbsp;%',pj.util,[pj.L&&altP!=null&&Math.abs(pj.L-altP)>.05?'calculado com '+C.f2(pj.L)+' m':'',pj.auto&&pj.auto!==pj.perfil?'o mais leve: '+E(pj.auto):'',pj.cf!=null?'contraflecha '+(pj.cf>0?'+':'')+pj.cf+' cm'+(ncStr(d.cf)!==''&&ncNum(d.cf)!==pj.cf?' (projeto: '+E(d.cf)+')':''):''].filter(Boolean).join(' · '),posNok); else h+=kp('Poste',pj?E(pj.erro||'sem resultado'):'por calcular');
   h+=pt?kp('Vão livre',pv!=null?C.f2(pv)+' m':'falta',null,pt.min!=null?'permitido: '+C.f2(pt.min)+' a '+C.f2(pt.max)+' m':'',pm):(pj&&pj.macico)?kp('Maciço',E(pj.macico.tipo)+(pj.macico.uso!=null?' · '+Math.round(pj.macico.uso*100)+' %':''),pj.macico.uso!=null?pj.macico.uso*100:null,pj.macicoProj?'projeto: '+E(pj.macicoProj):''):kp('Maciço',E(d.macico||'—'));
-  h+=ec.n?kp('Consolas',ec.ok+' de '+ec.n+' verificam',ec.ok/ec.n*100,ec.nok?ec.nok+(ec.nok===1?' não verifica':' não verificam'):'',consNok):kp('Consolas','nenhuma');
+  h+=ec.n?kp('Consolas',ec.ok+' de '+ec.n+' verificam',ec.ok/ec.n*100,ec.nok?ec.nok+(ec.nok===1?' não verifica':' não verificam'):nFora?nFora+(nFora===1?' fora do cálculo':' fora do cálculo')+' (FC sobrelevado ou abertura reduzida)':'',consNok):kp('Consolas','nenhuma');
   h+='</div>'; if(fora.length&&cs.length)h+=pt?'<div class="dpFo">Faltam cotas em '+inc+(inc===1?' consola':' consolas')+'.</div>':'<div class="dpFo">Falta contar no poste e no maciço: <b>'+E(fora.join(', '))+'</b>.</div>';
   if(pj&&pj.aviso)h+='<div class="dpFo">'+E(pj.aviso)+'.</div>';
   if(pj&&(pj.eqL||[]).length){ const nk=x=>x?String(x).replace('-','−'):'—', al=x=>typeof x==='number'?C.f2(x):E(x||'—'); h+='<details class="dpEq"'+(PV.eq?' open':'')+'><summary>Outros esforços contados no poste: '+pj.eqL.length+(pj.eqL.some(x=>x.est)?' · há valores por confirmar':'')+'</summary><div style="overflow-x:auto"><table><thead><tr><th>Equipamento</th><th>Peso</th><th>⊥ via</th><th>Vento ⊥</th><th>∥ via</th><th>Altura</th></tr></thead><tbody>'+pj.eqL.map(x=>'<tr><td>'+E(x.n)+'<small'+(x.est?' class="est"':'')+'>'+E(x.nt)+'</small>'+(x.am?'<button type="button" class="nxGh" data-dpesp="'+E(x.am)+'" data-v="'+(x.esp?0:1)+'">'+(x.esp?'Calcular sem espia':'Calcular com espia')+'</button>':'')+'</td><td>'+(x.pe&&x.x?'<input data-dpw="'+E(x.x)+'" value="'+x.P+'" inputmode="numeric" aria-label="Peso em kgf">':nk(x.P))+'</td><td>'+nk(x.F)+'</td><td>'+nk(x.V)+'</td><td>'+nk(x.A)+'</td><td>'+(x.x&&x.h!=='—'?'<input data-dph="'+E(x.x)+'" value="'+(typeof x.h==='number'?C.f2(x.h):'')+'" placeholder="'+E(typeof x.h==='number'?'':x.h||'')+'" inputmode="decimal" aria-label="Altura em metros">':al(x.h))+'</td></tr>').join('')+'</tbody></table></div><p>Em kgf. ⊥ via: positivo para o lado da via. Altura em metros acima do plano de rolamento: escreve-a na coluna Altura (vazia, usa a posição indicada a cinzento). Fica só no cálculo.</p></details>' }
@@ -8558,21 +8608,61 @@ function desenha(){
   if(POR.w&&!POR.w.closed)pintaPor();
 }
 /* ---------- alçado do pórtico: dois postes, viga, vias e consolas, com as cotas que já houver ---------- */
-function porSvg(p,d,cs,T){ const s=(p.dc&&p.dc.por)||{}, n=ncNum, N=porN(p), mv=/220/.test(T.perfil)?.22:.16, vao=n(s.vao), V=vao||(T.min!=null?(T.min+T.max)/2:14), hv=n(s.hv)||8, niv=n(d.niv)!=null?n(d.niv):-.85, xB=V+2*mv, IA=n(s.IA)||2.2, IB=n(s.IB)||2.2, falta=[];
+function porSvg(p,d,cs,T){ const s=(p.dc&&p.dc.por)||{}, n=ncNum, N=porN(p), mv=/220/.test(T.perfil)?.11:.16, vao=n(s.vao), V=vao||(T.min!=null?(T.min+T.max)/2:14), hv=n(s.hv)||8, niv=n(d.niv)!=null?n(d.niv):-.85, xB=V+2*mv, IA=n(s.IA)||2.2, IB=n(s.IB)||2.2, falta=[];
   if(vao==null)falta.push('vão livre'); if(n(s.hv)==null)falta.push('altura da viga'); const sem=cs.filter(c=>['H','D','E','A','F'].some(k=>n(c[k])==null)).length; { const q=cs.filter(c=>porEm(p,c)==='V'&&n(c.px)==null).length; if(q)falta.push('posição do postalete na viga') } if(!cs.length)falta.push('consolas'); else if(sem)falta.push('cotas de '+sem+(sem===1?' consola':' consolas'));
-  const vs=cs.filter(c=>porEm(p,c)==='V'), C1=cs.map((c,i)=>{ const e=porEm(p,c), I=n(c.I)||(e==='A'?IA:e==='B'?IB:2.2), sg=e==='B'?-1:1, k=vs.indexOf(c), x0=e==='A'?0:e==='B'?xB:(n(c.px)!=null?mv+n(c.px):xB*(k+1)/(vs.length+1)), H1=n(c.H)||5.5, Ec=n(c.E)||1.4, Fq=n(c.F)||0, A=n(c.A)||1.8, D=n(c.D)||0; return {c,i,e,sg,x0,I,via:x0+sg*((e==='V'?.08:mv)+I+.07+.834),D,H:H1,cs:H1+Ec,t:H1+Ec+Fq,pe:H1+Ec+Fq-A} });
-  const W=640, x0=-1.6, x1=xB+1.6, q=W/(x1-x0), y1=Math.max(hv+1,...C1.map(k=>k.t+.6)), y0=niv-1.9, Hh=(y1-y0)*q, X=x=>((x-x0)*q).toFixed(1), Y=y=>((y1-y)*q).toFixed(1), L=(a,b,c,e,co,w,z)=>'<line x1="'+X(a)+'" y1="'+Y(b)+'" x2="'+X(c)+'" y2="'+Y(e)+'" stroke="'+co+'" stroke-width="'+w+'"'+(z||'')+'/>', R=(x,y,w,h,f)=>'<rect x="'+X(x)+'" y="'+Y(y+h)+'" width="'+(w*q).toFixed(1)+'" height="'+(h*q).toFixed(1)+'" fill="'+f+'"/>', TX=(x,y,t,c,a,z)=>'<text x="'+X(x)+'" y="'+Y(y)+'" font-size="12" fill="'+(c||'#12161C')+'" text-anchor="'+(a||'middle')+'" paint-order="stroke" stroke="#fff" stroke-width="3"'+(z||'')+'>'+E(t)+'</text>';
+  const vs=cs.filter(c=>porEm(p,c)==='V'), C1=cs.map((c,i)=>{ const e=porEm(p,c), I=n(c.I)||(e==='A'?IA:e==='B'?IB:2.2), sg=e==='B'||(e==='V'&&c.lado==='D')?-1:1, k=vs.indexOf(c), x0=e==='A'?0:e==='B'?xB:(n(c.px)!=null?mv+n(c.px):xB*(k+1)/(vs.length+1)), H1=n(c.H)||5.5, Ec=n(c.E)||1.4, Fq=n(c.F)||0, A=n(c.A)||1.8, D=n(c.D)||0; return {c,i,e,sg,x0,I,via:x0+sg*((e==='V'?.08:mv)+I+.07+.834),D,H:H1,cs:H1+Ec,t:H1+Ec+Fq,pe:H1+Ec+Fq-A} });
+  /* eixos das vias: os do campo «Entre vias» (caderno ou escritos à mão); sem eles, os que saem das consolas */
+  const ev=(ncStr(s.ev).match(/\d+(?:[.,]\d+)?/g)||[]).map(n), eA=mv+IA+.904, eB=xB-mv-IB-.904; let ex=null, foraS=null;
+  if(ev.length){ ex=[eA]; ev.forEach(v=>ex.push(ex[ex.length-1]+v)); if(vao!=null&&Math.abs(ex[ex.length-1]-eB)>.05)foraS=ex[ex.length-1]-eB; C1.forEach(k=>{ const o=ex.slice().sort((a,b)=>Math.abs(a-k.via)-Math.abs(b-k.via))[0]; k.sab=true; if(Math.abs(o-k.via)<.3||(k.e==='V'&&(n(k.c.px)==null||n(k.c.I)==null)))k.via=o }) }
+  else { C1.forEach(k=>{ k.sab=vao!=null&&(k.e==='V'?n(k.c.px)!=null&&n(k.c.I)!=null:true) }); ex=C1.map(k=>k.via).sort((a,b)=>a-b).filter((v,i,A)=>!i||v-A[i-1]>.05) }
+  /* com as vias certas, o I do caderno dá a posição exata do postalete; se for mudado à mão, vale o que lá está escrito */
+  if(ev.length)C1.forEach(k=>{ if(k.e==='V'&&n(k.c.I)!=null){ const z=k.via-k.sg*(k.I+.984); if(n(k.c.px)==null||Math.abs(z-k.x0)<.12)k.x0=Math.round(z*100)/100 } });
+  const yv=hv+1.35;
+  if(!ev.length&&C1.some(k=>!k.sab))falta.push('distância entre vias');
+  const vn=ncStr(s.vn).split(' / '), nomeV=(v,c)=>{ if(ev.length&&vn.length===ex.length){ const i=ex.findIndex(z=>Math.abs(z-v)<.06), t=i<0?'':vn[i]; if(t&&(!c||!c.via||t.split(' · ').includes(c.via)))return t } return (c&&c.via)||'?' };
+  const W=640, x0=-1.6, x1=xB+1.6, q=W/(x1-x0), y1=yv+.85, y0=niv-3.4, Hh=(y1-y0)*q, X=x=>((x-x0)*q).toFixed(1), Y=y=>((y1-y)*q).toFixed(1), L=(a,b,c,e,co,w,z)=>'<line x1="'+X(a)+'" y1="'+Y(b)+'" x2="'+X(c)+'" y2="'+Y(e)+'" stroke="'+co+'" stroke-width="'+w+'"'+(z||'')+'/>', R=(x,y,w,h,f)=>'<rect x="'+X(x)+'" y="'+Y(y+h)+'" width="'+(w*q).toFixed(1)+'" height="'+(h*q).toFixed(1)+'" fill="'+f+'"/>', TX=(x,y,t,c,a,z)=>'<text x="'+X(x)+'" y="'+Y(y)+'" font-size="12" fill="'+(c||'#12161C')+'" text-anchor="'+(a||'middle')+'" paint-order="stroke" stroke="#fff" stroke-width="3"'+(z||'')+'>'+E(t)+'</text>';
   const CC='#1d5f94', dh=(y,a,b,t)=>L(a,y,b,y,CC,.9)+[a,b].map(x=>'<line x1="'+(+X(x)-3.5)+'" y1="'+(+Y(y)+3.5)+'" x2="'+(+X(x)+3.5)+'" y2="'+(+Y(y)-3.5)+'" stroke="'+CC+'" stroke-width="1.5"/>').join('')+TX((a+b)/2,y+.1,t,CC);
-  let g=L(x0,niv,x1,niv,'#8a949d',1.2)+L(x0,0,x1,0,'#1d5f94',.6,' stroke-dasharray="6 4"')+TX(x1-.05,.08,'PR',CC,'end');
-  for(const [x,nm] of [[0,N[0]],[xB,N[1]]])g+=R(x-.5,niv-1.4,1,1.4,'#D3D6DB')+R(x-mv,niv-.9,2*mv,hv-niv+.9,'#8D939C')+TX(x,niv-1.72,nm);
-  g+=R(-mv,hv-.3,xB+2*mv,.3,'#6B7280'); const vias=[...new Map(C1.map(k=>[k.via.toFixed(1),k])).values()];
-  for(const k of vias){ for(const z of [-.869,.869])g+=R(k.via+z-.036,-.16,.072,.16,'#12161C'); g+=R(k.via-1.3,-.32,2.6,.16,'#A9AEB6')+L(k.via,-.5,k.via,Math.min(hv-.5,k.t+.3),'#8a949d',.7,' stroke-dasharray="10 3 2 3"')+TX(k.via,-.78,'Via '+(k.c.via||'?')) }
-  for(const k of C1){ const xf=k.via+k.sg*k.D, f=k.x0+k.sg*(k.e==='V'?.08:mv), ok=['H','D','E','A','F'].every(z=>n(k.c[z])!=null), co=ok?'#2457C5':'#9AA3AF', ds=ok?'':' stroke-dasharray="5 4"'; if(k.e==='V')g+=R(k.x0-.08,k.pe-.3,.16,hv-.3-k.pe+.3,'#8D939C');
-    g+='<g data-porc="'+E(k.c.id)+'" style="cursor:pointer">'+L(f,k.t,xf,k.cs,co,2.4,ds)+L(f,k.pe,xf,k.cs,co,3,ds)+L(f+(xf-f)*.35,k.pe+(k.cs-k.pe)*.35,xf+k.sg*.5,k.H+.4,co,2.2,ds)+'<circle cx="'+X(xf)+'" cy="'+Y(k.cs)+'" r="3.4" fill="#12161C"/><circle cx="'+X(xf)+'" cy="'+Y(k.H)+'" r="3.4" fill="#C42B1C"/>'+TX(f+(xf-f)*.5,k.t+.18,'C'+(k.i+1),co,'middle',' font-weight="700"')+'</g>';
-    if(k.e!=='V'){ const m=k.x0+k.sg*mv; g+=dh(.55,m,m+k.sg*k.I,'I '+C.f2(k.I)) } }
-  g+=dh(hv+.35,mv,xB-mv,vao!=null?'vão livre '+C.f2(vao):'vão por escrever');
+  /* como na folha do caderno: gabarito e pantógrafo a cinzento, viga com o reforço ao meio, postaletes com a escora, isoladores e braços */
+  const PG=(P,at)=>'<polygon points="'+P.map(([x,y])=>X(x)+','+Y(y)).join(' ')+'" '+at+'/>', PL=(P,at)=>'<polyline points="'+P.map(([x,y])=>X(x)+','+Y(y)).join(' ')+'" fill="none" '+at+'/>', AC='#6B7280', CZ='#B9C0C9', sel=PV.cid, flex=T.k==='flex';
+  const iso=(xa,ya,xb,yb)=>{ const d=Math.hypot(xb-xa,yb-ya)||1, ux=(xb-xa)/d, uy=(yb-ya)/d, a=.22, z=.74, w=.095, P=(s,o)=>[xa+ux*s-uy*o,ya+uy*s+ux*o]; return d<1?'':PG([P(a,w),P(z,w),P(z,-w),P(a,-w)],'fill="#C97B6B" stroke="#8A3B2E" stroke-width=".9"')+[.33,.42,.51,.6].map(s=>{ const A=P(s,w*1.35), B=P(s,-w*1.35); return L(A[0],A[1],B[0],B[1],'#8A3B2E',1) }).join('') };
+  let g='', vias=[...new Map(C1.map(k=>[k.via.toFixed(1),k])).values()].map(k=>({v:k.via,n:nomeV(k.via,k.c),t:Math.min(hv-.5,k.t+.3)}));
+  if(ev.length)for(const v of ex)if(!vias.some(k=>Math.abs(k.v-v)<.06))vias.push({v,n:nomeV(v),t:hv-.5});
+  /* solo, maciços e vias */
+  g+=L(x0,niv,x1,niv,'#12161C',1.3)+L(x0,0,x1,0,'#1d5f94',.6,' stroke-dasharray="6 4"')+TX(x1-.05,.08,'PR',CC,'end');
+  for(const {v,n:nm,t:tp} of vias){ const at='fill="none" stroke="'+CZ+'" stroke-width=".9" stroke-dasharray="7 2.5 1.5 2.5"';
+    g+=PG([[v-1.95,niv],[v-1.45,-.3],[v+1.45,-.3],[v+1.95,niv]],'fill="#EFE8D2" stroke="#CFC4A0" stroke-width=".8"')+R(v-1.3,-.34,2.6,.17,'#A9AEB6');
+    for(const z of [-.869,.869])g+=R(v+z-.04,-.17,.08,.17,'#12161C');
+    g+=PG([[v-1.4,.12],[v-1.72,.45],[v-1.72,3.55],[v-1.42,4.25],[v-1,4.5],[v+1,4.5],[v+1.42,4.25],[v+1.72,3.55],[v+1.72,.45],[v+1.4,.12]],at)
+      +PL([[v-.8,5.15],[v-.72,5.36],[v-.5,5.47],[v+.5,5.47],[v+.72,5.36],[v+.8,5.15]],'stroke="'+CZ+'" stroke-width="1.1"')+L(v,-.4,v,tp,'#8a949d',.7,' stroke-dasharray="10 3 2 3"');
+    if(nm!=='?'||!ev.length)g+=TX(v,niv-.52,'Via '+nm) }
+  /* postes */
+  for(const [x,nm] of [[0,N[0]],[xB,N[1]]])g+=PG([[x-.62,niv-1.35],[x-.5,niv],[x+.5,niv],[x+.62,niv-1.35]],'fill="#DDE0E4" stroke="#A9AEB6" stroke-width=".9"')+'<rect x="'+X(x-mv)+'" y="'+Y(hv+.6)+'" width="'+(2*mv*q).toFixed(1)+'" height="'+((hv+.6-niv+.9)*q).toFixed(1)+'" fill="#C3C8CF" stroke="#4A5260" stroke-width="1"/>'+(mv<.12?L(x,niv-.9,x,hv+.6,'#4A5260',.7):'')+TX(x,niv-1.75,nm,'#12161C','middle',' font-weight="700"');
+  /* viga: 0,43 m junto aos postes e 0,65 m ao meio */
+  const vt=hv+.22, ex0=-.35, ex1=xB+.35, hs=Math.min(2.75,xB*.2);
+  g+=flex?L(0,hv,xB,hv,AC,2)+L(0,hv-1.3,xB,hv-1.3,AC,1.2):PG([[ex0,vt],[ex1,vt],[ex1,vt-.43],[xB-.66,vt-.43],[xB-hs,vt-.65],[hs,vt-.65],[.66,vt-.43],[ex0,vt-.43]],'fill="#DDE1E6" stroke="#4A5260" stroke-width="1.3"')+L(ex0,vt-.1,ex1,vt-.1,'#9AA3AF',.7);
+  /* postaletes da viga, com a escora do lado de trás */
+  const pV=new Map(); C1.forEach(k=>{ if(k.e!=='V')return; const c=k.x0.toFixed(2), o=pV.get(c)||{x:k.x0,sg:k.sg,b:9,t:0}; o.b=Math.min(o.b,k.pe-.22); o.t=Math.max(o.t,k.t+.2); pV.set(c,o) }); let nP=0;
+  for(const o of [...pV.values()].sort((a,b)=>a.x-b.x)){ nP++; g+=L(o.x-o.sg*1.25,vt-.65,o.x-o.sg*.06,o.b+.25,'#4A5260',1.5)+'<rect x="'+X(o.x-.07)+'" y="'+Y(vt+.2)+'" width="'+(.14*q).toFixed(1)+'" height="'+((vt+.2-o.b)*q).toFixed(1)+'" fill="#C3C8CF" stroke="#4A5260" stroke-width=".9"/><rect x="'+X(o.x-.13)+'" y="'+Y(Math.min(o.t,vt-.66))+'" width="'+(.26*q).toFixed(1)+'" height="'+((Math.min(o.t,vt-.66)-o.b)*q).toFixed(1)+'" fill="#EDEFF2" stroke="#4A5260" stroke-width=".9"/>'+TX(o.x,vt+.38,'P'+nP,'#5B6472','middle',' font-weight="700"') }
+  /* consolas */
+  const NB=[];
+  for(const k of C1){ const xf=k.via+k.sg*k.D, m=k.e==='V'?.13:mv, f=k.x0+k.sg*m, ok=['H','D','E','A','F'].every(z=>n(k.c[z])!=null), on=sel!=null&&String(k.c.id)===String(sel), co=ok?(on?'#D97706':'#1F4FD8'):'#9AA3AF', ds=ok?'':' stroke-dasharray="5 4"', ab=k.H+.42, s0=(ab+.06-k.pe)/((k.cs-k.pe)||1), xa=f+(xf-f)*Math.max(.12,Math.min(.8,s0)), xb=k.via+k.sg*Math.max(k.D+.55,.75), xl=xb-k.sg*.12;
+    let yb=Math.min(4,k.H-1.3), h0=0; while(NB.some(z=>Math.abs(z[0]-xf)*q<19&&Math.abs(z[1]-yb)*q<19)&&h0++<6)yb-=.8; NB.push([xf,yb]);
+    g+='<g data-porc="'+E(k.c.id)+'" style="cursor:pointer"><title>Consola '+(k.i+1)+'</title>'+L(f,k.t,xf,k.cs,'transparent',12)+L(f,k.pe,xf,k.cs,'transparent',12)
+      +L(f,k.t,xf,k.cs,co,1.9,ds)+L(f,k.pe,xf,k.cs,co,2.7,ds)+iso(f,k.t,xf,k.cs)+iso(f,k.pe,xf,k.cs)
+      +L(xa,ab+.06,xb,ab,co,1.9,ds)+L(xf,k.cs,xf+k.sg*.12,ab+.02,co,.8,ds)+L(xl,ab,xl,ab-.14,co,1.3,ds)+PL([[xl,ab-.14],[xl-k.sg*.25,k.H+.2],[xf,k.H]],'stroke="'+co+'" stroke-width="1.4"'+ds)
+      +'<circle cx="'+X(xf)+'" cy="'+Y(k.cs)+'" r="3.2" fill="#12161C"/><circle cx="'+X(xf)+'" cy="'+Y(k.H)+'" r="3.2" fill="#C42B1C"/>'
+      +'<circle cx="'+X(xf)+'" cy="'+Y(yb)+'" r="8" fill="'+(on?'#D97706':'#12161C')+'"/><text x="'+X(xf)+'" y="'+(+Y(yb)+4).toFixed(1)+'" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">'+(k.i+1)+'</text></g>';
+    if(k.e!=='V'){ const z=k.x0+k.sg*mv; g+=dh(.5,z,z+k.sg*k.I,'I '+C.f2(k.I)) } }
+  /* postalete ao eixo da via, como no caderno */
+  { const f=new Set(); for(const k of C1){ if(k.e!=='V'||n(k.c.px)==null||!k.sab)continue; const c=k.x0.toFixed(2)+'|'+k.via.toFixed(1); if(f.has(c))continue; f.add(c); const irm=C1.filter(z=>z.e==='V'&&z.x0===k.x0), y=Math.min(...irm.map(z=>z.pe))-.5-.5*[...f].filter(z=>z.split('|')[0]===k.x0.toFixed(2)&&z!==c).length; g+=L(k.x0,k.pe-.22,k.x0,y-.12,CC,.6)+dh(y,Math.min(k.x0,k.via),Math.max(k.x0,k.via),C.f2(Math.abs(k.via-k.x0))) } }
+  /* linha de cotas do caderno: i, entre vias, i; e por baixo o total entre eixos dos postes */
+  { const sabe=ev.length||C1.every(k=>k.sab), pt=vao==null?[]:ex.length?[0,...ex,xB]:[], yc=niv-2.45; pt.forEach(x=>{ g+=L(x,niv-1.95,x,yc-.12,CC,.5) });
+    pt.slice(1).forEach((x,i)=>{ const a=pt[i], ap=(x-a)*q<30&&i%2; g+=dh(yc,a,x,'')+TX((a+x)/2,yc+(ap?-.42:.12),sabe||!i||i===pt.length-2?C.f2(i===pt.length-2&&Math.abs(x-a-xB+eB)<.016?xB-eB:x-a):'?',CC,'middle',' data-ev="'+i+'"') });
+    if(pt.length)g+=dh(yc-.75,0,xB,C.f2(xB))+L(0,yc,0,yc-.87,CC,.5)+L(xB,yc,xB,yc-.87,CC,.5) }
+  if(n(s.hv)!=null){ const x=-.95; g+=L(x,0,x,hv,CC,.9)+[0,hv].map(y=>'<line x1="'+(+X(x)-3.5)+'" y1="'+(+Y(y)+3.5)+'" x2="'+(+X(x)+3.5)+'" y2="'+(+Y(y)-3.5)+'" stroke="'+CC+'" stroke-width="1.5"/>').join('')+TX(x-.12,hv/2,C.f2(hv),CC,'middle',' transform="rotate(-90 '+X(x-.12)+' '+Y(hv/2)+')"') }
+  g+=dh(yv,mv,xB-mv,vao!=null?'vão livre '+C.f2(vao):'vão por escrever');
   setTimeout(()=>document.querySelectorAll('#dpAlc [data-porc]').forEach(x=>x.onclick=()=>{ PV.mt=null; PV.cid=x.dataset.porc; NX.sel[p.id]=(p.consolas.find(c=>String(c.id)===PV.cid)||{}).id; rAll() }),0);
-  return '<svg viewBox="0 0 '+W+' '+Hh.toFixed(0)+'" style="width:100%;height:100%" role="img" aria-label="Alçado do pórtico '+E(p.nome)+'">'+g+'</svg></div><div class="dpN">'+(falta.length?'Faltam: '+E(falta.join(', '))+'. O que falta está desenhado com medidas de exemplo'+(sem?', a tracejado nas consolas':'')+'.':'À escala. Carrega numa consola para veres o pormenor.') }
+  return '<svg viewBox="0 0 '+W+' '+Hh.toFixed(0)+'" style="width:100%;height:100%" role="img" aria-label="Alçado do pórtico '+E(p.nome)+'">'+g+'</svg></div><div class="dpN">'+(foraS!=null?'<b style="color:#b3261e">As distâncias não fecham com o vão: '+(foraS>0?'sobram ':'faltam ')+C.f2(Math.abs(foraS))+' m.</b> ':'')+(falta.length?'Faltam: '+E(falta.join(', '))+'. O que falta está desenhado com medidas de exemplo'+(sem?', a tracejado nas consolas':'')+'.':'À escala. Carrega numa consola para veres o pormenor.') }
 /* ---------- pormenor cotado da consola, no lugar do alçado ---------- */
 const PV={pid:null,cid:null,mt:null};
 /* desenho IP da montagem, da biblioteca da empresa (o mesmo do Catálogo), à direita */
@@ -8744,7 +8834,7 @@ window.addEventListener('beforeunload',e=>{ if(NM.livre&&st.postes&&st.postes.le
 abreEditorPoste=function(){}; /* a janela antiga de vigas não se usa no Dimensionamento */
 { const bj=document.getElementById('bAddPoste'); if(bj){ bj.textContent='Poste novo'; bj.title='Projetar um poste de raiz: fica só no Dimensionamento até o enviares';
   const ip=document.getElementById('novoPoste'); ip.placeholder='Nome, ex.: 300-01'; bj.addEventListener('click',()=>{ if(!ip.value.trim()&&document.activeElement!==ip&&!poste0Novo){ ip.focus(); toast('Escreve o nome do poste ao lado e carrega em «Poste novo».') } poste0Novo=false }); ip.addEventListener('input',()=>{ poste0Novo=true });
-  { const bp=document.createElement('button'); bp.type='button'; bp.id='bAddPor'; bp.textContent='+ Pórtico'; bp.title='Projetar um pórtico de raiz: fica só no Dimensionamento até o enviares'; bj.after(bp); bp.onclick=()=>{ const v=ip.value.trim(); if(!v){ ip.focus(); toast('Escreve o nome do pórtico ao lado, ex.: 300-01/02, e carrega em «+ Pórtico».'); return } if(st.postes.some(x=>x.nome===v)){ toast('Já existe «'+v+'».'); return } poste0Novo=true; addPostes(v); const q=st.postes.find(x=>x.nome===v); if(q){ q.dc.por={t:'auto'}; ip.value=''; nmMudou(); apply() } } }
+  { const bp=document.createElement('button'); bp.type='button'; bp.id='bAddPor'; bp.textContent='+ Pórtico'; bp.title='Projetar um pórtico de raiz: fica só no Dimensionamento até o enviares'; bj.after(bp); { const bc=document.createElement('button'); bc.type='button'; bc.id='bCadDim'; bc.textContent='Ler caderno…'; bc.title='Preenche as consolas, os vãos, as alturas e os pórticos a partir do PDF do caderno de montagem. As Medições não mudam.'; bp.after(bc); bc.onclick=()=>cadDimUI() } bp.onclick=()=>{ const v=ip.value.trim(); if(!v){ ip.focus(); toast('Escreve o nome do pórtico ao lado, ex.: 300-01/02, e carrega em «+ Pórtico».'); return } if(st.postes.some(x=>x.nome===v)){ toast('Já existe «'+v+'».'); return } poste0Novo=true; addPostes(v); const q=st.postes.find(x=>x.nome===v); if(q){ q.dc.por={t:'auto'}; ip.value=''; nmMudou(); apply() } } }
   const bf=document.createElement('div'); bf.className='bar dimFt'; bf.setAttribute('role','group'); bf.setAttribute('aria-label','Mostrar'); bf.innerHTML=[['','Todas'],['pos','Postes'],['por','Pórticos']].map(([k,n])=>'<button type="button" data-fd="'+k+'" aria-pressed="'+(k==='')+'">'+n+'</button>').join('');
   document.getElementById('barAgrup').after(bf); bf.onclick=e=>{ const b=e.target.closest('[data-fd]'); if(!b)return; FDIM=b.dataset.fd; bf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); rPostes() } } }
 window.__dimU={copia,altera,envia,cancela,ED,pormenor,poeP,aplicaP,dimCons,exporta,associa,LV};

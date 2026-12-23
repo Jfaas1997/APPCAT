@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>try{var __m=localStorage.getItem('temaTel')||'auto',__h=new Date().getHours();document.documentElement.setAttribute('data-tema',__m==='auto'?(__h>=19||__h<7?'escuro':'claro'):__m)}catch(e){}</script>
-<link rel="stylesheet" href="movimento.css">
+<link rel="stylesheet" href="movimento.css?m=1">
 <style>
 :root{--paper:#F2F4F6;--sheet:#FFFFFF;--ink:#12161C;--muted:#55606E;--rule:#DDE1E7;--soft:#E9ECF0;--brand:#F9D115;--amber:#6B5200;--amberbg:#FFF1B3;--red:#A32A1C;--redbg:#FCE7E3;--ok:#17713F;--okbg:#DFF3E7;--hero:#12161D;--hm:#AEB8C5;--h2:#262E39;
  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--r:18px;--sh:none;color-scheme:light}
@@ -76,6 +76,7 @@ body.comBarra main{padding-bottom:120px}
 #avisos{position:fixed;left:16px;right:16px;bottom:104px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:260;pointer-events:none}
 .aviso{background:var(--ink);color:var(--paper);padding:13px 16px;border-radius:16px;font-size:15px;font-weight:600;max-width:600px;animation:entra .2s ease-out}.aviso.e{background:#8E2318;color:#fff}
 .entrada{min-height:76vh;display:flex;align-items:center;justify-content:center}.entrada .card{width:100%;max-width:400px;padding:24px}
+#m>*,#m .lin,#m .card,#m.entra>*{animation:none!important}.mv-skel{opacity:0;animation:tarde .15s linear .45s forwards!important}@keyframes tarde{to{opacity:1}}
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--sheet);border-top:1px solid var(--rule);padding:6px 4px calc(10px + env(safe-area-inset-bottom))}
 #nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center}
 #nav button{background:transparent;min-height:54px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--muted);position:relative}
@@ -116,7 +117,7 @@ button.min.on{background:var(--okbg);color:var(--ok)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
-<script src="movimento.js"></script>
+<script src="movimento.js?m=1"></script>
 <script>try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
 </head>
 <body>
@@ -156,16 +157,17 @@ const CATDOC={desenhos:'Desenhos',os:'Ordens de serviço',pdt:'Planos diários (
 const osDoc=n=>{n=String(n||'').replace(/^[0-9a-f]{8}__/,'');const w=/^(\d{6})_0*(\d{3,6})(?=[_\s.-]|$)/.exec(n);if(w)return w[2];const m=/\bOS\s*[-_ ]*(\d{3,5})|ordem\s+de\s+servi[cç]o\s*n?[oº.]*\s*(\d{3,5})/i.exec(n);return m?(m[1]||m[2]):''};
 const diaDoc=n=>{n=n||'';let m=/(\d{4})[-_.](\d{2})[-_.](\d{2})/.exec(n);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=/(\d{2})[-_.](\d{2})[-_.](\d{4})/.exec(n);if(m)return m[3]+'-'+m[2]+'-'+m[1];m=/(20\d{2})(\d{2})(\d{2})/.exec(n);return m?m[1]+'-'+m[2]+'-'+m[3]:''};
 const tamTxt=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' kB';
+/* mostra logo o que está guardado no telemóvel e vai à rede por trás; só redesenha se alguma coisa mudou */
+const REDET={};
+async function cedo(ck,busca,vazio){ const c=await cacheGet(ck), agora=Date.now(), ir=async()=>{ const n=await busca(); if(n===undefined)return c; if(JSON.stringify(n)!==JSON.stringify(c)){ await cachePut(ck,n); if(c!=null)mudouDados() } return n };
+  if(c!=null){ if(navigator.onLine&&!(agora-(REDET[ck]||0)<60000)){ REDET[ck]=agora; ir().catch(()=>{ REDET[ck]=0 }) } return c }
+  if(navigator.onLine&&!(agora-(REDET[ck]||0)<60000)){ try{ const n=await ir(); REDET[ck]=agora; if(n!=null)return n }catch(e){} } return vazio }
+let mudT=0; function mudouDados(){ clearTimeout(mudT); mudT=setTimeout(()=>{ for(const k in APPC)delete APPC[k]; const a=document.activeElement; if(S.eu&&['hoje','postes','poste','dnoite','partes'].includes(S.vista)&&!temFolha()&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))vai(S.vista,S.obra) },400) }
 /* lista de ficheiros da obra: vem do servidor quando há rede e fica guardada para quando não houver */
 const CONV=()=>!!(S.eu&&S.eu.papel==='convidado');
 const CATS_CONV=['desenhos','esq_eletricos','esq_sinalizacao','os'];
-async function listaDocs(obraId){
-  if(navigator.onLine){
-    try{const l=[];
-      for(const c of (CONV()?CATS_CONV:Object.keys(CATDOC))){const r=await sb.storage.from('documentos').list(obraId+'/'+c,{limit:500});if(r.error)throw r.error;
-        (r.data||[]).filter(x=>x.id).forEach(x=>l.push({cat:c,path:obraId+'/'+c+'/'+x.name,nome:x.name.replace(/^[0-9a-f]{8}__/,''),tam:(x.metadata&&x.metadata.size)||0}))}
-      await cachePut('docs:'+obraId,l);return l}catch(e){}}
-  return (await cacheGet('docs:'+obraId))||[]}
+async function listaDocs(obraId){ return cedo('docs:'+obraId,async()=>{ const R=await Promise.all((CONV()?CATS_CONV:Object.keys(CATDOC)).map(c=>sb.storage.from('documentos').list(obraId+'/'+c,{limit:500}).then(r=>{ if(r.error)throw r.error;
+      return (r.data||[]).filter(x=>x.id).map(x=>({cat:c,path:obraId+'/'+c+'/'+x.name,nome:x.name.replace(/^[0-9a-f]{8}__/,''),tam:(x.metadata&&x.metadata.size)||0})) }))); return [].concat(...R) },[]) }
 async function abreDoc(x){
   try{ const tem=await docGet(x.path); if(!tem&&navigator.onLine)aviso('A descarregar…'); const rec=await docBlob(x); await visor(rec.blob,rec.nome||x.nome) }catch(e){ aviso(erroTxt(e),true) } }
 
@@ -270,9 +272,9 @@ async function atualiza(){
     let perm={}; if(!CONV()){ try{ const r=await sb.from('obra_pessoas').select('obra_id,permissoes').eq('pessoa_id',S.eu.id); if(!r.error)(r.data||[]).forEach(x=>perm[x.obra_id]=x.permissoes||[]) }catch(e){} }
     let peq=[]; if(!CONV()&&GESTOR()&&ids.length){ try{ const a=new Date(); a.setDate(a.getDate()-14); peq=await ok(sb.from('partes_diarias').select('id,obra_id,data,estado,pd_num,dados').in('obra_id',ids).neq('estado','rascunho').gte('data',diaDe(a)).order('data',{ascending:false}).limit(300)) }catch(e){ peq=(S.dados&&S.dados.peq)||[] } }
     let medF={}; if(!CONV()&&GESTOR()&&ids.length){ try{ const r=await sb.from('dados_apps').select('obra_id,dados->resumo->falta').eq('app','medicao').in('obra_id',ids); if(!r.error)(r.data||[]).forEach(x=>{ if(x.falta)medF[x.obra_id]=x.falta }) }catch(e){} }
-    S.dados={obras,est,os,per,partes,tar,perm,medF,peq,em:Date.now()};
-    await cachePut('dados',S.dados);
-    if(['home','hoje','partes'].includes(S.vista)&&!temFolha())vai(S.vista,S.obra);
+    const nd={obras,est,os,per,partes,tar,perm,medF,peq}, igual=JSON.stringify(nd)===JSON.stringify(Object.assign({},S.dados,{em:undefined}));
+    S.dados=Object.assign(nd,{em:Date.now()}); await cachePut('dados',S.dados);
+    if(!igual&&['home','hoje','partes'].includes(S.vista)&&!temFolha())vai(S.vista,S.obra);
   }catch(e){console.warn('atualiza',e)}
   pinta();
 }
@@ -342,7 +344,7 @@ async function sincroniza(manual){
 function vai(v,obraId){
   S.vista=v;if(v!=='home')S.obra=obraId||S.obra;
   try{ if(v!=='home'&&!(history.state&&history.state.s))history.pushState({s:1},'') }catch(e){}
-  const m=$('#m');if(S.vistaA!==v+(S.obra||'')){m.classList.remove('entra');void m.offsetWidth;m.classList.add('entra');window.scrollTo(0,0)}S.vistaA=v+(S.obra||'');
+  const m=$('#m');if(S.vistaA!==v+(S.obra||'')){window.scrollTo(0,0)}S.vistaA=v+(S.obra||'');
   if(['norm','des','pec'].includes(v)&&!['norm','des','pec'].includes(S.vista0||''))S.volta=S.vista0||'home';S.vista0=v;
   document.querySelectorAll('.barra,.folha').forEach(b=>b.remove());document.body.classList.remove('comBarra');
   ({home:vHome,obra:vObra,nova:vNova,ints:vInts,os:vOs,plano:vPlano,exec:vExec,esq:vEsq,proj:vProj,norm:vNorm,des:vDes,pec:vPec,hoje:vHoje,partes:vPartes,postes:vPostes,poste:vPoste,fotos:vFotos,dnoite:vDNoite,proc:vProc}[v])();
@@ -493,12 +495,9 @@ async function vEsq(){
 
 /* ---------- Projeto, preparações e caderno de montagem: índice que o PC mantém em documentos/<obra>/projeto/indice.json ---------- */
 const PTIPO=[['cad','Caderno de montagem'],['prep','Preparações'],['proj','Peças desenhadas'],['esc','Peças escritas'],['outros','Outros']];
-async function projIdx(oid){ const ck='pidx:'+oid, vazio={docs:[],esps:[],ordem:[]};
-  if(navigator.onLine){ try{ const f=oid+'/projeto/indice.json';
-      let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
-      if(r.error||!r.data){ const m=String((r.error&&(r.error.message||r.error.statusCode))||''); if(/not.?found|400|404|does not exist/i.test(m)){ await cachePut(ck,vazio); return vazio } throw r.error }
-      const j=JSON.parse(await r.data.text()); j.docs=j.docs||[]; j.esps=j.esps||[]; j.ordem=j.ordem||[]; await cachePut(ck,j); return j }catch(e){} }
-  return (await cacheGet(ck))||vazio }
+async function projIdx(oid){ const vazio={docs:[],esps:[],ordem:[]}; return cedo('pidx:'+oid,async()=>{ const r=await lePrivado(oid+'/projeto/indice.json');
+    if(r.error||!r.data){ const m=String((r.error&&(r.error.message||r.error.statusCode))||''); if(/not.?found|400|404|does not exist/i.test(m))return vazio; throw r.error||new Error('sem dados') }
+    const j=JSON.parse(await r.data.text()); j.docs=j.docs||[]; j.esps=j.esps||[]; j.ordem=j.ordem||[]; return j },vazio) }
 const pNorm=p=>String(p||'').toUpperCase().replace(/\s+/g,'');
 /* «198-23/24» vale para 198-23 e 198-24 */
 const pChaves=p=>{ const n=pNorm(p), a=n.split('/'), m=/^(.*-)\d+[A-Z]?$/.exec(a[0]), out=[n,a[0]]; if(m)a.slice(1).forEach(x=>out.push(/-/.test(x)?x:m[1]+x)); return out };
@@ -558,13 +557,10 @@ async function vProj(){ const cats=CONV()?['desenhos']:['desenhos','documentos']
 const MENU_FERR='<button class="mo" data-fe="norm"><b>Normas</b><small>PDFs da norma</small></button><button class="mo" data-fe="des"><b>Desenhos</b><small>Desenhos da base IP</small></button><button class="mo" data-fe="pec"><b>Peças</b><small>Catálogo e manual</small></button><button class="mo" data-fe="sim"><b>Simulador de consolas</b><small>Calcular e verificar</small></button>';
 function ligaFerr(){ document.querySelectorAll('.mo[data-fe]').forEach(b=>b.onclick=()=>{ const f=b.dataset.fe; if(f==='sim'){ location.href='consolas.html?obra=livre&movel=1'; return } vai(f,S.obra) }) }
 const voltaFerr=()=>{ vai(S.volta==='consulta'?'obra':S.volta||'home',S.obra) };
-async function listaBibM(tipo){ const raiz='_org/'+S.eu.organizacao_id+'/'+tipo, ck='bib:'+tipo;
-  if(navigator.onLine){ try{ const out=[]; const r=await sb.storage.from('documentos').list(raiz,{limit:1000}); if(r.error)throw r.error;
+async function listaBibM(tipo){ const raiz='_org/'+S.eu.organizacao_id+'/'+tipo; return cedo('bib:'+tipo,async()=>{ const out=[]; const r=await sb.storage.from('documentos').list(raiz,{limit:1000}); if(r.error)throw r.error;
       (r.data||[]).filter(x=>x.id).forEach(x=>out.push({grupo:'',nome:x.name,path:raiz+'/'+x.name,tam:(x.metadata&&x.metadata.size)||0}));
       const qs=await Promise.all((r.data||[]).filter(x=>!x.id).map(x=>sb.storage.from('documentos').list(raiz+'/'+x.name,{limit:1000}).then(q=>({x,q}))));
-      qs.forEach(({x,q})=>{ if(q.error)throw q.error; (q.data||[]).filter(y=>y.id).forEach(y=>out.push({grupo:x.name,nome:y.name,path:raiz+'/'+x.name+'/'+y.name,tam:(y.metadata&&y.metadata.size)||0})) });
-      await cachePut(ck,out); return out }catch(e){} }
-  return (await cacheGet(ck))||[] }
+      qs.forEach(({x,q})=>{ if(q.error)throw q.error; (q.data||[]).filter(y=>y.id).forEach(y=>out.push({grupo:x.name,nome:y.name,path:raiz+'/'+x.name+'/'+y.name,tam:(y.metadata&&y.metadata.size)||0})) }); return out },[]) }
 const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 async function vBibM(tipo,titulo,sub){ S.bq=S.bq||{};
   $('#tt').textContent=titulo;
@@ -669,16 +665,11 @@ const NAVV={hoje:'hoje',dnoite:'hoje',partes:'partes',postes:'postes',poste:'pos
 function navPinta(){ const n=$('#nav'); if(!n)return; const t=NAVV[S.vista]; const on=!!(S.eu&&S.obra&&t&&!CONV()); n.hidden=!on; document.body.classList.toggle('comNav',on);
   n.querySelectorAll('[data-nv]').forEach(b=>{ b.classList.toggle('on',b.dataset.nv===t); b.setAttribute('aria-current',b.dataset.nv===t?'page':'false') }); partesNovas() }
 /* dados da obra para o telemóvel (lidos do armazenamento; ficam guardados para usar sem rede) */
-async function appJson(oid,nome){ const ck='app:'+oid+':'+nome;
-  if(navigator.onLine){ try{ const f=oid+'/app/'+nome; let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
-      if(!r.error&&r.data){ const j=JSON.parse(await r.data.text()); await cachePut(ck,j); return j } }catch(e){} }
-  return (await cacheGet(ck))||null }
-async function fotosApp(oid){ const ck='fapp:'+oid;
-  if(navigator.onLine){ try{ const f=oid+'/fotos_app/indice.json'; let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e}));
-      if(!r.error&&r.data){ const j=JSON.parse(await r.data.text()); await cachePut(ck,j.fotos||[]); return j.fotos||[] } }catch(e){} }
-  return (await cacheGet(ck))||[] }
+async function lePrivado(f){ let r=await sb.storage.from('documentos').download(f+'?t='+Date.now()).catch(e=>({error:e})); if(r.error)r=await sb.storage.from('documentos').download(f).catch(e=>({error:e})); return r }
+const appJson=(oid,nome)=>cedo('app:'+oid+':'+nome,async()=>{ const r=await lePrivado(oid+'/app/'+nome); if(r.error||!r.data)return undefined; return JSON.parse(await r.data.text()) },null);
+const fotosApp=oid=>cedo('fapp:'+oid,async()=>{ const r=await lePrivado(oid+'/fotos_app/indice.json'); if(r.error||!r.data)return undefined; return JSON.parse(await r.data.text()).fotos||[] },[]);
 const APPC={};
-async function appDados(oid,forca){ const c=APPC[oid]; if(c&&!forca&&Date.now()-c.t<120000)return c;
+async function appDados(oid,forca){ const c=APPC[oid]; if(c&&!forca&&Date.now()-c.t<60000)return c;
   const [prod,med,fapp]=await Promise.all([appJson(oid,'producao.json'),appJson(oid,'medicao.json'),fotosApp(oid)]);
   APPC[oid]={prod,med,fapp,t:Date.now()}; topoSinc(); return APPC[oid] }
 const ordPoste=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
@@ -766,7 +757,7 @@ async function abreMont(L,i,o){ const n=L.length, it=L[i=(i+n)%n], pe={titulo:it
     feito:o&&o.marca&&!o.est(it.p,it.e).base&&!o.est(it.p,it.e).env?()=>o.est(it.p,it.e).meu>=100:null,marca:()=>o.marca(it.p,it.e,o.est(it.p,it.e).meu>=100?0:100)};
   const ped=S.pedM=(S.pedM||0)+1; aviso2('A abrir…'); let r=null, erro=''; try{ const x=await desenhoDe(it.e.di); if(!x)erro='O desenho '+it.e.di+' não está na base de desenhos.'; else r=await docBlob(x) }catch(e){ erro=erroTxt(e) } aviso2(''); if(ped!==S.pedM)return;
   await visor(r&&r.blob,(r&&r.nome)||it.e.di,pe,erro) }
-let AV2=null; function aviso2(t){ if(AV2){ AV2.remove(); AV2=null } if(t){ AV2=document.createElement('div'); AV2.className='aviso'; AV2.textContent=t; $('#avisos').appendChild(AV2) } }
+let AV2=null,AV2T=0; function aviso2(t){ clearTimeout(AV2T); if(AV2){ AV2.remove(); AV2=null } if(t)AV2T=setTimeout(()=>{ AV2=document.createElement('div'); AV2.className='aviso'; AV2.textContent=t; $('#avisos').appendChild(AV2) },400) }
 
 /* ---------- documentos da noite, guardados sozinhos para abrir sem rede ---------- */
 async function docsNoite(N,A,postes){ const oid=S.obra, D=await listaDocs(oid), nums=N.pers.map(p=>String(p.os.numero)), dias=[N.dia].concat(N.h!=null&&N.h<7?[diaMais(N.dia,-1)]:[]), cas=x=>(osDoc(x.nome)&&nums.includes(osDoc(x.nome)))||dias.includes(diaDoc(x.nome));
@@ -1034,7 +1025,7 @@ async function vNova(){
 /* se o telemóvel for bloqueado ou a app fechada a meio, o que está escrito já ficou guardado */
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ if(S.vista==='nova'&&S.novaGuarda)S.novaGuarda() } else if(S.eu&&['hoje','partes'].includes(S.vista)&&!temFolha()){ atualiza() } });
 
-if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
+if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js');const t0=Date.now();navigator.serviceWorker.addEventListener('message',e=>{ if(!e.data||e.data.t!=='nova')return; if(Date.now()-t0<15000&&['home','hoje','entrada'].includes(S.vista)&&!temFolha()&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))location.reload(); else aviso('Há uma versão nova da app. Fecha e volta a abrir quando puderes.') })}catch(e){}}
 arranca();
 </script>
 </body>
