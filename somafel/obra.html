@@ -755,8 +755,10 @@ function linMont(p,e,s,i){ const t=estTxt(s), q=e.q>1?' × '+e.q:'', pc=s.meu>0&
     +(s.env?'<span class="pill '+(s.env.ap?'ok':'av')+'">'+(s.env.ap?'Aprovado':'Enviado')+'</span>':'<button class="ck'+(s.meu>=100?' on':pc?' pc':'')+'" data-lc="'+i+'" aria-pressed="'+(s.meu>=100)+'" aria-label="'+esc(e.c)+(s.meu>=100?', feito':pc?', '+s.meu+' por cento':', por fazer')+'">'+(pc?s.meu+'%':ico('ok'))+'</button>')+'</div>' }
 
 /* ---------- desenho da montagem: um toque, com anterior, seguinte e marcar feito ---------- */
-let BIBDES=null; async function desenhoDe(di){ if(!di)return null; if(!BIBDES||!BIBDES.length)BIBDES=await listaBibM('desenhos'); const k=semAc(di).replace(/[^a-z0-9]/g,'');
-  return BIBDES.find(x=>semAc(x.nome).replace(/\.[^.]+$/,'').replace(/[^a-z0-9]/g,'')===k)||BIBDES.find(x=>semAc(x.nome).replace(/[^a-z0-9]/g,'').startsWith(k))||BIBDES.find(x=>semAc(x.nome).replace(/[^a-z0-9]/g,'').includes(k))||null }
+/* o código tem de ser exatamente esse («C-160» não abre o C-1604); com várias revisões, a mais recente */
+function desExato(L,di){ const k=semAc(di).replace(/[^a-z0-9]/g,''); if(!k)return null; const c=x=>semAc(x.nome).replace(/\.[^.]+$/,''), junto=s=>s.replace(/[^a-z0-9]/g,'');
+  const V=L.filter(x=>junto(c(x))===k||c(x).split(/[_ ]+/).some((p,i,a)=>junto(p)===k||(i<a.length-1&&/^[a-z]+-?$/.test(p)&&junto(p+a[i+1])===k))); return V.sort((a,b)=>String(b.nome).localeCompare(String(a.nome),'pt',{numeric:true}))[0]||null }
+let BIBDES=null; async function desenhoDe(di){ if(!di)return null; if(!BIBDES||!BIBDES.length)BIBDES=await listaBibM('desenhos'); return desExato(BIBDES,di) }
 async function docBlob(x){ let r=await docGet(x.path); if(r&&x.v&&r.v!==x.v&&navigator.onLine)r=null; if(r)return r; if(!navigator.onLine)throw new Error('Sem rede. Este ficheiro ainda não foi guardado no telemóvel.');
   const u=await sb.storage.from('documentos').createSignedUrl(x.path,600); if(u.error)throw u.error; const f=await fetch(u.data.signedUrl); if(!f.ok)throw new Error('Falhou o descarregamento'); r={blob:await f.blob(),nome:x.nome,v:x.v||''}; await docPut(x.path,r); return r }
 /* L = [{p,e}] · marca(p,e,pct) guarda · est(p,e) lê o que está marcado */
