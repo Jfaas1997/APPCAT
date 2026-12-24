@@ -1225,7 +1225,7 @@ header select{background:var(--sheet);color:var(--ink);border:1px solid var(--ru
 <div id="toast" role="status"></div>
 
 <script src="xlsx.full.min.js"></script>
-<script src="caderno.js?v=20261224a"></script>
+<script src="caderno.js?v=20261224b"></script>
 <script>const DB = {"d":[],"p":[],"m":[]}</script>
 <script>let DWMAP = {}</script>
 <script>
@@ -3724,7 +3724,7 @@ function rItens(){
     +ordem.map(i=>{const it=p.itens[i],n=contaPecas(bomU(it.di,it.mo)),dc=nxDeConsola(it,cRef);
       const sel=despiece&&despiece.di===it.di&&despiece.mo===it.mo;
       return `<tr class="mt ${sel?'sel':''}" data-mt="${i}" title="Clica para ver o desenho e o despiece"><td class="mono">${esc(label(it.di,it.mo))}${dc&&nCons(it)?'<span class="itConsT" title="Além das que estão nas consolas">+ '+nCons(it)+' nas consolas</span>':''}</td><td style="max-width:270px"><span style="display:flex;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(DES[it.di][4])}</span><button class="verdw est" data-abrir="${it.di}" title="Ver o desenho em grande">↗</button></span>${EDIM&&ehPor(p)?onTxt(p,it):''}</td>
-      <td><input class="itCota" value="${esc(dimCota(p,it)||it.cota||'')}" data-cota="${i}" placeholder="${EDIM?'H em m':'—'}" spellcheck="false" autocomplete="off" aria-label="Cota no caderno"></td>${onC(it,i)}
+      <td><input class="itCota" value="${esc(dimCota(p,it)||it.cota||'')}" title="${esc(dimCota(p,it)||it.cota||'')}"${(dimCota(p,it)||it.cota||'').length>8?' style="width:'+((dimCota(p,it)||it.cota).length+2)+'ch"':''} data-cota="${i}" placeholder="${EDIM?'H em m':'—'}" spellcheck="false" autocomplete="off" aria-label="Cota no caderno"></td>${onC(it,i)}
       <td class="num"><input class="qin" type="number" min="0" step="1" value="${it.qtd}" data-q="${i}" aria-label="Quantidade"></td>
       <td class="num" style="color:var(--muted);font-size:11.5px">${fmt(n*it.qtd)}</td>
       <td style="width:26px"><button class="xb" data-del="${i}" aria-label="Remover">×</button></td></tr>`}).join('')+PZ+'</tbody></table>';
@@ -6835,7 +6835,7 @@ const ncOpt=(lista,sel)=>lista.map(o=>{ const v=Array.isArray(o)?o[0]:o, t=Array
 /* --- motor: iframe escondido com o Software Consolas --- */
 /* o motor vem de ferramentas/motor-consolas.html só quando é preciso (fica em memória) */
 let NCH=null;
-function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261224a').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
+function ncHtmlP(){ return NCH||(NCH=fetch('ferramentas/motor-consolas.html?v=20261224b').then(r=>{ if(!r.ok)throw new Error(r.status); return r.text() }).then(h=>ncHtml(h)).catch(e=>{ NCH=null; throw e })) }
 function ncHtml(h){
   const ff=((document.head.querySelector('style')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[];
   return h.replace('</head>','<style>'+ff.join('\n')+'</style></head>') }
@@ -7484,8 +7484,10 @@ function cadLePagina(items){
     const lin=it.filter(i=>Math.abs(i.y-d.y)<4);
     const ref=lin.filter(i=>i.x>d.x+d.w-2&&i.x<d.x+d.w+70&&cadRef(i.s)).sort((p,q)=>p.x-q.x)[0];
     const lab=lin.filter(i=>i.x+i.w<=d.x+2&&/[A-ZÇÃÕ]{4}/.test(i.s)&&!/^(DES|REF)/.test(i.s)).sort((p,q)=>q.x-p.x)[0];
-    const ex=lin.filter(i=>i.x>d.x&&/^(H|L)\s*=/.test(i.s)).map(i=>i.s).join(' ');
-    const pst=lin.find(i=>/^P\d$/.test(i.s)&&i.x>d.x), viga=lab&&/VIGA/.test(lab.s), xC=out.tipo==='portico'?eqCols():null, qt=lin.map(i=>/^Qtd\s*=\s*(\d+)/i.exec(i.s)).find(Boolean);
+    /* no pórtico, a mesma linha traz a peça do outro poste: as cotas vão só até lá */
+    const fim=Math.min(Infinity,...eqCods.filter(x=>x!==d&&Math.abs(x.y-d.y)<4&&x.x>d.x+d.w).map(x=>x.x)), ate=lin.filter(i=>i.x>d.x&&i.x<fim);
+    const ex=ate.filter(i=>/^(H|L)\s*=/.test(i.s)).map(i=>i.s).join(' ');
+    const pst=lin.find(i=>/^P\d$/.test(i.s)&&i.x>d.x), viga=lab&&/VIGA/.test(lab.s), xC=out.tipo==='portico'?eqCols():null, qt=(fim<Infinity?ate:lin).map(i=>/(?:^|\()Qtd\s*=\s*(\d+)/i.exec(i.s)).find(Boolean);
     out.equip.push({di:d.s,mo:ref?ref.s:'',desc:lab?lab.s:'',obs:ex,on:viga||pst?'V':xC&&Math.abs(d.x-xC[0])<=Math.abs(d.x-xC[1])?'A':xC?'B':'',pst:pst?pst.s:'',q:qt?+qt[1]:1,pos:[(lab?lab.x:d.x)-2,d.y-2,Math.max(d.x+d.w,...lin.filter(i=>i.x>d.x&&i.x<d.x+320).map(i=>i.x+i.w))+2,d.y+8]});
   }
   return out;
