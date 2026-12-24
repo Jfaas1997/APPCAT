@@ -1749,6 +1749,7 @@ function montar(c){
   else e.braco=BR[c.braco];
   if(!e.antivento&&e.montagem!=='sobrelevado'&&M.REG_BRACOS[c.braco]){ var rg=M.REG_BRACOS[c.braco], lv=num(c.lbr); if(lv===null||isNaN(lv)) lv=rg[1]; e.braco=M.bracoReg(c.braco,lv);
     if(lv<rg[0]-1e-9||lv>rg[1]+1e-9) av.push('Braço regulável '+BR[c.braco].nome+': L = '+fmt(lv,3)+' m fica fora do intervalo do desenho ('+fmt(rg[0],3)+' a '+fmt(rg[1],3)+' m); usado '+fmt(e.braco.bx,3)+' m.'); }
+  if(e.montagem!=='sobrelevado'&&num(c.bsup)>0.1){ var bs=num(c.bsup), hA=e.braco.by-e.braco.bf; e.braco=Object.assign({},e.braco,{by:bs,bf:bs-hA}); } /* suporte regulável do braço (EC-113 Mont. II, E-7199, C-11381): a cota B é a do caderno */
   if(e.montagem==='compressao') av.push('Montagem à compressão: a geometria não foi comparada com nenhum caderno e o antibalançante usa o modelo da 007 (conservador). Confirmar antes de usar.');
   var P=num(c.P),S=num(c.S),C=num(c.C), cargas=null;
   if(P!==null&&S!==null&&C!==null&&!isNaN(P)&&!isNaN(S)&&!isNaN(C)) { cargas={P:P*10,S:S*10,C:C*10}; if(cgr&&cgr.ok&&cgr.r.vento) cargas.vento={S:cgr.r.vento.S*10,C:cgr.r.vento.C*10}; }
@@ -2866,13 +2867,15 @@ function posteCorpo(P,consolaMode){ var avSep=!consolaMode, soAv=!consolaMode;
 var ULTIMO_POSTE=null;
 function renderPoste(){
   var c=ativo(), el=$('s-poste'); if(!el) return;
+  /* consola vinda do Dimensionar: o poste e o maciço, com todas as consolas e esforços, vêem-se lá */
+  if(String((c||{}).id).indexOf('dim_')===0){ morph(el,'<p class="pm-vazio">O poste e o maciço desta estrutura estão calculados no Dimensionar, com todas as consolas e os outros esforços.</p>'); var rd=$('s-pmres'); if(rd) morph(rd,''); ULTIMO_POSTE=null; return; }
   var P; try{ P=calcularPoste(c); }catch(x){ P={aviso:'Erro no cálculo do poste: '+x.message}; }
   ULTIMO_POSTE=P.res?P:null; if(!P.res){ var rp0=$('s-pmres'); if(rp0) morph(rp0,''); }
   var pp=pst(c), grupo=(parDe(c)||{n:1}).n;
   var head='<h3>Poste e maciço <span class="chip">GR.IT.CAT.001 · GR.IT.CAT.004 §7.1</span>'+(grupo>1?'<span class="chip">'+grupo+' consolas no mesmo poste</span>':'')+'</h3>';
   if(!P.res){ morph(el,head+'<div class="pm-vazio">'+esc(P.aviso||'Sem resultado.')+'</div>'+(PO?formPoste(pp,grupo,P):'')); return; }
   var corpo=posteCorpo(P,true), res=P.res, mac=res.macico, macOk=mac&&!mac.erro, uMax=P.uMax;
-  var rp=$('s-pmres'); if(rp) morph(rp,'<div class="pmres '+(P.ok?'ok':'nok')+'" id="pmres" role="button" tabindex="0"><span><small>Poste</small> <b>'+esc(res.perfil.nome)+'</b> '+fmt(uMax*100,0)+' %</span><span><small>Maciço</small> <b>'+(macOk?esc(mac.tipo):'sem solução')+'</b>'+(macOk?' <small>'+esc(mac.dim)+' m</small>':'')+'</span><span class="ir">ver poste e maciço ↓</span></div>');
+  var rp=$('s-pmres'); if(rp&&String((ativo()||{}).id).indexOf('dim_')===0){ morph(rp,''); } else if(rp) morph(rp,'<div class="pmres '+(P.ok?'ok':'nok')+'" id="pmres" role="button" tabindex="0"><span><small>Poste</small> <b>'+esc(res.perfil.nome)+'</b> '+fmt(uMax*100,0)+' %</span><span><small>Maciço</small> <b>'+(macOk?esc(mac.tipo):'sem solução')+'</b>'+(macOk?' <small>'+esc(mac.dim)+' m</small>':'')+'</span><span class="ir">ver poste e maciço ↓</span></div>');
   var h=head+corpo;
   h+=formPoste(pp,grupo,P);
   morph(el,h);
@@ -2975,6 +2978,8 @@ function folhasConsolas(todas){
 window.addEventListener('message',function(ev){ var m=ev.data; if(!m||typeof m!=='object'||!m.cmd) return;
   if(m.cmd==='folhas'){ var fs=[]; try{ fs=folhasConsolas(!!m.todas); }catch(x){ fs=[]; } ev.source.postMessage({de:'consola',tipo:'folhas',reqId:m.reqId,folhas:fs},'*'); }
   else if(m.cmd==='abrir'&&m.caso){ var o=store.casos.filter(function(x){return x.id===m.caso.id;})[0]; if(o){ Object.keys(o).forEach(function(k){delete o[k];}); Object.assign(o,m.caso); } else store.casos.push(m.caso); store.ativo=m.caso.id; paraForm(ativo()); vbs[m.caso.id]=null; atualizar(); }
+  else if(m.cmd==='abrirTodas'&&m.casos&&m.casos.length){ /* as consolas de uma estrutura, vindas do Dimensionar: substituem as que lá estavam de outra */
+    store.casos=store.casos.filter(function(x){ return String(x.id).indexOf('dim_')!==0; }).concat(m.casos.map(function(x){ return Object.assign({},BASE,x,{auto:false}); })); store.ativo=m.ativo||m.casos[0].id; paraForm(ativo()); m.casos.forEach(function(x){ vbs[x.id]=null; }); atualizar(); }
   else if(m.cmd==='tema'){ store.tema=m.tema||'auto'; aplicarTema(); }
   else if(m.cmd==='modo'){ var nm=m.modo==='poste'?'poste':'consola'; if(nm!==MODO){ MODO=nm; if(nm==='poste'&&!store.postes) store.postes=[]; aplicaModo(); } }
 });

@@ -591,17 +591,21 @@ window.addEventListener('message',function(ev){ var m=ev.data; if(!m||typeof m!=
   if(m.cmd==='obra'&&m.obra){ defineObra(m.obra); return; }
   if(m.tipo==='desenho'&&m.cod){ if(parent!==window) parent.postMessage({tipo:'desenho',cod:m.cod},location.origin); return; } /* o Dimensionar está dentro desta página: o pedido segue para a app */
   if(!m.de) return;
-  if(m.de==='medicao'&&m.tipo==='livre'){ vai('calc'); try{ if(parent!==window) parent.postMessage({tipo:'casca-tab',app:'cons',tab:'calc'},location.origin); }catch(e){} return; }
+  if(m.de==='medicao'&&m.tipo==='livre'){ vai('calc'); abreCasos(m); try{ if(parent!==window) parent.postMessage({tipo:'casca-tab',app:'cons',tab:'calc'},location.origin); }catch(e){} return; }
   if(m.de==='medicao'&&m.tipo==='versaoSomafel'){ var fe=$('if-estr'); if(fe&&ev.source===fe.contentWindow) versaoSomafel(m.folhas||[]); return; }
   if(m.tipo==='pronta'){ prontas[m.de]=true; temaApp(m.de); if(m.de==='consola') modoApp(MODOAPP); }
   else if(m.tipo==='modo'&&m.de==='consola'){ MODOAPP=m.modo; if(VISTA==='calc'){ var fx2=document.querySelector('#v-consola .faixa'); if(fx2) fx2.setAttribute('data-poste',m.modo==='poste'?'1':'0'); } }
   else if(m.tipo==='folhas'&&pend[m.reqId]){ pend[m.reqId](m.folhas||[]); delete pend[m.reqId]; } });
+var FAIXA0=null;
+/* consolas de uma estrutura, abertas a partir do Dimensionar */
+function abreCasos(m){ var s=document.querySelector('#v-consola .faixa span'); if(FAIXA0===null&&s) FAIXA0=s.innerHTML; if(s) s.innerHTML=m.casos&&m.casos.length?'Consolas de <b>'+esc(m.nome||'')+'</b>. O que mudares aqui é só para experimentar: não passa para o Dimensionar.':FAIXA0;
+  if(!m.casos||!m.casos.length) return; var n=0, go=function(){ if(prontas.consola){ $('if-consola').contentWindow.postMessage({cmd:'abrirTodas',casos:m.casos,ativo:m.ativo},'*'); return; } if(n++<80) setTimeout(go,150); }; go(); }
 function pede(app,msg){ return new Promise(function(res,rej){ var f=$('if-'+app); if(!f||!f.contentWindow){ rej(new Error('sem app')); return; }
   var id=rid++; pend[id]=res; setTimeout(function(){ if(pend[id]){ delete pend[id]; rej(new Error('A ferramenta não respondeu.')); } },15000);
   f.contentWindow.postMessage(Object.assign({reqId:id},msg),'*'); }); }
 function temaApp(app){ var f=$('if-'+app); if(f&&f.contentWindow) f.contentWindow.postMessage({cmd:'tema',tema:TEMA},'*'); }
 function carregaApp(app){ var f=$('if-'+app); if(f.getAttribute('data-ok')) return; f.setAttribute('data-ok','1'); var fc=$('fontes').textContent;
-  fetch('ferramentas/'+app+'.html?v=20261223f').then(function(r){ if(!r.ok) throw new Error(r.status); return r.text() }).then(function(h){ f.srcdoc=h.replace('</head>','<style>'+fc+'</style></head>'); }).catch(function(){ f.removeAttribute('data-ok'); f.srcdoc='<p style="font:15px sans-serif;padding:20px">Não consegui abrir esta ferramenta. Verifica a rede e volta a abrir o separador.</p>'; }); }
+  fetch('ferramentas/'+app+'.html?v=20261224a').then(function(r){ if(!r.ok) throw new Error(r.status); return r.text() }).then(function(h){ f.srcdoc=h.replace('</head>','<style>'+fc+'</style></head>'); }).catch(function(){ f.removeAttribute('data-ok'); f.srcdoc='<p style="font:15px sans-serif;padding:20px">Não consegui abrir esta ferramenta. Verifica a rede e volta a abrir o separador.</p>'; }); }
 
 /* ---------- secções ---------- */
 var VISTA='obra';
@@ -616,7 +620,7 @@ var OBRA_ID=new URLSearchParams(location.search).get('obra');
 function carregaEstr(ver){ var f=document.getElementById('if-estr'); if(!f) return; ver=ver||'consolas';
   if(f.dataset.ok) return;
   var id=new URLSearchParams(location.search).get('obra')||'livre'; /* sem obra: cálculos livres */
-  f.src='medicao.html?modo=dim&v=20261223f&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
+  f.src='medicao.html?modo=dim&v=20261224a&obra='+encodeURIComponent(id); f.dataset.ok='1'; }
 /* «Dimensionar» (consola, poste) abre as estruturas; «Consolas» (calc) abre a ferramenta só de consolas, sem estrutura */
 function vai(v){ var vv=(v==='consola'||v==='poste')?'estr':v==='calc'?'consola':v; VISTA=v; marcaNav(v);
   document.querySelectorAll('.vista').forEach(function(s){ s.classList.toggle('on',s.id==='v-'+vv); });
